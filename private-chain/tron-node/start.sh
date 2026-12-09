@@ -3,7 +3,7 @@
 # 必须使用 Java 8，因为 Java 9+ 移除了 javax.annotation.PostConstruct，
 # 导致 Manager.init() 的 @PostConstruct 不被处理，创世块无法创建。
 
-JAVA8_HOME="/root/.local/share/mise/installs/java/temurin-8.0.502+7"
+JAVA8_HOME="/root/.local/share/mise/installs/java/temurin-8.0.504+1"
 NODE_DIR="/workspace/private-chain/tron-node"
 JAR="$NODE_DIR/FullNode.jar"
 CONF="$NODE_DIR/config.conf"
