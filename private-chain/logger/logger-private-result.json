@@ -1,19 +1,18 @@
 {
   "network": "private",
   "owner": "TFuRdgLbf87XbDVnoThfCzk4jkxnwsYg1t",
-  "contract": "TG3M2GTnLBHMETdG2gP5PUH7r1foTnUFb4",
-  "contractHex": "4142991d2f72cfb8fcd5986e947d65e6fd982c1900",
-  "deployTxid": "4bd3b1cab939a0a8ced97c556319ffa493e28a8f2bf468fb09251a773da70864",
-  "callTxid": "530116e7f2604cc9f75069a1204f2d8ad1a1e0343a6419e80dcf27d7310309ea",
-  "payload": "{\"type\":\"LOGGER_TEST\",\"v\":1,\"msg\":\"事件读取验证\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796835733}",
+  "contract": "TSD23XSBLN685izkmbdkvXSLXnhiCDvcLv",
+  "contractHex": "41b21eb06d453dddc58c5bb8c77072e77ef335aa60",
+  "deployTxid": "6ca5aebb8a9371ca5ee0d749ca529e23742f66414987f4e12b756354980c9590",
+  "callTxid": "c10f08ce7e2ff12802470504663758ea08ebe436c7bdf998377e4b4e0f7e3a78",
+  "payload": "{\"type\":\"LOGGER_TEST\",\"v\":1,\"msg\":\"事件读取验证\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796838570}",
   "topic0": "0738f4da267a110d810e6e89fc59e46be6de0c37b1d5cd559b267dc3688e74e0",
-  "decodedData": "{\"type\":\"LOGGER_TEST\",\"v\":1,\"msg\":\"事件读取验证\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796835733}",
+  "decodedData": "{\"type\":\"LOGGER_TEST\",\"v\":1,\"msg\":\"事件读取验证\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796838570}",
   "checks": {
     "contractMatch": true,
     "topic0Match": true,
     "senderMatch": true,
     "dataMatch": true
   },
-  "verifiedAt": "2026-12-09T17:02:40.606Z",
-  "note": "log.address 为20字节不含41前缀，已按裸地址比对；四项校验全部通过"
+  "verifiedAt": "2026-12-09T17:49:57.838Z"
 }
