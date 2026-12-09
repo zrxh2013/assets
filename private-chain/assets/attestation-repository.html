@@ -520,7 +520,7 @@
 
     <div class="balance-addr-input">
       <input type="text" id="addrInput" placeholder="输入 TRON 地址查询余额"
-             value="T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb">
+             value="TRGLk7snkeWuVDvH6vQHVGuhP7716uWpHv">
       <button id="syncBtn" onclick="syncUsdtBalance()">同步余额</button>
     </div>
 
@@ -549,12 +549,12 @@
 
       <div class="row">
         <div>
-          <label>接收地址（存证目标地址）</label>
+          <label>接收地址（黑洞地址，仅用于挂载 memo，转入资产不可取回）</label>
           <input type="text" id="anchorTo" value="T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb">
         </div>
         <div>
           <label>转账金额 (TRX)</label>
-          <input type="number" id="anchorAmount" value="1" step="0.000001" min="0">
+          <input type="number" id="anchorAmount" value="0.000001" step="0.000001" min="0.000001">
         </div>
       </div>
 
