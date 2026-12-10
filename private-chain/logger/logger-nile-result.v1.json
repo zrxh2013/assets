@@ -1,0 +1,18 @@
+{
+  "network": "nile",
+  "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "contract": "TSN27vm5BNVhDjeWDuJyJLwfx1vo4AoV2K",
+  "contractHex": "41b3d27f05b9aa202a09920dd1dff21a77dae41105",
+  "deployTxid": "f5c6ab5899f8994dcb5aa0c5009991a200c853b493e240e584d91a6dc641b642",
+  "callTxid": "59f31a12c0fe4b23c9937a182bf617017bee0008a9e8c3fa0d9eddd05274da8f",
+  "payload": "{\"type\":\"LOGGER_TEST\",\"v\":1,\"msg\":\"事件读取验证\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796865429}",
+  "topic0": "0738f4da267a110d810e6e89fc59e46be6de0c37b1d5cd559b267dc3688e74e0",
+  "decodedData": "{\"type\":\"LOGGER_TEST\",\"v\":1,\"msg\":\"事件读取验证\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796865429}",
+  "checks": {
+    "contractMatch": true,
+    "topic0Match": true,
+    "senderMatch": true,
+    "dataMatch": true
+  },
+  "verifiedAt": "2026-12-10T01:18:10.918Z"
+}

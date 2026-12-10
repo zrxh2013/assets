@@ -1,0 +1,19 @@
+{
+  "network": "nile",
+  "contract": "TRZWMGGizvK23ST6Mg9fTUk4QHmwy7e7fY",
+  "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "txID": "b6e1243f3c7428012bca18db57385e6fb39558b0dab0aacc71a84a0a1aea18c4",
+  "blockNumber": 73440162,
+  "ref": "PTAH-20261210-0002",
+  "data": "{\"t\":\"李四\",\"a\":25000.00,\"r\":\"PTAH-20261210-0002\",\"ts\":1796868200}",
+  "decodedData": "{\"t\":\"李四\",\"a\":25000.00,\"r\":\"PTAH-20261210-0002\",\"ts\":1796868200}",
+  "topic0": "ce2d845fcf02211a951a2153c1ddf64ec48ef6d54644ea188101f10018b871dc",
+  "sender": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "checks": {
+    "topic0Match": true,
+    "senderMatch": true,
+    "refMatch": true,
+    "dataMatch": true
+  },
+  "verifiedAt": "2026-12-10T02:06:38.654Z"
+}

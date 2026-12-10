@@ -9,6 +9,12 @@
         "type": "address"
       },
       {
+        "indexed": true,
+        "internalType": "bytes32",
+        "name": "ref",
+        "type": "bytes32"
+      },
+      {
         "indexed": false,
         "internalType": "string",
         "name": "data",
@@ -20,6 +26,11 @@
   },
   {
     "inputs": [
+      {
+        "internalType": "bytes32",
+        "name": "ref",
+        "type": "bytes32"
+      },
       {
         "internalType": "string",
         "name": "data",

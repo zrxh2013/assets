@@ -1,18 +1,21 @@
 {
   "network": "nile",
   "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
-  "contract": "TSN27vm5BNVhDjeWDuJyJLwfx1vo4AoV2K",
-  "contractHex": "41b3d27f05b9aa202a09920dd1dff21a77dae41105",
-  "deployTxid": "f5c6ab5899f8994dcb5aa0c5009991a200c853b493e240e584d91a6dc641b642",
-  "callTxid": "59f31a12c0fe4b23c9937a182bf617017bee0008a9e8c3fa0d9eddd05274da8f",
-  "payload": "{\"type\":\"LOGGER_TEST\",\"v\":1,\"msg\":\"事件读取验证\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796865429}",
-  "topic0": "0738f4da267a110d810e6e89fc59e46be6de0c37b1d5cd559b267dc3688e74e0",
-  "decodedData": "{\"type\":\"LOGGER_TEST\",\"v\":1,\"msg\":\"事件读取验证\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796865429}",
+  "contract": "TRZWMGGizvK23ST6Mg9fTUk4QHmwy7e7fY",
+  "contractHex": "41ab0682da3bbd245c1c1c0ad89dd1b85272949d43",
+  "deployTxid": "7ea9bf5f81e2e143c95a1c361ed277146a5a67b69d013a496373ea267b2444a9",
+  "callTxid": "76e9987b8fcc35c3554aa697808d569998d58fd67e5899f305f013911f18c081",
+  "payload": "{\"type\":\"LOGGER_TEST\",\"v\":2,\"msg\":\"事件读取验证-ref主题\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796868044}",
+  "ref": "PTAH-DEMO-0001",
+  "refDecoded": "PTAH-DEMO-0001",
+  "topic0": "ce2d845fcf02211a951a2153c1ddf64ec48ef6d54644ea188101f10018b871dc",
+  "decodedData": "{\"type\":\"LOGGER_TEST\",\"v\":2,\"msg\":\"事件读取验证-ref主题\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1796868044}",
   "checks": {
     "contractMatch": true,
     "topic0Match": true,
     "senderMatch": true,
+    "refMatch": true,
     "dataMatch": true
   },
-  "verifiedAt": "2026-12-10T01:18:10.918Z"
+  "verifiedAt": "2026-12-10T02:01:44.422Z"
 }
