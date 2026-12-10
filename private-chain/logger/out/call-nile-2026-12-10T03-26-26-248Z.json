@@ -1,0 +1,19 @@
+{
+  "network": "nile",
+  "contract": "TRZWMGGizvK23ST6Mg9fTUk4QHmwy7e7fY",
+  "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "txID": "73dc1b5668984401667cfca8357eeef919fffef3f5ccdcd9d02d7d8c21458a58",
+  "blockNumber": 73441752,
+  "ref": "DEMO-REC-0001",
+  "data": "{\"demo\":true,\"t\":\"杨王兴\",\"a\":\"87455.20\",\"r\":\"REC-0001\",\"addr\":\"TLaGjwhvA8XQYSxFAcAXy7Dvuue9eGYitv\",\"note\":\"纯演示数据,无真实链上转账对应\",\"ts\":1791507600749}",
+  "decodedData": "{\"demo\":true,\"t\":\"杨王兴\",\"a\":\"87455.20\",\"r\":\"REC-0001\",\"addr\":\"TLaGjwhvA8XQYSxFAcAXy7Dvuue9eGYitv\",\"note\":\"纯演示数据,无真实链上转账对应\",\"ts\":1791507600749}",
+  "topic0": "ce2d845fcf02211a951a2153c1ddf64ec48ef6d54644ea188101f10018b871dc",
+  "sender": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "checks": {
+    "topic0Match": true,
+    "senderMatch": true,
+    "refMatch": true,
+    "dataMatch": true
+  },
+  "verifiedAt": "2026-12-10T03:26:26.248Z"
+}
