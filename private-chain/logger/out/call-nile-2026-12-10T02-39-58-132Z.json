@@ -1,0 +1,19 @@
+{
+  "network": "nile",
+  "contract": "TRZWMGGizvK23ST6Mg9fTUk4QHmwy7e7fY",
+  "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "txID": "c0310ba0c15027cdf661f26736d40dd762f7490beb05b9f47daf363d7ab37bee",
+  "blockNumber": 73440827,
+  "ref": "PTAH-TEST-001",
+  "data": "{\"t\":\"测试存证\",\"a\":\"1.00\",\"r\":\"PTAH-TEST-001\",\"note\":\"单笔调用测试\",\"ts\":1796870000}",
+  "decodedData": "{\"t\":\"测试存证\",\"a\":\"1.00\",\"r\":\"PTAH-TEST-001\",\"note\":\"单笔调用测试\",\"ts\":1796870000}",
+  "topic0": "ce2d845fcf02211a951a2153c1ddf64ec48ef6d54644ea188101f10018b871dc",
+  "sender": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "checks": {
+    "topic0Match": true,
+    "senderMatch": true,
+    "refMatch": true,
+    "dataMatch": true
+  },
+  "verifiedAt": "2026-12-10T02:39:58.131Z"
+}
