@@ -13,7 +13,7 @@ const FULL = IS_NILE ? 'https://nile.trongrid.io' : 'http://127.0.0.1:18090';
 const SOLIDITY = IS_NILE ? 'https://nile.trongrid.io' : 'http://127.0.0.1:18091';
 
 const PRIV_KEY = IS_NILE
-  ? require(path.join(__dirname, '../secrets/new-nile-key.json')).privateKey
+  ? (process.env.PRIVATE_KEY || require(path.join(__dirname, '../secrets/new-nile-key.json')).privateKey)
   : 'C6F570D56246C08804ACBA9B9C96A134E0CACF319C227C84D7557D86A83BD85D'; // 私链 localwitness
 
 const tronWeb = new TronWeb({
