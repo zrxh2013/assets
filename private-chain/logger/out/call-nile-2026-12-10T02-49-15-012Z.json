@@ -1,0 +1,19 @@
+{
+  "network": "nile",
+  "contract": "TRZWMGGizvK23ST6Mg9fTUk4QHmwy7e7fY",
+  "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "txID": "22917923f0a607320a3cdd232f97b6d69639478499f9821407e431df31a2da5b",
+  "blockNumber": 73441010,
+  "ref": "REC-0001",
+  "data": "{\"t\":\"杨王兴\",\"a\":\"87455.20\",\"r\":\"REC-0001\",\"addr\":\"TLaGjwhvA8XQYSxFAcAXy7Dvuue9eGYitv\",\"ts\":1791507600749}",
+  "decodedData": "{\"t\":\"杨王兴\",\"a\":\"87455.20\",\"r\":\"REC-0001\",\"addr\":\"TLaGjwhvA8XQYSxFAcAXy7Dvuue9eGYitv\",\"ts\":1791507600749}",
+  "topic0": "ce2d845fcf02211a951a2153c1ddf64ec48ef6d54644ea188101f10018b871dc",
+  "sender": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "checks": {
+    "topic0Match": true,
+    "senderMatch": true,
+    "refMatch": true,
+    "dataMatch": true
+  },
+  "verifiedAt": "2026-12-10T02:49:15.012Z"
+}
