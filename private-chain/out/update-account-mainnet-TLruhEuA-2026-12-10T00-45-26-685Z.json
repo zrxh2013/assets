@@ -1,0 +1,34 @@
+{
+  "schema": "tron-unsigned-update-account-v1",
+  "network": "mainnet",
+  "fullHost": "https://api.trongrid.io",
+  "ownerAddress": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "accountName": "PTAH-NOARY(确权提存广播)",
+  "accountNameHex": "505441482d4e4f41525928e7a1aee69d83e68f90e5ad98e5b9bfe692ad29",
+  "createdAt": "2026-12-10T00:45:26.685Z",
+  "broadcasted": false,
+  "warning": "账户名全网唯一且通常只能设置一次。签名广播前请再次核对名称、地址和网络。",
+  "unsignedTransaction": {
+    "raw_data": {
+      "ref_block_bytes": "e816",
+      "ref_block_hash": "a18640257f7d37bd",
+      "expiration": 1796863584000,
+      "contract": [
+        {
+          "parameter": {
+            "value": {
+              "account_name": "505441482d4e4f41525928e7a1aee69d83e68f90e5ad98e5b9bfe692ad29",
+              "owner_address": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur"
+            },
+            "type_url": "type.googleapis.com/protocol.AccountUpdateContract"
+          },
+          "type": "AccountUpdateContract"
+        }
+      ],
+      "timestamp": 1796863526641
+    },
+    "raw_data_hex": "0a02e8162208a18640257f7d37bd4080cea9eba5345a9001080a128b010a32747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e4163636f756e74557064617465436f6e747261637412550a3c353035343431343832643465346634313532353932386537613161656536396438336536386639306535616439386535623962666536393261643239121541777870c58b3add80221052735dcf095bd1de33c270f18da6eba534",
+    "txID": "b164498e1aba9e6fbd207d9a36eb96016464650280731ab00ced82a2cca228ca",
+    "visible": true
+  }
+}
