@@ -1,0 +1,14 @@
+{
+  "contract": "TUuWC9ZDFCesu6Tc2grkDviAoWXKkvamoY",
+  "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "results": [
+    {
+      "batch": 1,
+      "count": 10,
+      "txid": "9e689df5dc6213fb1b8aa8815eb85b9900d8d89e1d1a392bd63823c136336f3d",
+      "energy": 295112,
+      "feeTRX": 30.9472
+    }
+  ],
+  "at": "2026-12-10T07:34:14.649Z"
+}
