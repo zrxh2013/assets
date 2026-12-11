@@ -43,6 +43,26 @@ contract PTAH20 {
         return true;
     }
 
+    /// @notice 批量转账：一次交易向多个地址转不同数量（数量单位=最小单位）
+    function batchTransfer(address[] calldata to, uint256[] calldata amounts) external returns (bool) {
+        require(to.length == amounts.length, "length mismatch");
+        uint256 total;
+        for (uint256 i; i < to.length; ++i) {
+            total += amounts[i];
+        }
+        uint256 bal = balanceOf[msg.sender];
+        require(bal >= total, "balance");
+        unchecked {
+            balanceOf[msg.sender] = bal - total;
+        }
+        for (uint256 i; i < to.length; ++i) {
+            require(to[i] != address(0), "zero address");
+            balanceOf[to[i]] += amounts[i];
+            emit Transfer(msg.sender, to[i], amounts[i]);
+        }
+        return true;
+    }
+
     function transferFrom(address from, address to, uint256 value) external returns (bool) {
         uint256 allowed = allowance[from][msg.sender];
         require(allowed >= value, "allowance");

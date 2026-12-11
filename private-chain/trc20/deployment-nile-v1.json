@@ -1,0 +1,15 @@
+{
+  "network": "nile",
+  "contract": "TRyGg6AVShW5XdeUArncyjsTWs4EPkJhUw",
+  "contractHex": "41af85141c9369bb2f5212db56b878f222145e5ed2",
+  "deployTxid": "fd575d77994de467c49b4cfb5eda9715da03f81ad2f59231eeeb70d7cb163f74",
+  "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "name": "pt结算USDT",
+  "symbol": "USDT★",
+  "decimals": 6,
+  "wholeSupply": "100000000",
+  "baseUnits": "100000000000000",
+  "energy": 437647,
+  "feeTRX": 47.5697,
+  "deployedAt": "2026-12-11T12:12:27.223Z"
+}
