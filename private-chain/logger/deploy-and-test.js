@@ -1,20 +1,26 @@
-// Logger 合约部署 + 事件读取验证（支持 Nile 测试网 / 本地私链）
+// Logger 合约部署 + 事件读取验证（支持 Nile 测试网 / 主网 / 本地私链）
 // 用法:
-//   NETWORK=private node logger/deploy-and-test.js   # 本地私链(默认)
-//   NETWORK=nile    node logger/deploy-and-test.js   # Nile 测试网(需测试币)
+//   NETWORK=private  node logger/deploy-and-test.js   # 本地私链(默认)
+//   NETWORK=nile     node logger/deploy-and-test.js   # Nile 测试网(需测试币)
+//   NETWORK=mainnet  node logger/deploy-and-test.js   # 主网(需真实TRX)
 const fs = require('fs');
 const path = require('path');
 const { TronWeb } = require('tronweb');
 
 const NET = (process.env.NETWORK || 'private').toLowerCase();
 const IS_NILE = NET === 'nile';
+const IS_MAINNET = NET === 'mainnet';
 
-const FULL = IS_NILE ? 'https://nile.trongrid.io' : 'http://127.0.0.1:18090';
-const SOLIDITY = IS_NILE ? 'https://nile.trongrid.io' : 'http://127.0.0.1:18091';
+const FULL = IS_MAINNET ? 'https://api.trongrid.io'
+  : IS_NILE ? 'https://nile.trongrid.io' : 'http://127.0.0.1:18090';
+const SOLIDITY = IS_MAINNET ? 'https://api.trongrid.io'
+  : IS_NILE ? 'https://nile.trongrid.io' : 'http://127.0.0.1:18091';
 
-const PRIV_KEY = IS_NILE
-  ? (process.env.PRIVATE_KEY || require(path.join(__dirname, '../secrets/new-nile-key.json')).privateKey)
-  : 'C6F570D56246C08804ACBA9B9C96A134E0CACF319C227C84D7557D86A83BD85D'; // 私链 localwitness
+const PRIV_KEY = IS_MAINNET
+  ? (process.env.PRIVATE_KEY || require(path.join(__dirname, '../secrets/mainnet-wallet.json')).privateKey)
+  : IS_NILE
+    ? (process.env.PRIVATE_KEY || require(path.join(__dirname, '../secrets/new-nile-key.json')).privateKey)
+    : 'C6F570D56246C08804ACBA9B9C96A134E0CACF319C227C84D7557D86A83BD85D'; // 私链 localwitness
 
 const tronWeb = new TronWeb({
   fullHost: FULL,
@@ -50,8 +56,9 @@ async function main() {
   const acc = await tronWeb.trx.getAccount(OWNER);
   const trx = (acc.balance || 0) / 1e6;
   console.log('TRX 余额:', trx.toLocaleString());
-  if (trx < 50) {
-    console.log('❌ 余额不足，需要 ≥50 TRX');
+  const minBal = IS_MAINNET ? 15 : 50;
+  if (trx < minBal) {
+    console.log(`❌ 余额不足，需要 ≥${minBal} TRX`);
     process.exit(2);
   }
 
@@ -122,7 +129,7 @@ async function main() {
   console.log('  receipt.result:', info.receipt?.result || '(默认SUCCESS)');
   console.log('  energy_usage_total:', info.receipt?.energy_usage_total ?? 0);
 
-  if (IS_NILE) {
+  if (IS_NILE || IS_MAINNET) {
     console.log('\n=== 5. TronGrid 事件 API 按合约拉取 ===');
     const evResp = await fetch(`${FULL}/v1/contracts/${contractAddr}/events?event_name=Log&limit=5`);
     const ev = await evResp.json();
@@ -152,6 +159,10 @@ async function main() {
   if (IS_NILE) {
     console.log('TronScan Nile 合约:', `https://nile.tronscan.org/#/contract/${contractAddr}`);
     console.log('调用交易:', `https://nile.tronscan.org/#/transaction/${signedCall.txID}`);
+  }
+  if (IS_MAINNET) {
+    console.log('TronScan 主网合约:', `https://tronscan.org/#/contract/${contractAddr}`);
+    console.log('调用交易:', `https://tronscan.org/#/transaction/${signedCall.txID}`);
   }
 }
 
