@@ -1,0 +1,13 @@
+{
+  "network": "nile",
+  "contract": "TUuWC9ZDFCesu6Tc2grkDviAoWXKkvamoY",
+  "contractHex": "41cfb713979514d8e42448c7563b36c1eca7f628b7",
+  "deployTxid": "165781f60e7af4bce15e61f51be5cfb89ba0230fec0963f8917532fbd1ddbae7",
+  "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "name": "PTAH Voucher",
+  "symbol": "PTAHV",
+  "baseURI": "https://example.com/ptah/{id}.json",
+  "energy": 1462628,
+  "feeTRX": 155.7538,
+  "deployedAt": "2026-12-10T07:31:24.635Z"
+}
