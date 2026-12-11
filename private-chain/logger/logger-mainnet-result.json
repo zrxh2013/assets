@@ -1,0 +1,21 @@
+{
+  "network": "mainnet",
+  "owner": "TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur",
+  "contract": "TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy",
+  "contractHex": "4121dc2ee58b5bdf2c5df64394bb553fd7f89aa6d6",
+  "deployTxid": "6d40a67d4fac8740e7c7eb73d4a06634c9dfcc30a2fbcbff319425302d571a07",
+  "callTxid": "e3cf99a71896ad87303a7710c590222ee83a049a75a46e947953d0231347b72f",
+  "payload": "{\"type\":\"LOGGER_TEST\",\"v\":2,\"msg\":\"事件读取验证-ref主题\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1797030786}",
+  "ref": "PTAH-DEMO-0001",
+  "refDecoded": "PTAH-DEMO-0001",
+  "topic0": "ce2d845fcf02211a951a2153c1ddf64ec48ef6d54644ea188101f10018b871dc",
+  "decodedData": "{\"type\":\"LOGGER_TEST\",\"v\":2,\"msg\":\"事件读取验证-ref主题\",\"sha256\":\"0xabababababababababababababababababababababababababababababababab\",\"ts\":1797030786}",
+  "checks": {
+    "contractMatch": true,
+    "topic0Match": true,
+    "senderMatch": true,
+    "refMatch": true,
+    "dataMatch": true
+  },
+  "verifiedAt": "2026-12-11T23:14:04.419Z"
+}

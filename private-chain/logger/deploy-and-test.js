@@ -56,9 +56,16 @@ async function main() {
   const acc = await tronWeb.trx.getAccount(OWNER);
   const trx = (acc.balance || 0) / 1e6;
   console.log('TRX 余额:', trx.toLocaleString());
+  // 检查能量是否足够（代理或质押的能量也可用于部署）
+  const res = await tronWeb.trx.getAccountResources(OWNER);
+  const energyLimit = res.EnergyLimit || 0;
+  const energyUsed = res.EnergyUsed || 0;
+  const energyAvail = energyLimit - energyUsed;
+  console.log('可用能量:', energyAvail.toLocaleString());
   const minBal = IS_MAINNET ? 15 : 50;
-  if (trx < minBal) {
-    console.log(`❌ 余额不足，需要 ≥${minBal} TRX`);
+  // 如果能量足够部署（≥70,000），不强制要求 TRX 余额
+  if (energyAvail < 70000 && trx < minBal) {
+    console.log(`❌ 能量不足且余额不够，需要能量≥70,000或余额≥${minBal} TRX`);
     process.exit(2);
   }
 
