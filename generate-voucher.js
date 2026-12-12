@@ -68,7 +68,7 @@ function formatDate(timestamp) {
 }
 
 function extractTransferDetails(data) {
-  const tokenInfo = data.tokenTransferInfo || {};
+  const tokenInfo = (data.trc20TransferInfo && data.trc20TransferInfo[0]) || data.tokenTransferInfo || {};
   const contractData = data.contractData || {};
   const cost = data.cost || {};
   const isTRC20 = data.contractType === 31 && tokenInfo.symbol;
@@ -83,15 +83,15 @@ function extractTransferDetails(data) {
     to: '',
     contractAddress: '',
     decimals: 6,
-    netFee: cost.fee || 0,
+    netFee: Number(cost.fee || 0) + Number(cost.net_fee || 0),
     energyFee: cost.energy_fee || 0,
     energyUsage: cost.energy_usage || 0,
     netUsage: cost.net_usage || 0,
-    memo: data.contractData?.data ? Buffer.from(data.contractData.data.slice(2), 'hex').toString('utf8') : ''
+    memo: typeof data.memo === 'string' ? data.memo : ''
   };
 
   if (isTRC20) {
-    details.tokenName = tokenInfo.tokenName || '';
+    details.tokenName = tokenInfo.name || tokenInfo.tokenName || '';
     details.symbol = tokenInfo.symbol || '';
     details.decimals = tokenInfo.decimals || 6;
     details.amount = formatAmount(tokenInfo.amount_str || tokenInfo.amount, details.decimals);
@@ -117,7 +117,8 @@ function extractTransferDetails(data) {
 
 function generatePDF(data, details, outputPath) {
   const doc = new PDFDocument({ size: 'A4', margin: 50 });
-  doc.pipe(fs.createWriteStream(outputPath));
+  const stream = fs.createWriteStream(outputPath);
+  doc.pipe(stream);
 
   doc.registerFont('Noto', FONT_REGULAR);
   doc.registerFont('Noto-Bold', FONT_BOLD);
@@ -133,6 +134,18 @@ function generatePDF(data, details, outputPath) {
   doc.font('Noto').fontSize(10).fillColor('#666').text('TronScan 链上数据核验凭证', { align: 'center' });
   y += 25;
 
+  // 失败交易警示框
+  const isSuccess = data.contractRet === 'SUCCESS';
+  if (!isSuccess) {
+    doc.rect(50, y, pageWidth, 62).fillAndStroke('#fdecea', '#e74c3c');
+    doc.font('Noto-Bold').fontSize(14).fillColor('#c0392b')
+      .text('⚠ 交易执行失败', 62, y + 10, { width: pageWidth - 24 });
+    doc.font('Noto').fontSize(9).fillColor('#c0392b')
+      .text(`失败原因: ${data.contractRet || '未知'}。本次转账未成功，代币未实际转出，链上仅记录了尝试记录及手续费消耗。`,
+        62, y + 32, { width: pageWidth - 24 });
+    y += 74;
+  }
+
   // 分割线
   doc.moveTo(50, y).lineTo(550, y).strokeColor('#ddd').stroke();
   y += 15;
@@ -147,7 +160,7 @@ function generatePDF(data, details, outputPath) {
     ['交易时间', formatDate(data.timestamp)],
     ['确认数', String(data.confirmations || 0)],
     ['交易类型', details.txType],
-    ['交易状态', data.contractRet === 'SUCCESS' ? '✅ 成功' : '❌ ' + (data.contractRet || '未知')]
+    ['交易状态', isSuccess ? '✅ 成功' : '❌ 失败 (' + (data.contractRet || '未知') + ')']
   ];
 
   baseInfo.forEach(([label, value]) => {
@@ -167,7 +180,7 @@ function generatePDF(data, details, outputPath) {
   const transferInfo = [
     ['代币名称', details.tokenName || '-'],
     ['代币符号', details.symbol || '-'],
-    ['转账金额', `${details.amount} ${details.symbol}`],
+    [isSuccess ? '转账金额' : '尝试转账金额', `${details.amount} ${details.symbol}`],
     ['转出地址', details.from || '-'],
     ['转入地址', details.to || '-'],
     ['合约地址', details.contractAddress || '-']
@@ -237,6 +250,11 @@ function generatePDF(data, details, outputPath) {
   );
 
   doc.end();
+
+  return new Promise((resolve, reject) => {
+    stream.on('finish', resolve);
+    stream.on('error', reject);
+  });
 }
 
 async function main() {
@@ -251,7 +269,7 @@ async function main() {
     console.log(`从: ${details.from}`);
     console.log(`到: ${details.to}`);
 
-    generatePDF(data, details, outputFile);
+    await generatePDF(data, details, outputFile);
     console.log(`\n✅ 凭证已生成: ${outputFile}`);
     console.log(`文件大小: ${(fs.statSync(outputFile).size / 1024).toFixed(1)} KB`);
   } catch (err) {
