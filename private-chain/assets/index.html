@@ -380,6 +380,14 @@
     border: 1px solid #e8e0cc; font-size: 12px; outline: none;
   }
   .txquery-list { max-height: 500px; overflow-y: auto; }
+  .txnotice {
+    display: flex; gap: 8px; align-items: flex-start;
+    margin: 0 0 16px; padding: 10px 12px;
+    background: #fffbe6; border-left: 3px solid #d4a017;
+    border-radius: 8px; font-size: 12px; line-height: 1.65; color: #8B6914;
+  }
+  .txnotice-icon { flex: 0 0 auto; font-size: 13px; line-height: 1.5; }
+  .txnotice strong { color: #b8860b; font-weight: 600; }
   .tx-item {
     padding: 12px; border: 1px solid #f0e8d0; border-radius: 10px;
     margin-bottom: 8px; background: #faf8f3;
@@ -706,6 +714,11 @@
     <div class="txquery-header">
       <div class="txquery-icon">🔍</div>
       <h3>链上交易记录查询</h3>
+    </div>
+
+    <div class="txnotice">
+      <span class="txnotice-icon">🔒</span>
+      <span><strong>查阅权限说明</strong>：确权流水明细仅授权方申请查阅，如需核验具体记录请向管理人提交申请。本页查询结果为公开链上交易记录，可用于对照核验。</span>
     </div>
 
     <div class="txquery-form">
