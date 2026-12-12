@@ -160,18 +160,30 @@
     for (let i = 0; i < h.length; i += 2) out += String.fromCharCode(parseInt(h.substr(i, 2), 16));
     return out;
   }
+  const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  async function sha256(bytes) {
+    return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  }
+  function b58encode(bytes) {
+    let num = 0n;
+    for (const b of bytes) num = num * 256n + BigInt(b);
+    let s = '';
+    while (num > 0n) { s = B58[Number(num % 58n)] + s; num /= 58n; }
+    for (const b of bytes) { if (b === 0) s = '1' + s; else break; }
+    return s;
+  }
   async function hexAddrToBase58(hex) {
     try {
       const h = (hex || '').replace(/^0x/, '');
-      const addr = h.length === 40 ? '41' + h : h;
-      const r = await fetch('https://api.trongrid.io/wallet/validateaddress', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ address: addr })
-      });
-      const j = await r.json();
-      return j.base58checkAddress || '—';
-    } catch (e) { return '—'; }
+      const full = h.length === 40 ? '41' + h : h;
+      const bytes = new Uint8Array(full.match(/../g).map(x => parseInt(x, 16)));
+      const chk = (await sha256(await sha256(bytes))).slice(0, 4);
+      const out = new Uint8Array(bytes.length + 4);
+      out.set(bytes); out.set(chk, bytes.length);
+      return b58encode(out);
+    } catch (e) {
+      return (hex || '').replace(/^0x/, '0x');
+    }
   }
 
   (async function load() {
