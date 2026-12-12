@@ -19,7 +19,7 @@ const OWNER = tronWeb.address.fromPrivateKey(PRIV_KEY);
 const CONTRACT = 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy';
 const PROGRESS_FILE = path.join(__dirname, 'batch-members-progress.json');
 
-const records = JSON.parse(fs.readFileSync(path.join(__dirname, '../dist/members-98.json'), 'utf8'));
+const records = JSON.parse(fs.readFileSync(path.join(__dirname, '../dist/members-98-masked.json'), 'utf8'));
 const args = process.argv.slice(2);
 const DRY = args.includes('--dry-run');
 const RESUME = args.includes('--resume');
