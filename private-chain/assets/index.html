@@ -582,12 +582,12 @@
     </div>
   </div>
 
-  <!-- USDT 转账凭证卡片 —— 数据从链上动态加载 -->
+  <!-- 会员资产存证卡片 —— 数据从主网合约事件动态读取 -->
   <div class="usdt-attest-card" id="usdtAttestCard">
     <div class="usdt-attest-header">
       <div class="usdt-attest-title">
-        <div class="usdt-attest-icon">₮</div>
-        USDT 转账凭证详情
+        <div class="usdt-attest-icon">🧾</div>
+        会员资产存证详情
       </div>
       <span class="card-status" id="usdtStatus"><span class="dot-green"></span>链上加载中…</span>
     </div>
@@ -597,54 +597,58 @@
   </div>
 
   <script>
-  // 从链上加载 USDT 转账凭证数据并渲染（浏览器端直接调用主网，纯静态）
-  (async function loadUsdtAttestation() {
-    const TXID = 'f826a8be3d277f0f4859e7d21a7712e36b7f7a9047372155292bb11668d4a79d';
+  // 读取主网 Logger 合约事件 Log(address,bytes32,string)，字段全部来自链上
+  (async function loadMemberAttestation() {
+    const TXID = '4057ca9d1f4956aeab96b2d954fb6d1ccbcaa200a41d628e3418d079f0290698';
+    const CONTRACT = 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy';
+    const body = document.getElementById('usdtAttestBody');
+    const statusEl = document.getElementById('usdtStatus');
+
+    function hexToText(hex) {
+      let h = hex || '';
+      while (h.length >= 2 && h.slice(-2) === '00') h = h.slice(0, -2);
+      if (h.length % 2) h = '0' + h;
+      let out = '';
+      for (let i = 0; i < h.length; i += 2) out += String.fromCharCode(parseInt(h.substr(i, 2), 16));
+      return out;
+    }
+
     try {
-      const tronWeb = getQueryTronWeb();
-      const tx = await tronWeb.trx.getTransaction(TXID);
-      if (!tx || !tx.raw_data) throw new Error('txID 未在主网找到');
+      const url = 'https://api.trongrid.io/v1/contracts/' + CONTRACT +
+                  '/events?event_name=Log&limit=200&order_by=block_timestamp,desc';
+      const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      const j = await resp.json();
+      const ev = (j.data || []).find(e => e.transaction_id === TXID);
+      if (!ev) throw new Error('主网合约事件中未找到该 txID');
 
-      const raw = tx.raw_data;
-      const contract = raw.contract && raw.contract[0] ? raw.contract[0] : {};
-      const v = contract.parameter ? contract.parameter.value : {};
-
-      // 解码 memo（raw_data.data 是 hex）
-      let memoText = '';
-      let memoObj = null;
-      if (raw.data) {
-        try {
-          memoText = tronWeb.utils.bytes.bytesToString(tronWeb.utils.code.hexStr2byteArray(raw.data));
-          memoObj = JSON.parse(memoText);
-        } catch (e) { /* memo 非 JSON，忽略 */ }
-      }
-      const data = (memoObj && memoObj.data) || {};
-      const ts = raw.timestamp ? new Date(raw.timestamp) : (memoObj && memoObj.ts ? new Date(memoObj.ts * 1000) : new Date());
-      const dateStr = ts.toLocaleString('zh-CN', { hour12: false });
+      const r = ev.result || {};
+      const payload = JSON.parse(r.data);
+      const ref = hexToText(r.ref) || '—';
+      const ts = ev.block_timestamp ? new Date(ev.block_timestamp) : new Date();
 
       const rows = [
-        ['发送方 (From)', data.from || '—', ''],
-        ['接收方 (To)', data.to || '—', ''],
-        ['转账金额', data.amount || '—', 'amount'],
-        ['数据哈希 (dataHash)', data.dataHash || '—', 'hash'],
-        ['存证交易 txID', tx.txID || TXID, ''],
+        ['会员序号', '#' + (payload.index != null ? payload.index : '—'), ''],
+        ['姓名（脱敏）', payload.name || '—', ''],
+        ['手机（脱敏）', payload.phone || '—', ''],
+        ['资产金额 (USDT)', payload.amount || '—', 'amount'],
+        ['钱包地址', payload.addr || '—', 'hash'],
+        ['存证标识', ref, 'hash'],
+        ['存证合约', CONTRACT, 'hash'],
+        ['存证交易 txID', ev.transaction_id || TXID, 'hash'],
         ['上链网络', 'TRON 主网', ''],
-        ['存证时间', dateStr, ''],
+        ['存证时间', ts.toLocaleString('zh-CN', { hour12: false }), ''],
       ];
 
-      const html = rows.map(([label, val, cls]) => `
+      body.innerHTML = rows.map(([label, val, cls]) => `
         <div class="usdt-row">
           <span class="usdt-label">${label}</span>
           <span class="usdt-value ${cls}">${val}</span>
         </div>
       `).join('');
-
-      document.getElementById('usdtAttestBody').innerHTML = html;
-      document.getElementById('usdtStatus').innerHTML = '<span class="dot-green"></span>已上链 · 数据来自链上';
+      statusEl.innerHTML = '<span class="dot-green"></span>已上链 · 数据来自链上事件';
     } catch (e) {
-      document.getElementById('usdtAttestBody').innerHTML =
-        '<div style="color:#e74c3c;">链上数据加载失败: ' + e.message + '</div>';
-      document.getElementById('usdtStatus').innerHTML = '<span style="color:#e74c3c;">●</span> 加载失败';
+      body.innerHTML = '<div style="color:#e74c3c;text-align:center;">链上数据加载失败：' + e.message + '</div>';
+      statusEl.innerHTML = '<span style="color:#e74c3c;">●</span> 加载失败';
     }
   })();
   </script>
