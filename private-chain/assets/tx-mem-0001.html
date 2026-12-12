@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>波场主网交易详情 · MEM-0001</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    background:#f7f4ec; color:#2c2c2c; line-height:1.5;
+    padding:0 0 32px;
+  }
+  .wrap { max-width:480px; margin:0 auto; }
+
+  header {
+    background:linear-gradient(135deg,#1e2a4a,#2c3e63);
+    color:#fff; padding:20px 20px 18px;
+  }
+  .brand { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+  .logo {
+    width:30px; height:30px; border-radius:8px;
+    background:linear-gradient(135deg,#d4a017,#b8860b);
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:15px; color:#fff;
+  }
+  .brand-name { font-size:15px; font-weight:600; letter-spacing:.5px; }
+  header h1 { font-size:17px; font-weight:600; margin-bottom:4px; }
+  header .sub { font-size:12px; color:#c9d3e8; }
+
+  .card {
+    background:#fff; border:1px solid #f0e8d0; border-radius:16px;
+    margin:14px 14px 0; padding:16px;
+  }
+  .card-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .badge {
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:12px; font-weight:600; padding:4px 10px; border-radius:20px;
+    background:#e8f7f0; color:#1a8f66;
+  }
+  .badge.fail { background:#fdecea; color:#c0392b; }
+  .badge.loading { background:#f3f0e6; color:#8B6914; }
+  .net { font-size:12px; color:#999; }
+
+  .row {
+    display:flex; align-items:flex-start; justify-content:space-between;
+    gap:12px; padding:9px 0; border-bottom:1px dashed #f0e8d0; font-size:13px;
+  }
+  .row:last-child { border-bottom:none; }
+  .label { color:#888; flex:0 0 auto; }
+  .value {
+    color:#2c2c2c; text-align:right; word-break:break-all;
+    font-family:"SF Mono",Consolas,monospace; font-size:12px;
+  }
+  .value.amount { color:#26a17b; font-weight:700; font-size:16px; font-family:inherit; }
+  .value.hash { color:#b8860b; }
+  .value.ok { color:#1a8f66; font-weight:600; font-family:inherit; }
+
+  .copy {
+    display:inline-block; margin-left:6px; padding:1px 6px; border-radius:5px;
+    border:1px solid #e8e0cc; background:#faf8f3; color:#8B6914;
+    font-size:10px; cursor:pointer; vertical-align:middle;
+  }
+  .copy:active { background:#f0e8d0; }
+
+  .card-title { font-size:14px; font-weight:600; margin-bottom:6px; }
+  .card-sub { font-size:11px; color:#999; margin-bottom:8px; }
+
+  .qr-card { text-align:center; }
+  .qr-card img { width:180px; height:180px; margin:10px auto; display:block; border-radius:8px; }
+  .qr-tip { font-size:12px; color:#888; }
+
+  .btn {
+    display:block; text-align:center; text-decoration:none;
+    margin:14px 14px 0; padding:12px; border-radius:12px;
+    background:linear-gradient(135deg,#d4a017,#b8860b);
+    color:#fff; font-size:14px; font-weight:600;
+  }
+
+  .footer {
+    margin:18px 20px 0; font-size:11px; color:#a89b7d;
+    text-align:center; line-height:1.7;
+  }
+  .err { color:#c0392b; font-size:13px; text-align:center; padding:16px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="logo">P</span>
+      <span class="brand-name">PTAHDAO</span>
+    </div>
+    <h1>波场主网交易详情</h1>
+    <div class="sub">TRON Mainnet · 链上事件存证</div>
+  </header>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="badge loading" id="statusBadge">读取中…</span>
+      <span class="net">TRON 主网</span>
+    </div>
+    <div id="txRows"><div class="err">正在从主网读取交易…</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 存证事件数据</div>
+    <div class="card-sub">来源：合约事件 Log(address sender, bytes32 ref, string data)</div>
+    <div id="evRows"><div class="err">—</div></div>
+  </div>
+
+  <div class="card qr-card">
+    <div class="card-title">📱 扫码核验</div>
+    <img id="qrImg" src="qr-mem-0001.png" alt="交易核验二维码">
+    <div class="qr-tip">扫码打开 TronScan 查看该笔主网交易</div>
+  </div>
+
+  <a class="btn" id="tronscanBtn" href="#" target="_blank" rel="noopener">在 TronScan 打开</a>
+
+  <div class="footer">
+    本页数据实时读取自 TRON 主网公开接口，不缓存、不本地存储。<br>
+    链上事件存证仅证明数据在特定时间已存在且未被篡改，不构成公证效力。
+  </div>
+</div>
+
+<script>
+(function () {
+  const TXID = '4057ca9d1f4956aeab96b2d954fb6d1ccbcaa200a41d628e3418d079f0290698';
+  const CONTRACT = 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy';
+  const TRONSCAN = 'https://tronscan.org/#/transaction/' + TXID;
+
+  const statusBadge = document.getElementById('statusBadge');
+  const txRows = document.getElementById('txRows');
+  const evRows = document.getElementById('evRows');
+  document.getElementById('tronscanBtn').href = TRONSCAN;
+
+  function esc(s) {
+    return String(s == null ? '—' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function row(label, value, cls) {
+    return '<div class="row"><span class="label">' + label + '</span>' +
+           '<span class="value ' + (cls || '') + '">' + value + '</span></div>';
+  }
+  function copyBtn(text) {
+    return '<span class="copy" onclick="navigator.clipboard&&navigator.clipboard.writeText(\'' +
+           text + '\').then(()=>{this.textContent=\'已复制\';setTimeout(()=>this.textContent=\'复制\',1200)})">复制</span>';
+  }
+  function tsText(ms) {
+    if (!ms) return '—';
+    return new Date(ms).toLocaleString('zh-CN', { hour12: false });
+  }
+  function hexToText(hex) {
+    let h = hex || '';
+    while (h.length >= 2 && h.slice(-2) === '00') h = h.slice(0, -2);
+    if (h.length % 2) h = '0' + h;
+    let out = '';
+    for (let i = 0; i < h.length; i += 2) out += String.fromCharCode(parseInt(h.substr(i, 2), 16));
+    return out;
+  }
+  async function hexAddrToBase58(hex) {
+    try {
+      const h = (hex || '').replace(/^0x/, '');
+      const addr = h.length === 40 ? '41' + h : h;
+      const r = await fetch('https://api.trongrid.io/wallet/validateaddress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ address: addr })
+      });
+      const j = await r.json();
+      return j.base58checkAddress || '—';
+    } catch (e) { return '—'; }
+  }
+
+  (async function load() {
+    try {
+      const [evResp, infoResp] = await Promise.all([
+        fetch('https://api.trongrid.io/v1/contracts/' + CONTRACT +
+              '/events?event_name=Log&limit=200&order_by=block_timestamp,desc'),
+        fetch('https://api.trongrid.io/wallet/gettransactioninfobyid', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ value: TXID })
+        })
+      ]);
+
+      const evJson = await evResp.json();
+      const info = await infoResp.json();
+      const ev = (evJson.data || []).find(e => e.transaction_id === TXID);
+      if (!ev) throw new Error('主网合约事件中未找到该 txID');
+
+      const r = ev.result || {};
+      const payload = JSON.parse(r.data);
+      const ref = hexToText(r.ref);
+      const senderB58 = await hexAddrToBase58(r.sender);
+      const rc = info.receipt || {};
+
+      statusBadge.className = 'badge';
+      statusBadge.textContent = rc.result === 'SUCCESS' ? '● 交易成功' : '● ' + (rc.result || '已确认');
+
+      txRows.innerHTML =
+        row('交易哈希', TXID + copyBtn(TXID), 'hash') +
+        row('执行结果', rc.result === 'SUCCESS' ? '成功 (SUCCESS)' : (rc.result || '—'), 'ok') +
+        row('区块高度', '#' + (info.blockNumber || ev.block_number)) +
+        row('区块时间', tsText(info.blockTimeStamp || ev.block_timestamp)) +
+        row('调用合约', CONTRACT + copyBtn(CONTRACT), 'hash') +
+        row('调用方法', 'log(bytes32 ref, string data)') +
+        row('发起地址', senderB58 + copyBtn(senderB58), 'hash') +
+        row('能量消耗', (rc.energy_usage_total || 0).toLocaleString() + ' energy') +
+        row('带宽消耗', (rc.net_usage || 0).toLocaleString() + ' 字节') +
+        row('手续费', (info.fee ? (info.fee / 1e6).toFixed(6) + ' TRX' : '0 TRX'));
+
+      evRows.innerHTML =
+        row('事件名称', 'Log') +
+        row('存证标识 (ref)', ref || '—', 'hash') +
+        row('会员序号', '#' + payload.index) +
+        row('姓名（脱敏）', esc(payload.name)) +
+        row('手机（脱敏）', esc(payload.phone)) +
+        row('资产金额', esc(payload.amount) + ' USDT', 'amount') +
+        row('钱包地址', esc(payload.addr) + copyBtn(payload.addr || ''), 'hash') +
+        row('数据来源', esc(payload.src)) +
+        row('事件时间戳', payload.ts ? tsText(payload.ts * 1000) : '—');
+
+    } catch (e) {
+      statusBadge.className = 'badge fail';
+      statusBadge.textContent = '● 读取失败';
+      txRows.innerHTML = '<div class="err">链上数据读取失败：' + esc(e.message) + '</div>';
+      evRows.innerHTML = '<div class="err">—</div>';
+    }
+  })();
+})();
+</script>
+</body>
+</html>
