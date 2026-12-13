@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>波场主网确权广播 · 编号查阅</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    background:#f7f4ec; color:#2c2c2c; line-height:1.5; padding-bottom:32px;
+  }
+  .wrap { max-width:480px; margin:0 auto; }
+
+  header { background:linear-gradient(135deg,#1e2a4a,#2c3e63); color:#fff; padding:20px; }
+  .brand { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+  .logo {
+    width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,#d4a017,#b8860b);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px;
+  }
+  .brand-name { font-size:15px; font-weight:600; letter-spacing:.5px; }
+  header h1 { font-size:17px; font-weight:600; margin-bottom:4px; }
+  header .sub { font-size:12px; color:#c9d3e8; }
+
+  .card {
+    background:#fff; border:1px solid #f0e8d0; border-radius:16px;
+    margin:14px 14px 0; padding:16px;
+  }
+  .searchbox { display:flex; gap:8px; }
+  .searchbox input {
+    flex:1; min-width:0; padding:11px 12px; border:1px solid #e8e0cc; border-radius:10px;
+    font-size:14px; background:#faf8f3; color:#2c2c2c; outline:none;
+  }
+  .searchbox input:focus { border-color:#d4a017; background:#fff; }
+  .searchbox button {
+    flex:0 0 auto; padding:11px 18px; border:none; border-radius:10px;
+    background:linear-gradient(135deg,#d4a017,#b8860b); color:#fff;
+    font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .searchbox button:active { opacity:.85; }
+  .hint { margin-top:10px; font-size:12px; color:#a89b7d; }
+
+  .card-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+  .badge {
+    display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600;
+    padding:4px 10px; border-radius:20px; background:#e8f7f0; color:#1a8f66;
+  }
+  .badge.fail { background:#fdecea; color:#c0392b; }
+  .net { font-size:12px; color:#999; }
+
+  .row {
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    padding:9px 0; border-bottom:1px dashed #f0e8d0; font-size:13px;
+  }
+  .row:last-child { border-bottom:none; }
+  .label { color:#888; flex:0 0 auto; }
+  .value {
+    color:#2c2c2c; text-align:right; word-break:break-all;
+    font-family:"SF Mono",Consolas,monospace; font-size:12px;
+  }
+  .value.amount { color:#26a17b; font-weight:700; font-size:16px; font-family:inherit; }
+  .value.hash { color:#b8860b; }
+  .value.ok { color:#1a8f66; font-weight:600; font-family:inherit; }
+
+  .copy {
+    display:inline-block; margin-left:6px; padding:1px 6px; border-radius:5px;
+    border:1px solid #e8e0cc; background:#faf8f3; color:#8B6914; font-size:10px;
+    cursor:pointer; vertical-align:middle;
+  }
+  .card-title { font-size:14px; font-weight:600; margin-bottom:6px; }
+  .card-sub { font-size:11px; color:#999; margin-bottom:8px; }
+
+  .empty { text-align:center; padding:22px 0; color:#b0a68e; font-size:13px; }
+  .err { color:#c0392b; font-size:13px; text-align:center; padding:16px 0; }
+  .hidden { display:none; }
+
+  .footer {
+    margin:18px 20px 0; font-size:11px; color:#a89b7d; text-align:center; line-height:1.7;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="logo">P</span>
+      <span class="brand-name">PTAHDAO</span>
+    </div>
+    <h1>波场主网确权广播</h1>
+    <div class="sub">TRON Mainnet · 存证编号查阅</div>
+  </header>
+
+  <div class="card">
+    <div class="searchbox">
+      <input id="codeInput" type="text" inputmode="text" autocomplete="off"
+             placeholder="请输入存证编号，如 MEM-0001">
+      <button id="queryBtn">查阅</button>
+    </div>
+    <div class="hint">请输入信封或凭证上的存证编号。编号区分大小写。</div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="card-head">
+      <span class="badge" id="statusBadge">已确认</span>
+      <span class="net">TRON 主网</span>
+    </div>
+    <div id="txRows"></div>
+  </div>
+
+  <div class="card hidden" id="dataCard">
+    <div class="card-title">📋 存证事件数据</div>
+    <div class="card-sub">来源：合约事件 Log(address sender, bytes32 ref, string data)</div>
+    <div id="evRows"></div>
+  </div>
+
+  <div class="card hidden" id="errCard">
+    <div class="err" id="errText"></div>
+  </div>
+
+  <div class="footer">
+    本页数据实时读取自 TRON 主网公开接口，不缓存、不本地存储。<br>
+    链上事件存证仅证明数据在特定时间已存在且未被篡改，不构成公证效力。
+  </div>
+</div>
+
+<script>
+(function () {
+  const CONTRACT = 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy';
+  const input = document.getElementById('codeInput');
+  const btn = document.getElementById('queryBtn');
+  const resultCard = document.getElementById('resultCard');
+  const dataCard = document.getElementById('dataCard');
+  const errCard = document.getElementById('errCard');
+  const errText = document.getElementById('errText');
+  const statusBadge = document.getElementById('statusBadge');
+  const txRows = document.getElementById('txRows');
+  const evRows = document.getElementById('evRows');
+
+  function esc(s) {
+    return String(s == null ? '—' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function row(label, value, cls) {
+    return '<div class="row"><span class="label">' + label + '</span>' +
+           '<span class="value ' + (cls || '') + '">' + value + '</span></div>';
+  }
+  function copyBtn(text) {
+    const t = String(text).replace(/'/g, "\\'");
+    return '<span class="copy" data-copy="' + esc(text) + '">复制</span>';
+  }
+  document.addEventListener('click', function (e) {
+    const el = e.target.closest('.copy');
+    if (!el) return;
+    const txt = el.getAttribute('data-copy');
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => {
+      el.textContent = '已复制';
+      setTimeout(() => { el.textContent = '复制'; }, 1200);
+    });
+  });
+  function tsText(ms) {
+    if (!ms) return '—';
+    return new Date(ms).toLocaleString('zh-CN', { hour12: false });
+  }
+  function hexToText(hex) {
+    let h = hex || '';
+    while (h.length >= 2 && h.slice(-2) === '00') h = h.slice(0, -2);
+    if (h.length % 2) h = '0' + h;
+    let out = '';
+    for (let i = 0; i < h.length; i += 2) out += String.fromCharCode(parseInt(h.substr(i, 2), 16));
+    return out;
+  }
+  const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  async function sha256(bytes) {
+    return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  }
+  function b58encode(bytes) {
+    let num = 0n;
+    for (const b of bytes) num = num * 256n + BigInt(b);
+    let s = '';
+    while (num > 0n) { s = B58[Number(num % 58n)] + s; num /= 58n; }
+    for (const b of bytes) { if (b === 0) s = '1' + s; else break; }
+    return s;
+  }
+  async function hexAddrToBase58(hex) {
+    try {
+      const h = (hex || '').replace(/^0x/, '');
+      const full = h.length === 40 ? '41' + h : h;
+      const bytes = new Uint8Array(full.match(/../g).map(x => parseInt(x, 16)));
+      const chk = (await sha256(await sha256(bytes))).slice(0, 4);
+      const out = new Uint8Array(bytes.length + 4);
+      out.set(bytes); out.set(chk, bytes.length);
+      return b58encode(out);
+    } catch (e) { return (hex || '').replace(/^0x/, '0x'); }
+  }
+
+  function showError(msg) {
+    resultCard.classList.add('hidden');
+    dataCard.classList.add('hidden');
+    errCard.classList.remove('hidden');
+    errText.textContent = msg;
+  }
+
+  async function lookup(code) {
+    const target = (code || '').trim().toUpperCase();
+    if (!target) { showError('请输入存证编号'); return; }
+
+    btn.disabled = true; btn.textContent = '查阅中';
+    errCard.classList.add('hidden');
+    resultCard.classList.add('hidden');
+    dataCard.classList.add('hidden');
+
+    try {
+      const evJson = await fetch('https://api.trongrid.io/v1/contracts/' + CONTRACT +
+        '/events?event_name=Log&limit=200&order_by=block_timestamp,desc').then(r => r.json());
+      const ev = (evJson.data || []).find(x => hexToText(x.result && x.result.ref).toUpperCase() === target);
+      if (!ev) { showError('未找到编号「' + esc(target) + '」，请核对后重试'); return; }
+
+      const txid = ev.transaction_id;
+      const info = await fetch('https://api.trongrid.io/wallet/gettransactioninfobyid', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: txid })
+      }).then(r => r.json());
+
+      const r = ev.result || {};
+      const payload = JSON.parse(r.data);
+      const senderB58 = await hexAddrToBase58(r.sender);
+      const rc = info.receipt || {};
+      const scan = 'https://tronscan.org/#/transaction/' + txid;
+
+      statusBadge.className = 'badge';
+      statusBadge.textContent = rc.result === 'SUCCESS' ? '● 交易成功' : '● ' + (rc.result || '已确认');
+
+      txRows.innerHTML =
+        row('存证编号', esc(hexToText(r.ref)), 'ok') +
+        row('交易哈希', '<a href="' + scan + '" target="_blank" rel="noopener" style="color:#b8860b">' + txid + '</a>' + copyBtn(txid), 'hash') +
+        row('执行结果', rc.result === 'SUCCESS' ? '成功 (SUCCESS)' : (rc.result || '—'), 'ok') +
+        row('区块高度', '#' + (info.blockNumber || ev.block_number)) +
+        row('区块时间', tsText(info.blockTimeStamp || ev.block_timestamp)) +
+        row('调用合约', CONTRACT + copyBtn(CONTRACT), 'hash') +
+        row('发起地址', senderB58 + copyBtn(senderB58), 'hash') +
+        row('链上转账金额', '0 TRX（本条为数据存证调用）');
+
+      evRows.innerHTML =
+        row('数据类别', esc(payload.type)) +
+        row('会员序号', '#' + payload.index) +
+        row('姓名（脱敏）', esc(payload.name)) +
+        row('手机（脱敏）', esc(payload.phone)) +
+        row('存证金额（链下账本）', esc(payload.amount) + ' USDT', 'amount') +
+        row('钱包地址', esc(payload.addr) + copyBtn(payload.addr || ''), 'hash') +
+        row('数据来源', esc(payload.src)) +
+        row('事件时间戳', payload.ts ? tsText(payload.ts * 1000) : '—');
+
+      resultCard.classList.remove('hidden');
+      dataCard.classList.remove('hidden');
+    } catch (e) {
+      showError('查询失败：' + esc(e.message));
+    } finally {
+      btn.disabled = false; btn.textContent = '查阅';
+    }
+  }
+
+  btn.addEventListener('click', () => lookup(input.value));
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(input.value); });
+
+  const preset = new URLSearchParams(location.search).get('id');
+  if (preset) { input.value = preset; lookup(preset); }
+})();
+</script>
+</body>
+</html>
