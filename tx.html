@@ -195,6 +195,9 @@
     } catch (e) { return (hex || '').replace(/^0x/, '0x'); }
   }
 
+  // 已停止公开查阅的编号（早期试运行数据，字段未按最终规范处理）
+  const RETIRED = new Set(['MEM-0001', 'MEM-0002', 'MEM-0003']);
+
   function showError(msg) {
     resultCard.classList.add('hidden');
     dataCard.classList.add('hidden');
@@ -205,6 +208,10 @@
   async function lookup(code) {
     const target = (code || '').trim().toUpperCase();
     if (!target) { showError('请输入存证编号'); return; }
+    if (RETIRED.has(target)) {
+      showError('编号「' + esc(target) + '」已停止公开查阅。链上原始记录不受本页影响，仍可独立核验。');
+      return;
+    }
 
     btn.disabled = true; btn.textContent = '查阅中';
     errCard.classList.add('hidden');
