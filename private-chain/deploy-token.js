@@ -12,8 +12,8 @@ const bytecode = fs.readFileSync(path.join(__dirname, 'token', 'SettlementUSDT.b
 
 const tw = new TronWeb({ fullHost: HOST, privateKey: process.env.PK });
 
-const NAME = process.env.TOKEN_NAME || 'PTAH结 USDT';
-const SYMBOL = process.env.TOKEN_SYMBOL || 'USDT-确权公正';
+const NAME = process.env.TOKEN_NAME || 'USDT确权';
+const SYMBOL = process.env.TOKEN_SYMBOL || 'USDT结算';
 const INITIAL_SUPPLY = Number(process.env.SUPPLY || 1_000_000); // 测试量 100 万枚
 
 async function estimateEnergy(tx) {
