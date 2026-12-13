@@ -172,12 +172,26 @@
     <div class="err" id="errText"></div>
   </div>
 
+  <div class="card" id="verifyCard">
+    <div class="card-title">🔍 转账存证核验</div>
+    <div class="card-sub">输入某笔转账的明细，验证其是否属于链上存证批次（默克尔根已锚定主网区块 #88828155）</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+      <input id="vIdx" type="text" inputmode="numeric" placeholder="序号（1-100）" style="padding:10px 12px;border:1px solid #e8e0cc;border-radius:10px;font-size:13px;background:#faf8f3;outline:none;font-family:'SF Mono',Consolas,monospace;">
+      <input id="vAddr" type="text" placeholder="收款地址（T 开头）" style="padding:10px 12px;border:1px solid #e8e0cc;border-radius:10px;font-size:13px;background:#faf8f3;outline:none;font-family:'SF Mono',Consolas,monospace;">
+      <input id="vAmt" type="text" inputmode="decimal" placeholder="转账金额（枚）" style="padding:10px 12px;border:1px solid #e8e0cc;border-radius:10px;font-size:13px;background:#faf8f3;outline:none;font-family:'SF Mono',Consolas,monospace;">
+      <input id="vTxid" type="text" placeholder="交易哈希 txid" style="padding:10px 12px;border:1px solid #e8e0cc;border-radius:10px;font-size:13px;background:#faf8f3;outline:none;font-family:'SF Mono',Consolas,monospace;">
+      <button id="verifyBtn" style="padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#d4a017,#b8860b);color:#fff;font-size:14px;font-weight:600;cursor:pointer;">核验该笔</button>
+    </div>
+    <div id="verifyResult" style="margin-top:12px;"></div>
+  </div>
+
   <div class="footer">
     本页数据实时读取自 TRON 主网公开接口（TronGrid / TronScan），不缓存、不本地存储。<br>
     链上信息公开可查，账户名/备注名变更不影响地址本身及其链上记录。
   </div>
 </div>
 
+<script src="merkle_verify_data.js"></script>
 <script>
 (function () {
   const CONTRACT = 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy';
@@ -358,6 +372,79 @@
   const initAddr = preset || DEFAULT_ADDR;
   input.value = initAddr;
   lookup(initAddr);
+})();
+</script>
+
+<script>
+(function () {
+  const MB = window.MERKLE_BATCH;
+  if (!MB) return;
+  const btn = document.getElementById('verifyBtn');
+  const out = document.getElementById('verifyResult');
+  const $ = id => document.getElementById(id).value.trim();
+
+  function hex(b) {
+    return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function sha256hex(s) {
+    const b = new TextEncoder().encode(s);
+    return hex(await crypto.subtle.digest('SHA-256', b));
+  }
+  function amtCanonical(s) {
+    // 与链上一致：Number(amount).toString()，不补零、不科学计数
+    const n = Number(s);
+    if (!isFinite(n)) return s;
+    return String(n);
+  }
+  btn.addEventListener('click', async () => {
+    out.innerHTML = '<div class="loading">核验中…</div>';
+    const idx = $('vIdx'), addr = $('vAddr'), amt = $('vAmt'), txid = $('vTxid');
+    if (!idx || !addr || !amt || !txid) {
+      out.innerHTML = '<div class="err">请填写序号、地址、金额、交易哈希四项</div>'; return;
+    }
+    const p = MB.proofs[idx];
+    if (!p) { out.innerHTML = '<div class="err">序号不在存证批次范围内（1-' + MB.leafCount + '）</div>'; return; }
+    try {
+      const leaf = await sha256hex(idx + '|' + addr + '|' + amtCanonical(amt) + '|' + txid.toLowerCase());
+      if (leaf !== p.leaf) {
+        out.innerHTML = '<div class="err">❌ 明细与上链记录不一致（该笔未通过核验）</div>';
+        return;
+      }
+      // 沿默克尔路径（buffer 拼接）重算根，与链上根对比
+      let hb = hexToBuf(leaf);
+      for (const s of p.proof) {
+        const sib = hexToBuf(s.hash);
+        const cat = s.dir === 'left' ? concatBuf(sib, hb) : concatBuf(hb, sib);
+        hb = await sha256buf(cat);
+      }
+      const root = hex(hb);
+      if (root === MB.root) {
+        out.innerHTML = '<div style="padding:12px;border-radius:10px;background:#eafaf1;border:1px solid #a8e6c3;color:#1a8f66;font-size:13px;line-height:1.7;">'
+          + '✅ 核验通过：该笔属于链上存证批次<br>'
+          + '序号：' + idx + '<br>收款地址：' + addr + '<br>金额：' + amtCanonical(amt) + ' 枚<br>'
+          + '交易哈希：' + txid.toLowerCase() + '<br>'
+          + '默克尔根：<span style="font-family:monospace;font-size:11px;word-break:break-all;">' + MB.root + '</span><br>'
+          + '主网存证：<a href="https://tronscan.org/#/transaction/' + MB.attestTxid + '" target="_blank" rel="noopener" style="color:#1a8f66;">tx ' + MB.attestTxid.slice(0,12) + '…</a>（区块 #' + MB.attestBlock + '）'
+          + '</div>';
+      } else {
+        out.innerHTML = '<div class="err">❌ 默克尔根不匹配（该笔不属于本批次）</div>';
+      }
+    } catch (e) {
+      out.innerHTML = '<div class="err">核验出错：' + e.message + '</div>';
+    }
+  });
+  function hexToBuf(h) {
+    const a = new Uint8Array(h.length / 2);
+    for (let i = 0; i < h.length; i += 2) a[i / 2] = parseInt(h.substr(i, 2), 16);
+    return a;
+  }
+  function concatBuf(a, b) {
+    const c = new Uint8Array(a.length + b.length);
+    c.set(a, 0); c.set(b, a.length); return c;
+  }
+  async function sha256buf(b) {
+    return new Uint8Array(await crypto.subtle.digest('SHA-256', b));
+  }
 })();
 </script>
 </body>
