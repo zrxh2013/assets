@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>波场主网 · 链上地址概览</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    background:#f7f4ec; color:#2c2c2c; line-height:1.5; padding-bottom:32px;
+  }
+  .wrap { max-width:480px; margin:0 auto; }
+
+  header { background:linear-gradient(135deg,#1e2a4a,#2c3e63); color:#fff; padding:20px; }
+  .brand { display:flex; align-items:center; gap:8px; margin-bottom:14px; }
+  .logo {
+    width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,#d4a017,#b8860b);
+    display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px;
+  }
+  .brand-name { font-size:15px; font-weight:600; letter-spacing:.5px; }
+  header h1 { font-size:17px; font-weight:600; margin-bottom:4px; }
+  header .sub { font-size:12px; color:#c9d3e8; }
+
+  .card {
+    background:#fff; border:1px solid #f0e8d0; border-radius:16px;
+    margin:14px 14px 0; padding:16px;
+  }
+  .searchbox { display:flex; gap:8px; }
+  .searchbox input {
+    flex:1; min-width:0; padding:11px 12px; border:1px solid #e8e0cc; border-radius:10px;
+    font-size:13px; background:#faf8f3; color:#2c2c2c; outline:none;
+    font-family:"SF Mono",Consolas,monospace;
+  }
+  .searchbox input:focus { border-color:#d4a017; background:#fff; }
+  .searchbox button {
+    flex:0 0 auto; padding:11px 18px; border:none; border-radius:10px;
+    background:linear-gradient(135deg,#d4a017,#b8860b); color:#fff;
+    font-size:14px; font-weight:600; cursor:pointer;
+  }
+  .searchbox button:active { opacity:.85; }
+  .quick { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+  .quick span {
+    font-size:11px; padding:4px 10px; border-radius:20px; border:1px solid #e8e0cc;
+    background:#faf8f3; color:#8B6914; cursor:pointer;
+  }
+  .hint { margin-top:10px; font-size:12px; color:#a89b7d; }
+
+  .card-title { font-size:14px; font-weight:600; margin-bottom:10px; display:flex; align-items:center; gap:6px; }
+  .card-sub { font-size:11px; color:#999; margin-bottom:8px; }
+
+  .row {
+    display:flex; align-items:flex-start; justify-content:space-between; gap:12px;
+    padding:9px 0; border-bottom:1px dashed #f0e8d0; font-size:13px;
+  }
+  .row:last-child { border-bottom:none; }
+  .label { color:#888; flex:0 0 auto; }
+  .value {
+    color:#2c2c2c; text-align:right; word-break:break-all;
+    font-family:"SF Mono",Consolas,monospace; font-size:12px;
+  }
+  .value.amount { color:#26a17b; font-weight:700; font-size:16px; font-family:inherit; }
+  .value.hash { color:#b8860b; }
+  .value.ok { color:#1a8f66; font-weight:600; font-family:inherit; }
+  .value.name { font-family:inherit; font-size:13px; }
+
+  .copy {
+    display:inline-block; margin-left:6px; padding:1px 6px; border-radius:5px;
+    border:1px solid #e8e0cc; background:#faf8f3; color:#8B6914; font-size:10px;
+    cursor:pointer; vertical-align:middle;
+  }
+
+  .rec {
+    border:1px solid #f0e8d0; border-radius:10px; padding:10px 12px; margin-bottom:8px;
+    background:#faf8f3;
+  }
+  .rec:last-child { margin-bottom:0; }
+  .rec-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+  .rec-ref { font-size:13px; font-weight:600; color:#1a8f66; }
+  .rec-time { font-size:11px; color:#999; }
+  .rec-tx { font-size:11px; color:#b8860b; word-break:break-all; font-family:"SF Mono",Consolas,monospace; }
+  .rec-tx a { color:#b8860b; text-decoration:none; }
+
+  .empty { text-align:center; padding:18px 0; color:#b0a68e; font-size:13px; }
+  .err { color:#c0392b; font-size:13px; text-align:center; padding:16px 0; }
+  .loading { color:#a89b7d; font-size:13px; text-align:center; padding:16px 0; }
+
+  .footer {
+    margin:18px 20px 0; font-size:11px; color:#a89b7d; text-align:center; line-height:1.7;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <span class="logo">P</span>
+      <span class="brand-name">PTAHDAO</span>
+    </div>
+    <h1>链上地址概览</h1>
+    <div class="sub">TRON Mainnet · 地址资产与存证记录</div>
+  </header>
+
+  <div class="card">
+    <div class="searchbox">
+      <input id="addrInput" type="text" inputmode="text" autocomplete="off"
+             placeholder="输入 TRON 地址（T 开头）">
+      <button id="queryBtn">查询</button>
+    </div>
+    <div class="quick">
+      <span data-addr="TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur">主钱包</span>
+      <span data-addr="TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy">存证合约</span>
+    </div>
+    <div class="hint">数据实时读取自 TRON 主网公开接口，不缓存、不本地存储。</div>
+  </div>
+
+  <div class="card hidden" id="addrCard">
+    <div class="card-title">📍 地址信息</div>
+    <div id="addrRows"></div>
+  </div>
+
+  <div class="card hidden" id="assetCard">
+    <div class="card-title">💰 链上资产</div>
+    <div id="assetRows"></div>
+  </div>
+
+  <div class="card hidden" id="statCard">
+    <div class="card-title">📊 链上统计</div>
+    <div id="statRows"></div>
+  </div>
+
+  <div class="card hidden" id="recCard">
+    <div class="card-title">📋 本地址发起的存证记录</div>
+    <div class="card-sub">来源：Logger 合约事件 Log(sender, ref, data)，按发起地址过滤</div>
+    <div id="recList"></div>
+  </div>
+
+  <div class="card hidden" id="errCard">
+    <div class="err" id="errText"></div>
+  </div>
+
+  <div class="footer">
+    本页数据实时读取自 TRON 主网公开接口（TronGrid / TronScan），不缓存、不本地存储。<br>
+    链上信息公开可查，账户名/备注名变更不影响地址本身及其链上记录。
+  </div>
+</div>
+
+<script>
+(function () {
+  const CONTRACT = 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy';
+  const USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t'; // 主网 USDT (6 decimals)
+  const DEFAULT_ADDR = 'TLruhEuA2FYwWKHKvZGE6hijMYf6PD7nur';
+
+  const input = document.getElementById('addrInput');
+  const btn = document.getElementById('queryBtn');
+  const addrCard = document.getElementById('addrCard');
+  const assetCard = document.getElementById('assetCard');
+  const statCard = document.getElementById('statCard');
+  const recCard = document.getElementById('recCard');
+  const errCard = document.getElementById('errCard');
+  const errText = document.getElementById('errText');
+  const addrRows = document.getElementById('addrRows');
+  const assetRows = document.getElementById('assetRows');
+  const statRows = document.getElementById('statRows');
+  const recList = document.getElementById('recList');
+
+  function esc(s) {
+    return String(s == null ? '—' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function row(label, value, cls) {
+    return '<div class="row"><span class="label">' + label + '</span>' +
+           '<span class="value ' + (cls || '') + '">' + value + '</span></div>';
+  }
+  function copyBtn(text) {
+    return '<span class="copy" data-copy="' + esc(text) + '">复制</span>';
+  }
+  document.addEventListener('click', function (e) {
+    const el = e.target.closest('.copy');
+    if (!el) return;
+    const txt = el.getAttribute('data-copy');
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => {
+      el.textContent = '已复制';
+      setTimeout(() => { el.textContent = '复制'; }, 1200);
+    });
+  });
+  function tsText(ms) {
+    if (!ms) return '—';
+    return new Date(ms).toLocaleString('zh-CN', { hour12: false });
+  }
+  function hexToText(hex) {
+    let h = hex || '';
+    while (h.length >= 2 && h.slice(-2) === '00') h = h.slice(0, -2);
+    if (h.length % 2) h = '0' + h;
+    let out = '';
+    for (let i = 0; i < h.length; i += 2) out += String.fromCharCode(parseInt(h.substr(i, 2), 16));
+    return out;
+  }
+  // 归一化地址为 40 位 hex（去掉 0x / 41 前缀），用于 sender 匹配
+  function normHex(addr) {
+    let h = String(addr || '').replace(/^0x/i, '');
+    if (/^41[a-f0-9]{40}$/i.test(h)) h = h.slice(2);
+    return h.toLowerCase();
+  }
+  function fmtTRX(sun) {
+    const n = Number(sun || 0) / 1_000_000;
+    return n.toLocaleString('zh-CN', { maximumFractionDigits: 6 }) + ' TRX';
+  }
+  function fmtUSDT(raw) {
+    const n = Number(raw || 0) / 1e6;
+    return n.toLocaleString('zh-CN', { maximumFractionDigits: 6 }) + ' USDT';
+  }
+
+  function showError(msg) {
+    [addrCard, assetCard, statCard, recCard].forEach(c => c.classList.add('hidden'));
+    errCard.classList.remove('hidden');
+    errText.textContent = msg;
+  }
+  function showLoading() {
+    errCard.classList.add('hidden');
+    [addrCard, assetCard, statCard, recCard].forEach(c => c.classList.add('hidden'));
+    recList.innerHTML = '<div class="loading">读取链上数据中…</div>';
+    recCard.classList.remove('hidden');
+  }
+
+  async function lookup(addr) {
+    const target = (addr || '').trim();
+    if (!target) { showError('请输入 TRON 地址'); return; }
+    btn.disabled = true; btn.textContent = '查询中';
+    showLoading();
+
+    try {
+      // 1. 账户信息（TronGrid）
+      const accJson = await fetch('https://api.trongrid.io/v1/accounts/' + encodeURIComponent(target)).then(r => r.json());
+      const acc = (accJson.data || [])[0];
+      if (!acc) { showError('未找到地址「' + esc(target) + '」，请核对后重试'); return; }
+
+      const accHex = acc.address || '';
+      const accNorm = normHex(accHex);
+      const scan = 'https://tronscan.org/#/address/' + target;
+
+      // 地址信息
+      const nameHex = acc.account_name || '';
+      let nameText = '—';
+      try { nameText = nameHex ? hexToText(nameHex) : '—'; } catch (e) {}
+      const isContract = acc.type === 'Contract';
+
+      addrRows.innerHTML =
+        row('地址（Base58）', '<a href="' + scan + '" target="_blank" rel="noopener" style="color:#b8860b">' + esc(target) + '</a>' + copyBtn(target), 'hash') +
+        row('地址（Hex）', '0x' + esc(accHex) + copyBtn('0x' + accHex), 'hash') +
+        row('账户名', esc(nameText), 'name') +
+        row('账户类型', isContract ? '合约账户 (Contract)' : '普通账户 (Account)', 'ok') +
+        row('区块浏览器', '<a href="' + scan + '" target="_blank" rel="noopener" style="color:#b8860b">TronScan 查看 ↗</a>');
+      addrCard.classList.remove('hidden');
+
+      // 资产
+      const trc20 = acc.trc20 || [];
+      let usdtRaw = 0;
+      const otherTokens = [];
+      for (const t of trc20) {
+        for (const k in t) {
+          if (k === USDT) usdtRaw = t[k];
+          else otherTokens.push({ k, v: t[k] });
+        }
+      }
+      let assetHtml = row('TRX 余额', fmtTRX(acc.balance), 'amount');
+      assetHtml += row('USDT 余额', fmtUSDT(usdtRaw), 'amount');
+      if (otherTokens.length) {
+        assetHtml += row('其他 TRC-20 代币', otherTokens.length + ' 种', '');
+      }
+      assetRows.innerHTML = assetHtml;
+      assetCard.classList.remove('hidden');
+
+      // 统计（TronScan，失败不阻塞）
+      let txCount = '—', createTime = tsText(acc.create_time);
+      try {
+        const ts = await fetch('https://apilist.tronscan.org/api/account?address=' + encodeURIComponent(target)).then(r => r.json());
+        if (ts && typeof ts.totalTransactionCount === 'number') txCount = ts.totalTransactionCount.toLocaleString('zh-CN');
+      } catch (e) {}
+      statRows.innerHTML =
+        row('总交易数', txCount, 'ok') +
+        row('地址创建时间', createTime) +
+        row('数据来源', 'TronGrid + TronScan 公开接口');
+      statCard.classList.remove('hidden');
+
+      // 2. 存证记录：拉取 Logger 合约全部事件，前端按 sender 过滤
+      const evJson = await fetch('https://api.trongrid.io/v1/contracts/' + CONTRACT +
+        '/events?event_name=Log&limit=200&order_by=block_timestamp,desc').then(r => r.json());
+      const all = evJson.data || [];
+      const mine = all.filter(e => normHex((e.result || {}).sender) === accNorm);
+
+      if (!mine.length) {
+        recList.innerHTML = '<div class="empty">该地址在存证合约中暂无发起记录</div>';
+      } else {
+        recList.innerHTML = mine.map(e => {
+          const r = e.result || {};
+          const ref = hexToText(r.ref);
+          const txid = e.transaction_id;
+          return '<div class="rec">' +
+            '<div class="rec-top"><span class="rec-ref">' + esc(ref) + '</span>' +
+            '<span class="rec-time">' + tsText(e.block_timestamp) + '</span></div>' +
+            '<div class="rec-tx">tx: <a href="https://tronscan.org/#/transaction/' + txid + '" target="_blank" rel="noopener">' + txid + '</a></div>' +
+            '<div class="rec-tx">block: #' + (e.block_number || '—') + '</div>' +
+            '</div>';
+        }).join('');
+      }
+      recCard.querySelector('.card-sub').textContent =
+        '共 ' + mine.length + ' 条 · 来源：Logger 合约 Log 事件（按发起地址过滤）';
+      recCard.classList.remove('hidden');
+    } catch (e) {
+      showError('查询失败：' + esc(e.message));
+    } finally {
+      btn.disabled = false; btn.textContent = '查询';
+    }
+  }
+
+  btn.addEventListener('click', () => lookup(input.value));
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') lookup(input.value); });
+  document.querySelectorAll('.quick span').forEach(s => {
+    s.addEventListener('click', () => { input.value = s.dataset.addr; lookup(s.dataset.addr); });
+  });
+
+  const preset = new URLSearchParams(location.search).get('addr');
+  const initAddr = preset || DEFAULT_ADDR;
+  input.value = initAddr;
+  lookup(initAddr);
+})();
+</script>
+</body>
+</html>
