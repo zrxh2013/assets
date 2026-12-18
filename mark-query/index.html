@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>确权代币查询 · 标记状态 / 交易核验</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1b2a4a}
+header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:34px 20px 50px;text-align:center}
+header img{width:60px;height:60px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+header h1{font-size:20px;margin-top:12px;letter-spacing:1px}
+header p{font-size:12px;opacity:.75;margin-top:6px}
+main{max-width:760px;margin:-28px auto 40px;padding:0 16px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 4px 18px rgba(22,33,62,.07);margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.num{width:22px;height:22px;border-radius:50%;background:#16213e;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+label{display:block;font-size:13px;color:#5a6a8a;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid #d8deea;border-radius:9px;font-size:14px;background:#fbfcfe}
+input:focus,textarea:focus{outline:none;border-color:#c9a24b;box-shadow:0 0 0 3px rgba(201,162,75,.15)}
+button{width:100%;padding:13px;border:0;border-radius:9px;font-size:15px;cursor:pointer;margin-top:14px;background:#16213e;color:#fff}
+button:disabled{opacity:.55}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600}
+.locked{background:#fdecea;color:#c0392b}.unlocked{background:#e8f7ef;color:#1e8e5a}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+td{padding:9px 6px;border-bottom:1px solid #eef1f6;vertical-align:top;word-break:break-all}
+td:first-child{color:#5a6a8a;width:96px;flex-shrink:0}
+.ok{color:#1e8e5a;font-weight:600}.bad{color:#c0392b;font-weight:600}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.note{font-size:12px;color:#8a97b0;line-height:1.7;margin-top:12px}
+.dataBox{background:#f7f9fc;border:1px solid #e6ebf3;border-radius:9px;padding:12px;font-size:13px;line-height:1.8;margin-top:10px;word-break:break-all;white-space:pre-wrap}
+a{color:#1f3a5f}
+footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
+#loading,#txLoading{display:none;text-align:center;color:#5a6a8a;font-size:13px;padding:10px}
+</style>
+</head>
+<body>
+<header>
+  <img src="/badge-quequan.svg" alt="logo" onerror="this.style.display='none'">
+  <h1>确权代币 · 链上查询</h1>
+  <p>数据直接来自 TRON 节点 · 只读 · 不受浏览器索引延迟影响</p>
+</header>
+<main>
+  <div class="card">
+    <h2><span class="num">1</span>网络与合约</h2>
+    <div class="row">
+      <div><label>网络</label><select id="net"><option value="nile">Nile 测试网</option><option value="main">TRON 主网</option></select></div>
+      <div><label>当前合约</label><input id="contractName" readonly></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span>确权标记查询</h2>
+    <label>持币地址</label><input id="addr" placeholder="T 开头 34 位地址">
+    <button id="btnMark">查询标记与余额</button>
+    <div id="loading">正在读取链上数据…</div>
+    <div id="markResult"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>交易哈希核验</h2>
+    <label>交易哈希（64 位十六进制）</label><textarea id="txid" rows="3" placeholder="粘贴交易哈希"></textarea>
+    <button id="btnTx">核验交易</button>
+    <div id="txLoading">正在读取节点数据…</div>
+    <div id="txResult"></div>
+    <p class="note">说明：TronScan 索引可能有延迟，查不到不代表交易不存在。此处直接读取 TRON 节点数据，只要交易已上链即可核验。</p>
+  </div>
+</main>
+<footer>本页面为只读查询工具 · 不发起交易 · 不消耗 TRX</footer>
+<script src="https://cdn.jsdelivr.net/npm/tronweb@6.0.4/dist/TronWeb.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
