@@ -51,6 +51,11 @@
         border-radius:10px;padding:11px 13px;margin-top:14px}
   .ok{color:var(--ok);font-size:13px;margin-top:12px;word-break:break-all}
   .err{color:var(--err);font-size:13px;margin-top:12px;word-break:break-all}
+  .info{font-size:12px;margin-top:6px;padding:8px 10px;border-radius:8px;background:#f4f7fb;
+        color:var(--muted);display:none;word-break:break-all;line-height:1.7}
+  .info.show{display:block}
+  .info b{color:var(--navy)}
+  .info a{color:var(--navy-2)}
   #out{display:none}
   .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:22px;line-height:1.9}
   .foot code{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all}
@@ -78,9 +83,11 @@
 
     <label>申请人地址（我的持币地址）</label>
     <input id="applicant" placeholder="T 开头 34 位地址">
+    <div id="applicantInfo" class="info"></div>
 
     <label>目标地址（收款方）</label>
     <input id="to" placeholder="T 开头 34 位地址">
+    <div id="toInfo" class="info"></div>
 
     <div class="row">
       <div>
