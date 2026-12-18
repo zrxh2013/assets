@@ -1,0 +1,42 @@
+TronScan 合约源码验证 · 提交说明
+========================================
+
+验证入口（请在自己电脑或手机浏览器打开）：
+https://tronscan.org/contracts/verify
+
+一、表单填写值
+----------------------------------------
+Contract Address : TYDZwsdMf3G5YwvkSyB5vHjd7wu1LxvUod
+Network          : TRON Mainnet
+Compiler         : v0.8.19+commit.7dd6d404
+Optimization     : Yes（启用）
+Runs             : 200
+EVM Version      : paris
+License          : MIT
+
+二、源码提交方式
+----------------------------------------
+方式1：若表单支持上传文件，直接上传本包内的 SettlementUSDT.sol
+方式2：若为文本框，打开 SettlementUSDT.sol，全选复制粘贴进去
+
+三、构造函数参数（Constructor Arguments, ABI 编码）
+----------------------------------------
+见本包内 verification-info.txt 中的 hex 段，整段复制粘贴。
+若表单没有该栏，可留空，TronScan 会从部署交易自动读取。
+
+四、链上参数（供核对，不必填写）
+----------------------------------------
+name        = USDT.结算
+symbol      = USDT₌确权
+decimals    = 6
+totalSupply = 100000000（1亿枚）
+owner       = TPscpphjXwzZ5FfFMKjwuZiZer9Ca9FhNT
+部署交易    = 3a91cbddf59b28d2f237b09ba6c7e40b75a5887ae5e37ae86c8136b79e80beb4
+部署区块    = 88981342 之前的 #88981312
+
+五、注意事项
+----------------------------------------
+1. 编译器版本、Runs=200、EVM=paris 三项必须与上面完全一致，
+   否则会报"字节码不匹配"。
+2. 源码为单文件，无外部依赖，不需要 flatten。
+3. 验证只影响 TronScan 的"已验证"展示，不影响合约功能。
