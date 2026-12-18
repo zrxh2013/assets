@@ -277,12 +277,12 @@
     "type": "address"
    }
   ],
-  "name": "locked",
+  "name": "mark",
   "outputs": [
    {
-    "internalType": "bool",
+    "internalType": "uint8",
     "name": "",
-    "type": "bool"
+    "type": "uint8"
    }
   ],
   "stateMutability": "view",
@@ -312,6 +312,19 @@
    }
   ],
   "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "address",
+    "name": "account",
+    "type": "address"
+   }
+  ],
+  "name": "resetMark",
+  "outputs": [],
+  "stateMutability": "nonpayable",
   "type": "function"
  },
  {

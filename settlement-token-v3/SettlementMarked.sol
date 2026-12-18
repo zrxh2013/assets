@@ -10,7 +10,7 @@ contract SettlementMarked {
     address public owner;
 
     bool public lockAll = true;                  // 全局确权标记：默认全部锁定
-    mapping(address => bool) public locked;      // 单地址确权标记
+    mapping(address => uint8) public mark;       // 三态标记：0=跟随全局 1=强制锁定 2=已解除（优先于全局）
     mapping(address => uint256) public balanceOf;
     mapping(address => mapping(address => uint256)) public allowance;
 
@@ -34,21 +34,30 @@ contract SettlementMarked {
         emit Transfer(address(0), msg.sender, totalSupply);
     }
 
-    /// 该地址当前是否带确权标记（不可自由转账）
+    /// 该地址当前是否带确权标记（不可自由转账）：强制锁定 > 已解除 > 全局开关
     function isLocked(address account) public view returns (bool) {
-        return lockAll || locked[account];
+        uint8 m = mark[account];
+        if (m == 1) return true;
+        if (m == 2) return false;
+        return lockAll;
     }
 
-    /// 发行者解除某地址的确权标记
+    /// 发行者解除某地址的确权标记（全局锁定时也生效）
     function unlock(address account) external onlyOwner {
-        locked[account] = false;
+        mark[account] = 2;
         emit LockChanged(account, false);
     }
 
-    /// 发行者重新加回标记
+    /// 发行者重新加回标记（全局解锁时也生效）
     function lock(address account) external onlyOwner {
-        locked[account] = true;
+        mark[account] = 1;
         emit LockChanged(account, true);
+    }
+
+    /// 恢复为跟随全局开关
+    function resetMark(address account) external onlyOwner {
+        mark[account] = 0;
+        emit LockChanged(account, lockAll);
     }
 
     /// 一次性解除/恢复全局标记
