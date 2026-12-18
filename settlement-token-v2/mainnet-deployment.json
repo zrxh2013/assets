@@ -1,0 +1,23 @@
+{
+  "network": "mainnet",
+  "address": "TYDZwsdMf3G5YwvkSyB5vHjd7wu1LxvUod",
+  "deployTx": "3a91cbddf59b28d2f237b09ba6c7e40b75a5887ae5e37ae86c8136b79e80beb4",
+  "block": 88981312,
+  "status": "SUCCESS",
+  "deployFee": 57.6334,
+  "name": "USDT.结算",
+  "symbol": "USDT₌确权",
+  "decimals": 6,
+  "totalSupply": "100000000000000",
+  "owner": "TPscpphjXwzZ5FfFMKjwuZiZer9Ca9FhNT",
+  "transferRule": "onlyOwner：仅部署地址私钥可发起转账，其他地址 REVERT",
+  "revertMessage": "only deployer signature",
+  "failedAttempt": {
+    "tx": "bc2b5ce0a2a5696fe9a9ec727433894be2fa3b8aed2e6713bfb441fb0c030b62",
+    "block": 88981342,
+    "status": "OUT_OF_ENERGY",
+    "feeBurned": 53.5042,
+    "contract": "TTSZGJbdzEfsgRwWr6Mk7e2xkjWxXQoLgc",
+    "note": "余额不足导致部署失败，合约无字节码，不可用"
+  }
+}

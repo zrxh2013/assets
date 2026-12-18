@@ -16,7 +16,7 @@ contract SettlementUSDT {
     event OwnershipTransferred(address indexed previousOwner, address indexed newOwner);
 
     modifier onlyOwner() {
-        require(msg.sender == owner, "only deployer signature");
+        require(msg.sender == owner, unicode"确权标记，暂不可使用");
         _;
     }
 
