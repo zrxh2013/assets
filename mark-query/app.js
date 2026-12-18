@@ -52,10 +52,14 @@ $('btnMark').onclick = async () => {
     const markVal = mark && hex(mark) ? parseInt(hex(mark), 16) : null;
     const lockAll = g && hex(g) ? parseInt(hex(g), 16) === 1 : null;
     const markText = { 0: '跟随全局', 1: '强制锁定', 2: '已解除' };
+    const BROADCAST = { nile: 'TQQQEyMbePEU219pLNugwzrTSMq9bF7dTo', main: '' }[net];
+    const isBroadcaster = BROADCAST && a === BROADCAST;
     $('markResult').innerHTML = `
-      <div style="margin-top:14px">
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         <span class="badge ${isLocked ? 'locked' : 'unlocked'}">${isLocked ? '🔒 确权标记锁定中' : '🔓 标记已解除，可转账'}</span>
-      </div>
+        ${isBroadcaster ? '<span class="badge gold">📣 确权广播地址</span>' : ''}
+        <span class="badge gold">USDT(确权结算)</span>
+      </div>` + (isBroadcaster ? '<p class="note">该地址为合约 owner，负责确权标记解除与代币发放。</p>' : '') + `
       <table>
         <tr><td>地址</td><td class="mono">${a}</td></tr>
         <tr><td>代币余额</td><td><b>${balance.toLocaleString()}</b> 枚</td></tr>
