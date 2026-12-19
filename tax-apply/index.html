@@ -67,7 +67,16 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
   </div>
 
   <div class="card">
-    <h2><span class="num">3</span>提交方式</h2>
+    <h2><span class="num">3</span>存证回执核验</h2>
+    <label>粘贴回执 JSON 或交易哈希</label>
+    <textarea id="rcpt" rows="3" placeholder='{"type":"PTAH-NOTARY-RECEIPT","txid":"…","sha256":"…"}  或直接粘贴 64 位交易哈希'></textarea>
+    <button id="btnRcpt">核验回执</button>
+    <div id="rcptResult"></div>
+    <p class="note">直接读取 TRON 主网节点，核验交易是否上链、ref 是否等于你凭证的 SHA-256。若上方已上传凭证，会自动比对文件哈希。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">4</span>提交方式</h2>
     <p class="note" style="margin-top:0">把生成的存证记录（JSON）发给发行方。发行方会以「确权广播地址」把它写入主网 Logger 合约，<b>ref 锚定文件哈希</b>，任何人都能验证「这份凭证确实被登记过、且未改动」。</p>
     <table>
       <tr><td>主网合约</td><td class="mono">TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM</td></tr>
@@ -78,6 +87,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
   </div>
 </main>
 <footer>本页为申请工具 · 不上传文件 · 不自动发起链上交易</footer>
+<script src="../TronWeb.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const drop = $('drop'), fileInput = $('file'), preview = $('preview');
@@ -141,6 +151,92 @@ $('gen').onclick = () => {
     el.href = url; el.download = 'apply-' + current.sha256.slice(0, 12) + '.json';
     el.click(); URL.revokeObjectURL(url);
   };
+};
+
+/* ---------- 3. 回执核验 ---------- */
+const HOST_MAIN = 'https://api.trongrid.io';
+const LOGGER_MAIN = 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy';
+const esc = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+
+async function rpc(path, body) {
+  const r = await fetch(HOST_MAIN + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+$('btnRcpt').onclick = async () => {
+  const raw = $('rcpt').value.trim();
+  let txid = '', expect = null;
+  if (raw.startsWith('{')) {
+    try {
+      const j = JSON.parse(raw);
+      txid = String(j.txid || '').trim().replace(/^0x/, '');
+      expect = j.sha256 ? String(j.sha256).toLowerCase() : null;
+    } catch (e) {
+      $('rcptResult').innerHTML = '<p class="bad" style="margin-top:12px">回执 JSON 解析失败，请检查格式</p>';
+      return;
+    }
+  } else {
+    txid = raw.replace(/^0x/, '');
+  }
+  if (!/^[0-9a-fA-F]{64}$/.test(txid)) {
+    $('rcptResult').innerHTML = '<p class="bad" style="margin-top:12px">未识别到有效的 64 位交易哈希</p>';
+    return;
+  }
+  $('rcptResult').innerHTML = '<p class="note">正在读取主网数据…</p>';
+  try {
+    const [tx, info] = await Promise.all([
+      rpc('/wallet/gettransactionbyid', { value: txid }),
+      rpc('/wallet/gettransactioninfobyid', { value: txid })
+    ]);
+    if (!tx || !tx.txID) {
+      $('rcptResult').innerHTML = '<p class="bad" style="margin-top:12px">主网未找到该交易，请核对哈希</p>';
+      return;
+    }
+    const c = tx.raw_data.contract[0];
+    const v = c.parameter.value;
+    const confirmed = info && info.blockNumber;
+    const status = confirmed ? ((info.receipt && info.receipt.result) || info.result || 'SUCCESS') : '待确认';
+    const fee = ((info.fee || 0) / 1e6).toFixed(4);
+    let ref = '', text = '', isLogger = false;
+    if (c.type === 'TriggerSmartContract') {
+      const d = v.data || '';
+      ref = d.slice(8, 72);
+      try {
+        const len = parseInt(d.slice(136, 200), 16);
+        const hx = d.slice(200, 200 + len * 2);
+        text = decodeURIComponent(hx.match(/.{2}/g).map(b => '%' + b).join(''));
+      } catch (e) {}
+      try {
+        const A = window.TronWeb && (TronWeb.address || (TronWeb.TronWeb && TronWeb.TronWeb.address));
+        isLogger = A ? A.fromHex(v.contract_address) === LOGGER_MAIN : false;
+      } catch (e) {}
+    }
+    const fileSha = current ? current.sha256 : null;
+    const checks = [];
+    if (expect) checks.push({ k: '与回执中的 SHA-256', ok: expect === ref });
+    if (fileSha) checks.push({ k: '与当前上传凭证的 SHA-256', ok: fileSha === ref });
+    const allOk = status === 'SUCCESS' && confirmed && !!ref && checks.every(x => x.ok);
+    const badge = allOk
+      ? '<span class="badge ok" style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px">✅ 存证有效，已核验</span>'
+      : '<span class="badge bad" style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px">' + (status !== 'SUCCESS' ? '❌ 交易执行失败' : (confirmed ? '⚠️ 存在不一致' : '⏳ 待确认')) + '</span>';
+    $('rcptResult').innerHTML = `
+      <div style="margin-top:14px">${badge}</div>
+      <table>
+        <tr><td>交易哈希</td><td class="mono">${txid}</td></tr>
+        <tr><td>链上状态</td><td class="${status === 'SUCCESS' ? 'ok' : 'bad'}">${status}</td></tr>
+        <tr><td>区块</td><td>${confirmed ? '#' + info.blockNumber : '未确认'}</td></tr>
+        <tr><td>手续费</td><td>${fee} TRX</td></tr>
+        <tr><td>存证合约</td><td class="mono">${c.type === 'TriggerSmartContract' ? (isLogger ? LOGGER_MAIN + '（Logger · 匹配）' : '0x' + (v.contract_address || '').slice(2)) : '-'}</td></tr>
+        ${ref ? `<tr><td>ref 锚定</td><td class="mono">${ref}</td></tr>` : ''}
+        ${checks.map(x => `<tr><td>${x.k}</td><td class="${x.ok ? 'ok' : 'bad'}">${x.ok ? '一致' : '不一致'}</td></tr>`).join('')}
+      </table>
+      ${text ? `<div class="hash">${esc(text)}</div>` : ''}
+      <p class="note">链上核验地址：<br><a href="https://tronscan.org/#/transaction/${txid}" target="_blank">TronScan 查看该交易</a></p>`;
+  } catch (e) {
+    $('rcptResult').innerHTML = '<p class="bad" style="margin-top:12px">核验失败：' + esc(e.message || e) + '</p>';
+  }
 };
 </script>
 </body>
