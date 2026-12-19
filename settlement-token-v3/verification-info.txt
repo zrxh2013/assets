@@ -1,0 +1,24 @@
+TronScan 主网合约源码验证材料（用于在 TronScan 主网展示合约资料与官网入口）
+================================================================
+
+合约地址：TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM
+验证入口：https://tronscan.org/contracts/verify （需在本机浏览器通过 Cloudflare 人机验证）
+
+表单填写：
+- Contract Address：TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM
+- Contract Name：SettlementMarked
+- Compiler：v0.8.19+commit.7dd6d404
+- Optimization：Yes，Runs = 200
+- EVM Version：paris（无此项则保持默认）
+- License：MIT
+- 源码文件：SettlementMarked.sol（与本材料同目录，整份上传或粘贴全文）
+- Constructor Arguments（ABI 编码，如表单要求）：
+000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000005af3107a400000000000000000000000000000000000000000000000000000000000000000125553445428e7a1aee69d83e7bb93e7ae9729000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000045553445400000000000000000000000000000000000000000000000000000000
+
+验证通过后发布入口：
+1. 用部署者钱包（TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z）登录 TronScan。
+2. 打开合约页 https://tronscan.org/#/contract/TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM
+3. 合约资料（Contract Profile / Update Token Info）中填写：
+   - Official Website：https://37qnc19vk479wcrw9p3.traesite.cn
+   - Description：波场链主网司法确权专用区块 · 确权标记查询 / 交易核验 / 发放回执
+4. 保存后，官网入口即显示在 TronScan 主网合约/代币页。
