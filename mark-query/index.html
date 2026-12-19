@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>确权代币查询 · 标记状态 / 交易核验</title>
+<title>波场链主网司法确权专用区块 · 标记查询 / 交易核验</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1b2a4a}
@@ -40,15 +40,15 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
 <body>
 <header>
   <img src="/badge-quequan.svg" alt="logo" onerror="this.style.display='none'">
-  <h1>确权代币 · 链上查询</h1>
+  <h1>波场链主网司法确权专用区块</h1>
   <p>数据直接来自 TRON 节点 · 只读 · 不受浏览器索引延迟影响</p>
-  <span class="hdrBadge">📣 确权广播专用查询通道</span>
+  <span class="hdrBadge">📣 确权广播专用通道 · 司法确权存证查询</span>
 </header>
 <main>
   <div class="card">
     <h2><span class="num">1</span>网络与合约</h2>
     <div class="row">
-      <div><label>网络</label><select id="net"><option value="nile">Nile 测试网</option><option value="main">TRON 主网</option></select></div>
+      <div><label>网络</label><select id="net"><option value="main">TRON 主网</option><option value="nile">Nile 测试网</option></select></div>
       <div><label>当前合约</label><input id="contractName" readonly></div>
     </div>
   </div>
@@ -71,7 +71,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
   </div>
 </main>
 <footer>本页面为只读查询工具 · 不发起交易 · 不消耗 TRX</footer>
-<script src="TronWeb.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="TronWeb.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 const HOSTS = { nile: 'https://nile.trongrid.io', main: 'https://api.trongrid.io' };
 const CONTRACTS = {
   nile: { addr: 'TUeYpEy1W1UdD7tEq92DStUqADkqXjYAA9', name: 'USDT(确权结算) · 带确权标记', hasMark: true },
-  main: { addr: 'TYDZwsdMf3G5YwvkSyB5vHjd7wu1LxvUod', name: 'USDT.结算 · USDT₌确权（v2 版）', hasMark: false }
+  main: { addr: 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM', name: 'USDT(确权结算) · 主网', hasMark: true }
 };
 const LOGGER = { nile: 'TRZWMGGizvK23ST6Mg9fTUk4QHmwy7e7fY', main: 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy' };
 const SELECTORS = {
@@ -10,7 +10,7 @@ const SELECTORS = {
   'f2fde38b': 'transferOwnership 移交合约权限', '095ea7b3': 'approve 授权',
   '23b872dd': 'transferFrom 代扣转账', 'a457c2d7': 'adminTransfer 发行者划转'
 };
-let net = 'nile';
+let net = 'main';
 const $ = id => document.getElementById(id);
 const TWClass = TronWeb.TronWeb || TronWeb;
 const TWAddr = TronWeb.address || TWClass.address;
@@ -40,7 +40,7 @@ $('btnMark').onclick = async () => {
   $('loading').style.display = 'block'; $('markResult').innerHTML = '';
   const cfg = CONTRACTS[net];
   const hex = r => (r && r.constant_result && r.constant_result[0]) || '';
-  const BROADCAST = { nile: 'TQQQEyMbePEU219pLNugwzrTSMq9bF7dTo', main: 'TPscpphjXwzZ5FfFMKjwuZiZer9Ca9FhNT' }[net];
+  const BROADCAST = { nile: 'TQQQEyMbePEU219pLNugwzrTSMq9bF7dTo', main: 'TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z' }[net];
   const isBroadcaster = a === BROADCAST;
   try {
     const p = TWAddr.toHex(a).replace(/^0x/, '').slice(-40).padStart(64, '0');
@@ -62,7 +62,7 @@ $('btnMark').onclick = async () => {
         <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
           <span class="badge ${canSend ? 'unlocked' : 'locked'}">${canSend ? '🔓 owner 地址，可发起转账' : '🔒 非 owner，转账会被拒绝'}</span>
           ${isBroadcaster ? '<span class="badge gold">📣 确权广播地址</span>' : ''}
-          <span class="badge gold">USDT.结算</span>
+          <span class="badge gold">USDT(确权结算)</span>
         </div>
         ${isBroadcaster ? '<p class="note">该地址为合约 owner，负责确权标记解除与代币发放。</p>' : ''}
         <table>
