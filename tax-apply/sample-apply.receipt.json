@@ -1,0 +1,11 @@
+{
+  "type": "PTAH-NOTARY-RECEIPT",
+  "address": "TJpTzRd4qGvNMDe18JTWB9WZvPLuj2uT3C",
+  "amount": 1000,
+  "file": "badge-quequan.svg",
+  "sha256": "a242bbf9e1b3b31adff5f1d98e3b41a1c4e6a3fa6e755b872db01abe98736f2b",
+  "txid": "0f7bbebcbd38fd089c1e3056f1405b0a3d2831a132c6b9bdb8e09d216d170e15",
+  "block": 88997067,
+  "fee": 0.9893,
+  "explorer": "https://tronscan.org/#/transaction/0f7bbebcbd38fd089c1e3056f1405b0a3d2831a132c6b9bdb8e09d216d170e15"
+}
