@@ -1,7 +1,7 @@
 const HOSTS = { nile: 'https://nile.trongrid.io', main: 'https://api.trongrid.io' };
 const CONTRACTS = {
-  nile: { addr: 'TUeYpEy1W1UdD7tEq92DStUqADkqXjYAA9', name: 'USDT(确权结算) · 带确权标记' },
-  main: { addr: 'TYDZwsdMf3G5YwvkSyB5vHjd7wu1LxvUod', name: 'USDT.结算 · USDT₌确权' }
+  nile: { addr: 'TUeYpEy1W1UdD7tEq92DStUqADkqXjYAA9', name: 'USDT(确权结算) · 带确权标记', hasMark: true },
+  main: { addr: 'TYDZwsdMf3G5YwvkSyB5vHjd7wu1LxvUod', name: 'USDT.结算 · USDT₌确权（v2 版）', hasMark: false }
 };
 const LOGGER = { nile: 'TRZWMGGizvK23ST6Mg9fTUk4QHmwy7e7fY', main: 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy' };
 const SELECTORS = {
@@ -12,7 +12,9 @@ const SELECTORS = {
 };
 let net = 'nile';
 const $ = id => document.getElementById(id);
-const tw = () => new TronWeb({ fullHost: HOSTS[net] });
+const TWClass = TronWeb.TronWeb || TronWeb;
+const TWAddr = TronWeb.address || TWClass.address;
+const tw = () => new TWClass({ fullHost: HOSTS[net] });
 
 function setNet() {
   net = $('net').value;
@@ -27,7 +29,7 @@ async function post(path, body) {
   });
   return r.json();
 }
-const addrHex = h => TronWeb.address.fromHex('41' + h.slice(-40));
+const addrHex = h => TWAddr.fromHex('41' + h.slice(-40));
 const esc = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
 const short = a => a.slice(0, 8) + '…' + a.slice(-6);
 
@@ -36,24 +38,53 @@ $('btnMark').onclick = async () => {
   const a = $('addr').value.trim();
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) { $('markResult').innerHTML = '<p class="bad">地址格式不正确</p>'; return; }
   $('loading').style.display = 'block'; $('markResult').innerHTML = '';
+  const cfg = CONTRACTS[net];
+  const hex = r => (r && r.constant_result && r.constant_result[0]) || '';
+  const BROADCAST = { nile: 'TQQQEyMbePEU219pLNugwzrTSMq9bF7dTo', main: 'TPscpphjXwzZ5FfFMKjwuZiZer9Ca9FhNT' }[net];
+  const isBroadcaster = a === BROADCAST;
   try {
-    const p = tw().address.toHex(a).replace(/^0x/, '').padStart(64, '0');
-    const c = CONTRACTS[net].addr;
+    const p = TWAddr.toHex(a).replace(/^0x/, '').slice(-40).padStart(64, '0');
+    const c = cfg.addr;
+    const cHex = TWAddr.toHex(c);
+    const ownerHexAddr = TWAddr.toHex(a);
     const call = sel => post('/wallet/triggerconstantcontract', {
-      owner_address: a, contract_address: c, function_selector: sel, parameter: p, visible: true });
-    const [locked, bal, mark] = await Promise.all([
-      call('isLocked(address)'), call('balanceOf(address)'), call('mark(address)').catch(() => null)]);
+      owner_address: ownerHexAddr, contract_address: cHex, function_selector: sel, parameter: p, visible: false });
+    const bal = await call('balanceOf(address)');
+    if (!hex(bal)) throw new Error('节点未返回数据（字段：' + Object.keys(bal || {}).join(',') + '；返回：' + JSON.stringify(bal).slice(0, 160) + '）');
+    const balance = Number(BigInt('0x' + hex(bal))) / 1e6;
+
+    if (!cfg.hasMark) {
+      const ownerHex = hex(await post('/wallet/triggerconstantcontract', {
+        owner_address: ownerHexAddr, contract_address: cHex, function_selector: 'owner()', parameter: '', visible: false }));
+      const owner = ownerHex ? TWAddr.fromHex('41' + ownerHex.slice(-40)) : '';
+      const canSend = owner && a === owner;
+      $('markResult').innerHTML = `
+        <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+          <span class="badge ${canSend ? 'unlocked' : 'locked'}">${canSend ? '🔓 owner 地址，可发起转账' : '🔒 非 owner，转账会被拒绝'}</span>
+          ${isBroadcaster ? '<span class="badge gold">📣 确权广播地址</span>' : ''}
+          <span class="badge gold">USDT.结算</span>
+        </div>
+        ${isBroadcaster ? '<p class="note">该地址为合约 owner，负责确权标记解除与代币发放。</p>' : ''}
+        <table>
+          <tr><td>地址</td><td class="mono">${a}</td></tr>
+          <tr><td>代币余额</td><td><b>${balance.toLocaleString()}</b> 枚</td></tr>
+          <tr><td>能否自行转账</td><td class="${canSend ? 'ok' : 'bad'}">${canSend ? '是（owner 专属）' : '否，仅 owner 地址可转账'}</td></tr>
+          <tr><td>合约 owner</td><td class="mono">${owner || '-'}</td></tr>
+          <tr><td>合约</td><td class="mono">${c}</td></tr>
+        </table>
+        <p class="note">主网合约为 v2 版，不含 mark / lockAll 字段，转账权限由 owner 控制：非 owner 调用 transfer 会直接 REVERT（only deployer signature）。权限变更需 owner 执行 transferOwnership。</p>`;
+      return;
+    }
+
+    const [locked, mark] = await Promise.all([
+      call('isLocked(address)'), call('mark(address)').catch(() => null)]);
     const g = await post('/wallet/triggerconstantcontract', {
-      owner_address: a, contract_address: c, function_selector: 'lockAll()', parameter: '', visible: true }).catch(() => null);
-    const hex = r => (r.constant_result && r.constant_result[0]) || '';
-    if (!hex(locked)) throw new Error('该合约在此网络上无法读取，请检查网络选择');
+      owner_address: ownerHexAddr, contract_address: cHex, function_selector: 'lockAll()', parameter: '', visible: false }).catch(() => null);
+    if (!hex(locked)) throw new Error('节点未返回 isLocked 数据（返回：' + JSON.stringify(locked).slice(0, 160) + '）');
     const isLocked = parseInt(hex(locked), 16) === 1;
-    const balance = Number(BigInt('0x' + (hex(bal) || '0'))) / 1e6;
     const markVal = mark && hex(mark) ? parseInt(hex(mark), 16) : null;
     const lockAll = g && hex(g) ? parseInt(hex(g), 16) === 1 : null;
     const markText = { 0: '跟随全局', 1: '强制锁定', 2: '已解除' };
-    const BROADCAST = { nile: 'TQQQEyMbePEU219pLNugwzrTSMq9bF7dTo', main: '' }[net];
-    const isBroadcaster = BROADCAST && a === BROADCAST;
     $('markResult').innerHTML = `
       <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
         <span class="badge ${isLocked ? 'locked' : 'unlocked'}">${isLocked ? '🔒 确权标记锁定中' : '🔓 标记已解除，可转账'}</span>
@@ -86,7 +117,7 @@ function decodeCall(v) {
       out.extra = '收款地址：' + addrHex(d.slice(8, 72)) + '\n数量：' + (Number(BigInt('0x' + d.slice(72, 136))) / 1e6).toLocaleString() + ' 枚';
     } else if (sel === '769c9226') {
       out.extra = '全局锁定设置为：' + (parseInt(d.slice(8, 72), 16) === 1);
-    } else if (v.contract_address && TronWeb.address.fromHex(v.contract_address) === LOGGER[net]) {
+    } else if (v.contract_address && TWAddr.fromHex(v.contract_address) === LOGGER[net]) {
       out.name = 'log 链上明文存证';
       const ref = d.slice(8, 72);
       const len = parseInt(d.slice(136, 200), 16);
@@ -122,20 +153,20 @@ $('btnTx').onclick = async () => {
     let extra = '';
     if (c.type === 'TriggerSmartContract') {
       const dec = decodeCall(v);
-      rows += `<tr><td>调用合约</td><td class="mono">${TronWeb.address.fromHex(v.contract_address)}</td></tr>
+      rows += `<tr><td>调用合约</td><td class="mono">${TWAddr.fromHex(v.contract_address)}</td></tr>
                <tr><td>调用函数</td><td>${esc(dec.name)}</td></tr>
-               <tr><td>发起地址</td><td class="mono">${TronWeb.address.fromHex(v.owner_address)}</td></tr>`;
+               <tr><td>发起地址</td><td class="mono">${TWAddr.fromHex(v.owner_address)}</td></tr>`;
       extra = dec.extra;
     } else if (c.type === 'TransferContract') {
-      rows += `<tr><td>转出</td><td class="mono">${TronWeb.address.fromHex(v.owner_address)}</td></tr>
-               <tr><td>转入</td><td class="mono">${TronWeb.address.fromHex(v.to_address)}</td></tr>
+      rows += `<tr><td>转出</td><td class="mono">${TWAddr.fromHex(v.owner_address)}</td></tr>
+               <tr><td>转入</td><td class="mono">${TWAddr.fromHex(v.to_address)}</td></tr>
                <tr><td>金额</td><td>${(v.amount / 1e6).toFixed(6)} TRX</td></tr>`;
       if (tx.raw_data.data) {
         try { extra = 'memo：' + decodeURIComponent(tx.raw_data.data.match(/.{2}/g).map(b => '%' + b).join('')); } catch (e) {}
       }
     } else if (c.type === 'CreateSmartContract') {
-      rows += `<tr><td>部署者</td><td class="mono">${TronWeb.address.fromHex(v.owner_address)}</td></tr>
-               <tr><td>合约地址</td><td class="mono">${info.contract_address ? TronWeb.address.fromHex(info.contract_address) : '-'}</td></tr>`;
+      rows += `<tr><td>部署者</td><td class="mono">${TWAddr.fromHex(v.owner_address)}</td></tr>
+               <tr><td>合约地址</td><td class="mono">${info.contract_address ? TWAddr.fromHex(info.contract_address) : '-'}</td></tr>`;
     }
     $('txResult').innerHTML = `<table>${rows}</table>` +
       (extra ? `<div class="dataBox">${esc(extra)}</div>` : '') +
