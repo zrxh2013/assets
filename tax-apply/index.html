@@ -46,16 +46,33 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
 </header>
 <main>
   <div class="card">
-    <h2><span class="num">1</span>上传完税凭证</h2>
-    <div class="drop" id="drop">点击选择图片，或把文件拖到这里<br><span style="font-size:11px">支持 JPG / PNG / WebP / PDF，建议单个不超过 10 MB</span></div>
+    <h2><span class="num">1</span>完税凭证 · 二选一</h2>
+    <div class="drop" id="drop">方式 A：点击选择完税凭证图片，或拖到这里<br><span style="font-size:11px">支持 JPG / PNG / WebP / PDF，建议不超过 10 MB</span></div>
     <input type="file" id="file" accept="image/*,application/pdf" class="hide">
     <img class="preview" id="preview" alt="凭证预览">
     <div id="fileInfo"></div>
     <p class="note">凭证文件只在你本机浏览器中读取并计算哈希，<b>不会上传到任何服务器</b>。</p>
+    <div style="text-align:center;color:#8a97b0;font-size:12px;margin:16px 0">—— 或 ——</div>
+    <label>方式 B：粘贴交税交易哈希（TRON 主网 txid）</label>
+    <input id="taxTx" placeholder="64 位交易哈希">
+    <button id="btnTax" class="ghost">链上自动审核交税哈希</button>
+    <div id="taxResult"></div>
   </div>
 
   <div class="card">
-    <h2><span class="num">2</span>填写申请信息</h2>
+    <h2><span class="num">2</span>税费核对</h2>
+    <label>总资产（你持有的 USDT(确权结算) 枚数）</label>
+    <input id="total" placeholder="如 1000">
+    <div class="row">
+      <div><button id="btnBal" class="ghost">读取链上余额</button></div>
+      <div><button id="btnCalc">计算应缴税费</button></div>
+    </div>
+    <div id="taxCalc"></div>
+    <p class="note">公式：确权盈利 = 总资产 × 15%；应缴税费 = 盈利 × 3%（即总资产 × 0.45%）。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>填写申请信息</h2>
     <label>持币地址（T 开头 34 位）</label>
     <input id="addr" placeholder="T…">
     <div class="row">
@@ -67,7 +84,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
   </div>
 
   <div class="card">
-    <h2><span class="num">3</span>存证回执核验</h2>
+    <h2><span class="num">4</span>存证回执核验</h2>
     <label>粘贴回执 JSON 或交易哈希</label>
     <textarea id="rcpt" rows="3" placeholder='{"type":"PTAH-NOTARY-RECEIPT","txid":"…","sha256":"…"}  或直接粘贴 64 位交易哈希'></textarea>
     <button id="btnRcpt">核验回执</button>
@@ -76,7 +93,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
   </div>
 
   <div class="card">
-    <h2><span class="num">4</span>提交方式</h2>
+    <h2><span class="num">5</span>提交方式</h2>
     <p class="note" style="margin-top:0">把生成的存证记录（JSON）发给发行方。发行方会以「确权广播地址」把它写入主网 Logger 合约，<b>ref 锚定文件哈希</b>，任何人都能验证「这份凭证确实被登记过、且未改动」。</p>
     <table>
       <tr><td>主网合约</td><td class="mono">TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM</td></tr>
@@ -130,6 +147,8 @@ $('gen').onclick = () => {
     fileSize: current.size,
     sha256: current.sha256,
     note: $('note').value.trim() || '',
+    tax: tax.due !== null ? { totalAsset: tax.total, profit: tax.profit, taxDue: tax.due } : null,
+    taxAudit: tax.audit,
     createdAt: new Date().toISOString()
   };
   const text = JSON.stringify(rec, null, 2);
@@ -236,6 +255,133 @@ $('btnRcpt').onclick = async () => {
       <p class="note">链上核验地址：<br><a href="https://tronscan.org/#/transaction/${txid}" target="_blank">TronScan 查看该交易</a></p>`;
   } catch (e) {
     $('rcptResult').innerHTML = '<p class="bad" style="margin-top:12px">核验失败：' + esc(e.message || e) + '</p>';
+  }
+};
+
+/* ---------- 税费计算 + 交税哈希链上审核 ---------- */
+const TAX_TO = 'TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z';
+const TAX_TO_HEX = '419e55d98a3619eebf8558cecea11ea972b40da962';
+const TOKEN_MAIN = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';
+const TOKEN_HEX = '41cd22294d14ebfe16ba25077773248095eccb5934';
+let tax = { total: null, profit: null, due: null, audit: null };
+const fmt = n => (Math.round(n * 1e6) / 1e6).toLocaleString();
+const TWAddrOk = () => window.TronWeb && (TronWeb.address || (TronWeb.TronWeb && TronWeb.TronWeb.address));
+
+function calcTax(total) {
+  tax.total = total;
+  tax.profit = total * 0.15;
+  tax.due = tax.profit * 0.03;
+  $('taxCalc').innerHTML = `<table>
+    <tr><td>总资产</td><td><b>${fmt(tax.total)}</b> 枚</td></tr>
+    <tr><td>确权盈利（总资产 × 15%）</td><td><b>${fmt(tax.profit)}</b> 枚</td></tr>
+    <tr><td>应缴税费（盈利 × 3%）</td><td><b>${fmt(tax.due)}</b> 枚</td></tr>
+  </table>`;
+}
+
+$('btnCalc').onclick = () => {
+  const v = Number($('total').value);
+  if (!(v > 0)) { $('taxCalc').innerHTML = '<p class="bad" style="margin-top:12px">请填写大于 0 的总资产</p>'; return; }
+  calcTax(v);
+};
+
+$('btnBal').onclick = async () => {
+  const a = $('addr').value.trim();
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) {
+    $('taxCalc').innerHTML = '<p class="bad" style="margin-top:12px">请先在第 3 步填写持币地址</p>'; return;
+  }
+  $('taxCalc').innerHTML = '<p class="note">正在读取链上余额…</p>';
+  try {
+    const A = TWAddrOk();
+    if (!A) throw new Error('页面组件未加载，请刷新');
+    const aHex = A.toHex(a);
+    const p = '0'.repeat(24) + aHex.slice(2).toLowerCase();
+    const r = await rpc('/wallet/triggerconstantcontract', {
+      owner_address: aHex, contract_address: TOKEN_HEX,
+      function_selector: 'balanceOf(address)', parameter: p, visible: false
+    });
+    const hx = (r.constant_result && r.constant_result[0]) || '';
+    if (!hx) throw new Error('合约未返回余额');
+    const bal = Number(BigInt('0x' + hx)) / 1e6;
+    $('total').value = bal;
+    calcTax(bal);
+  } catch (e) {
+    $('taxCalc').innerHTML = '<p class="bad" style="margin-top:12px">读取失败：' + esc(e.message || e) + '</p>';
+  }
+};
+
+$('btnTax').onclick = async () => {
+  const h = $('taxTx').value.trim().replace(/^0x/, '');
+  if (!/^[0-9a-fA-F]{64}$/.test(h)) {
+    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">交税交易哈希应为 64 位十六进制</p>'; return;
+  }
+  $('taxResult').innerHTML = '<p class="note">正在读取主网数据…</p>';
+  try {
+    const [tx, info] = await Promise.all([
+      rpc('/wallet/gettransactionbyid', { value: h }),
+      rpc('/wallet/gettransactioninfobyid', { value: h })
+    ]);
+    if (!tx || !tx.txID) {
+      $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">主网未找到该交易，请核对哈希</p>'; return;
+    }
+    const confirmed = info && info.blockNumber;
+    const status = confirmed ? ((info.receipt && info.receipt.result) || info.result || 'SUCCESS') : '待确认';
+    const c = tx.raw_data.contract[0], v = c.parameter.value;
+    let pass = status === 'SUCCESS' && !!confirmed;
+    let reason = '', paid = null, toB58 = '', tokenOk = null;
+    let rows = `<tr><td>交易哈希</td><td class="mono">${h}</td></tr>
+      <tr><td>链上状态</td><td class="${status === 'SUCCESS' ? 'ok' : 'bad'}">${status}</td></tr>
+      <tr><td>区块</td><td>${confirmed ? '#' + info.blockNumber : '未确认'}</td></tr>`;
+
+    if (c.type === 'TriggerSmartContract') {
+      const d = v.data || '', sel = d.slice(0, 8);
+      tokenOk = v.contract_address === TOKEN_HEX;
+      rows += `<tr><td>类型</td><td>TRC20 合约调用</td></tr>
+        <tr><td>代币合约</td><td class="mono">${tokenOk ? TOKEN_MAIN + '（结算代币）' : '0x' + v.contract_address.slice(2)}</td></tr>`;
+      if (sel === 'a9059cbb' || sel === '23b872dd') {
+        const toStart = sel === 'a9059cbb' ? 8 : 72;
+        const amtStart = sel === 'a9059cbb' ? 72 : 136;
+        const toHex = '41' + d.slice(toStart + 24, toStart + 64);
+        const A = TWAddrOk();
+        toB58 = A ? A.fromHex(toHex) : toHex;
+        paid = Number(BigInt('0x' + d.slice(amtStart, amtStart + 64))) / 1e6;
+        rows += `<tr><td>收款地址</td><td class="mono">${toB58}</td></tr>
+          <tr><td>实缴金额</td><td><b>${fmt(paid)}</b> 枚</td></tr>`;
+        if (!tokenOk) { pass = false; reason = '交税须使用 USDT(确权结算) 结算代币'; }
+        else if (toHex !== TAX_TO_HEX) { pass = false; reason = '收款地址不是确权广播地址'; }
+        else if (tax.due !== null) {
+          if (paid + 1e-9 < tax.due) { pass = false; reason = `实缴 ${fmt(paid)} 枚 < 应缴 ${fmt(tax.due)} 枚`; }
+        } else {
+          pass = false;
+          reason = '尚未计算应缴税费，无法判定是否足额';
+        }
+      } else {
+        pass = false;
+        reason = '不是 TRC20 转账交易（需 transfer / transferFrom）';
+        rows += `<tr><td>函数选择器</td><td class="mono">${sel}</td></tr>`;
+      }
+    } else if (c.type === 'TransferContract') {
+      paid = (v.amount || 0) / 1e6;
+      pass = false;
+      reason = '这是 TRX 转账，交税须为结算代币 TRC20 转账';
+      rows += `<tr><td>类型</td><td>TRX 转账</td></tr>
+        <tr><td>实缴金额</td><td><b>${fmt(paid)}</b> TRX</td></tr>`;
+    } else {
+      pass = false;
+      reason = '交易类型不在审核范围内（' + c.type + '）';
+    }
+
+    tax.audit = { txid: h, paid, passed: pass, reason: reason || '通过' };
+    const badge = pass
+      ? '<span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 交税哈希审核通过</span>'
+      : '<span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">❌ 审核未通过</span>';
+    $('taxResult').innerHTML = `<div style="margin-top:14px">${badge}</div>
+      <table>${rows}
+        ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} 枚</td></tr>` : ''}
+        <tr><td>审核结论</td><td class="${reason ? 'bad' : 'ok'}">${esc(reason || '金额足额、收款地址正确')}</td></tr>
+      </table>
+      <p class="note">审核依据：交易须已在主网成功执行、为结算代币 TRC20 转账、收款地址为确权广播地址 ${TAX_TO}，且金额不低于应缴税费。</p>`;
+  } catch (e) {
+    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">审核失败：' + esc(e.message || e) + '</p>';
   }
 };
 </script>
