@@ -43,5 +43,20 @@
     "logFee": 0.9311,
     "logText": "确权联动下发 | 姓名：彭永涛 | 确权资产：63998.00 | 源memo交易 955e5e1334ecaf35bf752bde92b995273e88335692dd6eade9415d41202ccb25",
     "ok": true
+  },
+  {
+    "no": 25,
+    "name": "曹桂芹",
+    "amount": 42550,
+    "to": "TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9",
+    "refMemoTx": "84c29c0c53bc44a385f6afbccbe5ac040458c4a9fcabc7b33b8d9b029e68f193",
+    "sendTx": "50073dd80219e24f7e5afa5a1237c62f68a848e0a7a206df0fafe9ba8ec70c4f",
+    "sendBlock": 89005963,
+    "sendFee": 1.313,
+    "logTx": "f0cd08602215548a2f5ee0c7896c2d0a04e6b15e314edbff29e673bd973e0ab1",
+    "logBlock": 89005967,
+    "logFee": 0.9311,
+    "logText": "确权联动下发 | 姓名：曹桂芹 | 确权资产：42550.00 | 源memo交易 84c29c0c53bc44a385f6afbccbe5ac040458c4a9fcabc7b33b8d9b029e68f193",
+    "ok": true
   }
 ]
