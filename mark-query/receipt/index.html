@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>发放回执 · 一键导入结算 USDT 到钱包</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1b2a4a}
+header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:30px 20px 46px;text-align:center}
+header h1{font-size:19px;letter-spacing:1px}
+header p{font-size:12px;opacity:.75;margin-top:6px}
+.hdrBadge{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:20px;font-size:12px;background:rgba(201,162,75,.25);color:#f0d9a8;border:1px solid rgba(201,162,75,.5)}
+main{max-width:640px;margin:-26px auto 40px;padding:0 16px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 4px 18px rgba(22,33,62,.07);margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:12px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+td{padding:9px 4px;border-bottom:1px solid #eef1f6;vertical-align:top;word-break:break-all}
+td:first-child{color:#5a6a8a;width:84px}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.amount{font-size:30px;font-weight:700;color:#16213e;margin:6px 0 2px}
+.unit{font-size:14px;color:#5a6a8a;font-weight:400}
+.person{font-size:14px;color:#5a6a8a}
+button{width:100%;padding:14px;border:0;border-radius:10px;font-size:15px;cursor:pointer;margin-top:12px;background:#16213e;color:#fff}
+button.gold{background:linear-gradient(135deg,#c9a24b,#b08a35);color:#fff;font-weight:600}
+button.ghost{background:#eef1f6;color:#1f3a5f}
+.note{font-size:12px;color:#8a97b0;line-height:1.8;margin-top:12px}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.void{background:#fdecea;color:#c0392b}
+.ok{background:#e8f7ef;color:#1e8e5a}
+a{color:#1f3a5f}
+.guide{background:#f7f9fc;border:1px solid #e6ebf3;border-radius:9px;padding:12px;font-size:13px;line-height:1.9;margin-top:12px;display:none}
+#msg{text-align:center;font-size:13px;padding:8px 0 0;min-height:20px}
+.good{color:#1e8e5a}.bad{color:#c0392b}
+footer{text-align:center;font-size:12px;color:#8a97b0;padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>确权结算 USDT · 发放回执</h1>
+  <p>数据锚定 TRON 主网 · 每笔均可链上核验</p>
+  <span class="hdrBadge">📣 确权广播专用</span>
+</header>
+<main>
+  <div class="card" id="mainCard">
+    <div class="person" id="rName">-</div>
+    <div class="amount" id="rAmount">- <span class="unit">枚</span></div>
+    <div id="rBadges"></div>
+    <table>
+      <tr><td>收款地址</td><td class="mono" id="rTo">-</td></tr>
+      <tr><td>代币</td><td>USDT(确权结算) · 精度 6</td></tr>
+      <tr><td>合约地址</td><td class="mono" id="rContract">-</td></tr>
+      <tr><td>发币交易</td><td class="mono"><a id="rSendTx" target="_blank">-</a><br>区块 <span id="rSendBlock">-</span></td></tr>
+      <tr><td>存证交易</td><td class="mono"><a id="rLogTx" target="_blank">-</a><br>区块 <span id="rLogBlock">-</span></td></tr>
+      <tr><td>源 memo</td><td class="mono"><a id="rRefTx" target="_blank">-</a></td></tr>
+      <tr id="rNoteRow" style="display:none"><td>备注</td><td id="rNote" class="bad"></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>📲 导入代币到钱包</h2>
+    <button class="gold" id="btnImport">一键导入 USDT(确权结算) 到钱包</button>
+    <button class="ghost" id="btnCopy">复制合约地址</button>
+    <div id="msg"></div>
+    <div class="guide" id="guide">
+      <b>钱包内手动添加（10 秒）</b><br>
+      TronLink：资产页 →「+ / 添加代币」→ 粘贴合约地址 → 确认<br>
+      TokenPocket / Bitget：资产页 →「添加代币」→ 粘贴合约地址<br>
+      添加后钱包即显示 USDT(确权结算) 余额。合约地址见上方「复制合约地址」。
+    </div>
+    <p class="note">导入代币仅让钱包显示该资产，不发起任何转账、不消耗 TRX。本页为只读页面。</p>
+  </div>
+</main>
+<footer>回执编号 <span id="rIdx">-</span> · 数据来自链上交易与存证事件</footer>
+<script src="receipts.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const T = TOKEN_INFO;
+$('rContract').textContent = T.address;
+
+const qs = new URLSearchParams(location.search);
+let rec = null;
+if (qs.get('tx')) rec = RECEIPTS.find(r => r.sendTx === qs.get('tx'));
+else rec = RECEIPTS.find(r => r.i === Number(qs.get('i') || 1));
+
+if (!rec) {
+  $('mainCard').innerHTML = '<p class="bad">未找到该回执，请检查链接参数（?i=序号 或 ?tx=发币交易哈希）。</p>';
+} else {
+  const isVoid = /重复发放/.test(rec.note || '');
+  $('rName').textContent = rec.name + ' · 确权资产发放回执';
+  $('rAmount').innerHTML = rec.amount.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' <span class="unit">枚</span>';
+  $('rBadges').innerHTML = isVoid
+    ? '<span class="badge void">⚠️ 重复发放 · 已冲正 · 本回执无效</span>'
+    : '<span class="badge ok">✅ 已上链 · 有效</span>';
+  $('rTo').textContent = rec.to;
+  const link = (id, tx) => { const a = $(id); a.textContent = tx.slice(0, 12) + '…' + tx.slice(-8); a.href = 'https://tronscan.org/#/transaction/' + tx; };
+  link('rSendTx', rec.sendTx); link('rLogTx', rec.logTx); link('rRefTx', rec.refMemoTx);
+  $('rSendBlock').textContent = '#' + rec.sendBlock;
+  $('rLogBlock').textContent = '#' + rec.logBlock;
+  $('rIdx').textContent = 'No.' + rec.i + ' / ' + RECEIPTS.length;
+  if (rec.note) { $('rNoteRow').style.display = ''; $('rNote').textContent = rec.note; }
+}
+
+function toast(text, ok) {
+  const m = $('msg'); m.textContent = text; m.className = ok ? 'good' : 'bad';
+}
+
+$('btnCopy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(T.address);
+    toast('合约地址已复制：' + T.address, true);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = T.address; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('合约地址已复制', true); }
+    catch (e2) { toast('请手动复制：' + T.address, false); }
+    ta.remove();
+  }
+  $('guide').style.display = 'block';
+};
+
+$('btnImport').onclick = async () => {
+  // 优先尝试钱包原生 watchAsset（部分 TRON 钱包支持）
+  const provider = window.tronLink || (window.tronWeb && window.tronWeb.tronLink) || null;
+  if (provider && typeof provider.request === 'function') {
+    try {
+      const r = await provider.request({
+        method: 'wallet_watchAsset',
+        params: { type: 'TRC20', options: { address: T.address, symbol: T.symbol, decimals: T.decimals } }
+      });
+      if (r) { toast('✅ 已向钱包发送添加请求，请在钱包中确认', true); return; }
+    } catch (e) { /* 不支持则走复制+指引 */ }
+  }
+  // 回退：复制合约地址并展示手动指引
+  await $('btnCopy').onclick();
+  toast(provider ? '当前钱包不支持一键添加，已复制合约地址，请按下方指引手动添加' : '未检测到钱包插件，已复制合约地址，请在手机钱包中按指引添加', true);
+  $('guide').style.display = 'block';
+};
+</script>
+</body>
+</html>

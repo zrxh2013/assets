@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="确权徽章">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%">
+      <stop offset="0%" stop-color="#2a6ab5"/>
+      <stop offset="60%" stop-color="#164a8a"/>
+      <stop offset="100%" stop-color="#0a2a5c"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffe9a8"/>
+      <stop offset="45%" stop-color="#f5c84b"/>
+      <stop offset="100%" stop-color="#b8862b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 外圆底 -->
+  <circle cx="100" cy="100" r="96" fill="url(#bg)" stroke="url(#gold)" stroke-width="4"/>
+  <!-- 内细边 -->
+  <circle cx="100" cy="100" r="86" fill="none" stroke="#e8c873" stroke-width="1" opacity="0.55"/>
+
+  <!-- 顶部五角星 -->
+  <path d="M100 30 l5.9 12.4 13.6 1.6 -10 9.3 2.7 13.5 -12.2 -6.9 -12.2 6.9 2.7 -13.5 -10 -9.3 13.6 -1.6 z"
+        fill="url(#gold)" stroke="#8a5a14" stroke-width="0.5"/>
+
+  <!-- 左右橄榄枝/麦穗环绕 -->
+  <g fill="none" stroke="url(#gold)" stroke-width="2.2" stroke-linecap="round">
+    <!-- 左枝 -->
+    <path d="M40 110 C36 140, 52 168, 80 178"/>
+    <path d="M46 118 C42 124, 44 132, 52 132"/>
+    <path d="M50 132 C46 138, 48 146, 56 146"/>
+    <path d="M56 146 C52 152, 54 160, 62 160"/>
+    <path d="M62 160 C58 166, 60 173, 68 173"/>
+    <!-- 右枝 -->
+    <path d="M160 110 C164 140, 148 168, 120 178"/>
+    <path d="M154 118 C158 124, 156 132, 148 132"/>
+    <path d="M150 132 C154 138, 152 146, 144 146"/>
+    <path d="M144 146 C148 152, 146 160, 138 160"/>
+    <path d="M138 160 C142 166, 140 173, 132 173"/>
+  </g>
+  <!-- 枝叶点缀（金色小点） -->
+  <g fill="url(#gold)">
+    <circle cx="46" cy="125" r="2"/><circle cx="52" cy="139" r="2"/>
+    <circle cx="58" cy="153" r="2"/><circle cx="64" cy="167" r="2"/>
+    <circle cx="154" cy="125" r="2"/><circle cx="148" cy="139" r="2"/>
+    <circle cx="142" cy="153" r="2"/><circle cx="136" cy="167" r="2"/>
+  </g>
+
+  <!-- 天平 -->
+  <g fill="none" stroke="url(#gold)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 中心立柱 -->
+    <line x1="100" y1="62" x2="100" y2="118"/>
+    <!-- 顶冠 -->
+    <path d="M92 62 L100 54 L108 62 Z" fill="url(#gold)" stroke="#8a5a14" stroke-width="0.8"/>
+    <!-- 横梁 -->
+    <line x1="64" y1="78" x2="136" y2="78"/>
+    <!-- 吊绳 -->
+    <line x1="64" y1="78" x2="58" y2="100"/>
+    <line x1="64" y1="78" x2="70" y2="100"/>
+    <line x1="136" y1="78" x2="130" y2="100"/>
+    <line x1="136" y1="78" x2="142" y2="100"/>
+    <!-- 左秤盘 -->
+    <path d="M52 100 Q64 116 76 100" fill="rgba(245,200,75,0.18)"/>
+    <!-- 右秤盘 -->
+    <path d="M124 100 Q136 116 148 100" fill="rgba(245,200,75,0.18)"/>
+    <!-- 底座 -->
+    <line x1="82" y1="118" x2="118" y2="118"/>
+    <path d="M76 118 L100 108 L124 118 Z" fill="url(#gold)" stroke="#8a5a14" stroke-width="0.8"/>
+  </g>
+
+  <!-- 文字：确权（已转曲，不依赖系统字体） -->
+  <path d="M528 851C490 739 420 635 337 569C357 547 391 499 403 476L437 508V342C437 227 428 77 339 -28C365 -40 414 -72 433 -91C488 -26 517 60 532 147H630V-45H735V147H825V34C825 23 822 20 812 20C802 19 773 19 745 21C758 -8 768 -52 771 -82C828 -82 870 -81 900 -63C931 -46 938 -18 938 32V591H782C815 633 848 681 871 721L794 771L776 767H607C616 786 623 805 630 825ZM630 248H544C546 275 547 301 547 326H630ZM735 248V326H825V248ZM630 417H547V490H630ZM735 417V490H825V417ZM518 591H508C526 616 543 642 559 670H711C695 642 676 613 658 591ZM46 805V697H152C127 565 86 442 23 358C40 323 62 247 66 216C81 234 95 253 108 273V-42H207V33H375V494H210C231 559 249 628 263 697H398V805ZM207 389H276V137H207Z" transform="translate(72.50,152) scale(0.02600,-0.02600)" fill="url(#gold)" stroke="#7a4f10" stroke-width="0.4" stroke-linejoin="round"/>
+  <path d="M814 650C788 510 743 389 682 290C629 386 594 503 568 650ZM848 766 828 765H435V650H486L455 644C489 452 533 305 605 185C538 109 459 50 369 12C394 -10 427 -56 443 -87C531 -43 609 14 676 85C732 19 801 -39 886 -94C903 -58 940 -16 972 8C881 59 810 115 754 182C850 323 915 508 944 747L868 770ZM190 850V652H40V541H168C136 418 76 276 10 198C30 165 63 109 76 73C119 131 158 216 190 310V-89H308V360C345 313 386 259 408 224L476 335C453 359 345 461 308 491V541H425V652H308V850Z" transform="translate(101.50,152) scale(0.02600,-0.02600)" fill="url(#gold)" stroke="#7a4f10" stroke-width="0.4" stroke-linejoin="round"/>
+</svg>
