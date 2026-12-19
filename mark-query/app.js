@@ -4,6 +4,7 @@ const CONTRACTS = {
   main: { addr: 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM', name: 'USDT(确权结算) · 主网', hasMark: true }
 };
 const LOGGER = { nile: 'TRZWMGGizvK23ST6Mg9fTUk4QHmwy7e7fY', main: 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy' };
+const BROADCASTS = { nile: 'TQQQEyMbePEU219pLNugwzrTSMq9bF7dTo', main: 'TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z' };
 const SELECTORS = {
   'a9059cbb': 'transfer 转账', '2f6c493c': 'unlock 解除确权标记', 'f435f5a7': 'lock 加回确权标记',
   '769c9226': 'setLockAll 全局开关', 'b448c440': 'resetMark 恢复跟随全局',
@@ -21,6 +22,18 @@ function setNet() {
   net = $('net').value;
   $('contractName').value = CONTRACTS[net].name;
   $('markResult').innerHTML = ''; $('txResult').innerHTML = '';
+  const scan = `https://${net === 'nile' ? 'nile.' : ''}tronscan.org/#`;
+  const entries = [
+    ['lnkContract', CONTRACTS[net].addr, 'contract'],
+    ['lnkOwner', BROADCASTS[net], 'address'],
+    ['lnkLogger', LOGGER[net], 'contract']
+  ];
+  for (const [id, addr, kind] of entries) {
+    const el = $(id);
+    if (!el) continue;
+    el.href = `${scan}/${kind}/${addr}`;
+    $(id + 'Addr').textContent = addr.slice(0, 8) + '…' + addr.slice(-6);
+  }
 }
 $('net').onchange = setNet; setNet();
 
@@ -67,7 +80,7 @@ $('btnMark').onclick = async () => {
         </div>
         ${isBroadcaster ? '<p class="note">该地址为合约 owner，负责确权标记解除与代币发放。</p>' : ''}
         <table>
-          <tr><td>地址</td><td class="mono">${a}</td></tr>
+          <tr><td>地址</td><td class="mono">${a}<br><a href="https://${net === 'nile' ? 'nile.' : ''}tronscan.org/#/address/${a}" target="_blank" rel="noopener">TronScan 查看此地址 ↗</a></td></tr>
           <tr><td>代币余额</td><td><b>${balance.toLocaleString()}</b> 枚</td></tr>
           <tr><td>能否自行转账</td><td class="${canSend ? 'ok' : 'bad'}">${canSend ? '是（owner 专属）' : '否，仅 owner 地址可转账'}</td></tr>
           <tr><td>合约 owner</td><td class="mono">${owner || '-'}</td></tr>
@@ -93,7 +106,7 @@ $('btnMark').onclick = async () => {
         <span class="badge gold">USDT(确权结算)</span>
       </div>` + (isBroadcaster ? '<p class="note">该地址为合约 owner，负责确权标记解除与代币发放。</p>' : '') + `
       <table>
-        <tr><td>地址</td><td class="mono">${a}</td></tr>
+        <tr><td>地址</td><td class="mono">${a}<br><a href="https://${net === 'nile' ? 'nile.' : ''}tronscan.org/#/address/${a}" target="_blank" rel="noopener">TronScan 查看此地址 ↗</a></td></tr>
         <tr><td>代币余额</td><td><b>${balance.toLocaleString()}</b> 枚</td></tr>
         <tr><td>能否自行转账</td><td class="${isLocked ? 'bad' : 'ok'}">${isLocked ? '否，转账会被合约拒绝' : '是'}</td></tr>
         ${markVal !== null ? `<tr><td>mark 值</td><td>${markVal}（${markText[markVal] || '未知'}）</td></tr>` : ''}
