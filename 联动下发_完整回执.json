@@ -1,0 +1,324 @@
+{
+  "summary": {
+    "contract": "TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM",
+    "owner": "TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z",
+    "logger": "TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy",
+    "network": "TRON 主网",
+    "generatedAt": "2026-12-19T17:28:27.610Z",
+    "totalDistributions": 26,
+    "uniquePersons": 25,
+    "totalAmount": 3870642.89,
+    "duplicates": [
+      {
+        "key": "TFCo5EwrHcYGcd7Y9vXwyhnZxek3dcAgMT|46216.98",
+        "txs": [
+          {
+            "txid": "102288646dc48964112a35269afafc8f73551044e90e7f7266c9347ee2a34ab1",
+            "block": 89002871
+          },
+          {
+            "txid": "e3cc6658ad0dfdaaa8dfa21a4c16113de48c2eb7a2b0e540f9a0fe8c3b96462f",
+            "block": 89002951
+          }
+        ]
+      }
+    ],
+    "clawback": {
+      "txid": "2e2da9974e3af1952df2d18e546cfd527911d95524908cbc1fdd576a307ae510",
+      "block": 89003521,
+      "amount": 46216.98,
+      "from": "TFCo5EwrHcYGcd7Y9vXwyhnZxek3dcAgMT",
+      "note": "追回罗小春重复发放的 46,216.98 枚"
+    }
+  },
+  "receipts": [
+    {
+      "name": "苏福年",
+      "amount": 7544.92,
+      "to": "TFCo5EwrHcYGcd7Y9vXwyhnZxek3dcAgMT",
+      "sendTx": "15c6028cfa185635374f402d42716bbc1bd00c4673b2dcfc9ee5a8951c044133",
+      "sendBlock": 89002497,
+      "logTx": "4367d90767d3b0a09416f3b93922b70d05c9b8635fc7dbe2a0325ab72e2276ca",
+      "logBlock": 89002524,
+      "refMemoTx": "5db341ae824f1ded88a6796a137d1224a5c955d58de7e8c029eb38857315990b",
+      "logText": "确权联动下发 | 姓名：苏福年 | 确权资产：7544.92 | 源memo交易 5db341ae824f1ded88a6796a137d1224a5c955d58de7e8c029eb38857315990b"
+    },
+    {
+      "name": "薛莞芳",
+      "amount": 3499.81,
+      "to": "TFbStHYn63kdsHMX2hReeFbDdSAiW6dPZS",
+      "sendTx": "5fd4fbe81aa38fad519b1ee8eb6aeb496bbed7c6e239b987d3389eadea7dbf53",
+      "sendBlock": 89002526,
+      "logTx": "480ad8e8e5d424af569b85089235ee60dd7fa09cb08feab661ae9bbfff8acedc",
+      "logBlock": 89002529,
+      "refMemoTx": "b4f62e82749d175b5c028f5092d409efe48c52738ede6a2452256a5c07ce62a2",
+      "logText": "确权联动下发 | 姓名：薛莞芳 | 确权资产：3499.81 | 源memo交易 b4f62e82749d175b5c028f5092d409efe48c52738ede6a2452256a5c07ce62a2"
+    },
+    {
+      "name": "张建仁",
+      "amount": 5018.6,
+      "to": "TLAuy3DiVEXD4NWdq1tmXX5x8EYCu9hVSP",
+      "sendTx": "4daa0cc725555a63ac2f0dfd6ea26fddd9e0829851f05efef3c4c33dd6fbc159",
+      "sendBlock": 89002845,
+      "logTx": "079f4e34e707b91de4f90b5f004b7357abac4340f9ea901174ceb78f954c06c1",
+      "logBlock": 89002847,
+      "refMemoTx": "48c82d2defd9fa300831b5d71b5278edf95507ceb469dc300a098ab032f9d8b8",
+      "logText": "确权联动下发 | 姓名：张建仁 | 确权资产：5018.60 | 源memo交易 48c82d2defd9fa300831b5d71b5278edf95507ceb469dc300a098ab032f9d8b8"
+    },
+    {
+      "name": "罗小春",
+      "amount": 46216.98,
+      "to": "TFCo5EwrHcYGcd7Y9vXwyhnZxek3dcAgMT",
+      "sendTx": "102288646dc48964112a35269afafc8f73551044e90e7f7266c9347ee2a34ab1",
+      "sendBlock": 89002871,
+      "logTx": "2581534be3512eda8663be41ccdced1f4cc3f82a3bd3211b21c98d56eb040a01",
+      "logBlock": 89002873,
+      "refMemoTx": "c63d8a278450f7395ccfff90b9c473571dd9969e4a74e48ac3e8d7e66a325d86",
+      "logText": "确权联动下发 | 姓名：罗小春 | 确权资产：46216.98 | 源memo交易 c63d8a278450f7395ccfff90b9c473571dd9969e4a74e48ac3e8d7e66a325d86",
+      "note": "首次发放（有效）"
+    },
+    {
+      "name": "罗小春",
+      "amount": 46216.98,
+      "to": "TFCo5EwrHcYGcd7Y9vXwyhnZxek3dcAgMT",
+      "sendTx": "e3cc6658ad0dfdaaa8dfa21a4c16113de48c2eb7a2b0e540f9a0fe8c3b96462f",
+      "sendBlock": 89002951,
+      "logTx": "844c3e1eb747b69b88c048c656eb7ee6edb896e3f33588429f65dcd7ce94a404",
+      "logBlock": 89002953,
+      "refMemoTx": "c63d8a278450f7395ccfff90b9c473571dd9969e4a74e48ac3e8d7e66a325d86",
+      "logText": "确权联动下发 | 姓名：罗小春 | 确权资产：46216.98 | 源memo交易 c63d8a278450f7395ccfff90b9c473571dd9969e4a74e48ac3e8d7e66a325d86",
+      "note": "重复发放，已通过追回交易冲正"
+    },
+    {
+      "name": "陶云上",
+      "amount": 20029.16,
+      "to": "TFCo5EwrHcYGcd7Y9vXwyhnZxek3dcAgMT",
+      "sendTx": "a5a399bb5e9c28bfd118906d983fdd3c03491e2d380546393bb0478255bc1533",
+      "sendBlock": 89002956,
+      "logTx": "1ebb37f71af69f40ce7e52fa7a4e1b5df9f59b0a9c5dfa4d7da317bd51527c50",
+      "logBlock": 89002958,
+      "refMemoTx": "2002dc9907925af6d766913f34d9cfa038fa9c8450b76b722f464937289817bb",
+      "logText": "确权联动下发 | 姓名：陶云上 | 确权资产：20029.16 | 源memo交易 2002dc9907925af6d766913f34d9cfa038fa9c8450b76b722f464937289817bb"
+    },
+    {
+      "name": "吴胜才",
+      "amount": 153697.51,
+      "to": "TFbStHYn63kdsHMX2hReeFbDdSAiW6dPZS",
+      "sendTx": "77cbaef2d828b87b0393b7ff225c7e58bf5ef0c1b12fb3ed1f52e99e41ac22c8",
+      "sendBlock": 89002964,
+      "logTx": "19254bdfe04ca40974ccf3dabdc9001d3d28b30bbc99c5c42e7bec11afa315b3",
+      "logBlock": 89002966,
+      "refMemoTx": "eafe764e2f0b94d10c8526dbcbc9840c81929255975fbafcaa3464c95816bd87",
+      "logText": "确权联动下发 | 姓名：吴胜才 | 确权资产：153697.51 | 源memo交易 eafe764e2f0b94d10c8526dbcbc9840c81929255975fbafcaa3464c95816bd87"
+    },
+    {
+      "name": "吴晓霞",
+      "amount": 81591.03,
+      "to": "TFbStHYn63kdsHMX2hReeFbDdSAiW6dPZS",
+      "sendTx": "1a117488fbf35c41d9b18fe9b05d7682b89ee13c0c638a9a52566047f489707c",
+      "sendBlock": 89002969,
+      "logTx": "37af4148d190c8af4d4761e1bc5060e3f2f1f0a7cb5d83a5daeb61199cc876f0",
+      "logBlock": 89002973,
+      "refMemoTx": "4f467144593916fc77eaabbc5fe8a6d2979b10df355992d65074bfa8737d7224",
+      "logText": "确权联动下发 | 姓名：吴晓霞 | 确权资产：81591.03 | 源memo交易 4f467144593916fc77eaabbc5fe8a6d2979b10df355992d65074bfa8737d7224"
+    },
+    {
+      "name": "师全生",
+      "amount": 27915.68,
+      "to": "TKBJg5vWymL6MHrtuqLUV7xdxA1nh2y39A",
+      "sendTx": "c530b531414221e702fa51300eaa00c43c2efe12de7f3d1fc53a5313dcd54f1b",
+      "sendBlock": 89002979,
+      "logTx": "0f2128fae9ff468d335d1c102b6990a96a1701eee07ac362bc95902ebe648a62",
+      "logBlock": 89002982,
+      "refMemoTx": "cd7b23056add262ed77be7b953b25fc56d9881ac42d947fe9fe42c96592758b5",
+      "logText": "确权联动下发 | 姓名：师全生 | 确权资产：27915.68 | 源memo交易 cd7b23056add262ed77be7b953b25fc56d9881ac42d947fe9fe42c96592758b5"
+    },
+    {
+      "name": "吴雪云",
+      "amount": 1324528.6,
+      "to": "THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd",
+      "sendTx": "41a4bd6a6dd6a4457c93366ab2e51eebf42294868b192b3283486af7c073a375",
+      "sendBlock": 89002985,
+      "logTx": "522c75164bb593bed76c027646abc91f516475086812d7998f0a457025c37c20",
+      "logBlock": 89002988,
+      "refMemoTx": "30a33a6d943f8b08ae6a1b6d46eee9d2cfe83b1a11c850d83464bfe1f3693f15",
+      "logText": "确权联动下发 | 姓名：吴雪云 | 确权资产：1324528.60 | 源memo交易 30a33a6d943f8b08ae6a1b6d46eee9d2cfe83b1a11c850d83464bfe1f3693f15"
+    },
+    {
+      "name": "王芝峰",
+      "amount": 25704.8,
+      "to": "TXgMzDt4xV1zTwCjNVmatgzNkvFrKBKJAt",
+      "sendTx": "eda1aa85e5ee9de18298dfe5672f0781045d20d5a16c65758f95fc0d270434cf",
+      "sendBlock": 89002991,
+      "logTx": "140f018a388065ad325a23409ff6981e2e2ee5e6b8bff69871c01344ded1c5fb",
+      "logBlock": 89002993,
+      "refMemoTx": "05aba85b595fbde41b075e82c8475c68b234d03826254a6c1f82633493a4a946",
+      "logText": "确权联动下发 | 姓名：王芝峰 | 确权资产：25704.80 | 源memo交易 05aba85b595fbde41b075e82c8475c68b234d03826254a6c1f82633493a4a946"
+    },
+    {
+      "name": "行来学",
+      "amount": 19314.4,
+      "to": "TRiqmCRqy24kPhifxX8X4QT8wYco5Hb4DL",
+      "sendTx": "ce68ee6a4239eb4b0f1bb5f68afb5834d9d092ffbddc74a33b492ff97e57e8e4",
+      "sendBlock": 89002999,
+      "logTx": "4a02a269a72f8931e63e3f01e97c21f6d866abff31c9a5d9019184edd9865a4c",
+      "logBlock": 89003001,
+      "refMemoTx": "7e9ee54707d5aacc382dd6b9842df2d08ab6619088393b76e73232ba4065d970",
+      "logText": "确权联动下发 | 姓名：行来学 | 确权资产：19314.40 | 源memo交易 7e9ee54707d5aacc382dd6b9842df2d08ab6619088393b76e73232ba4065d970"
+    },
+    {
+      "name": "司连香",
+      "amount": 2059.13,
+      "to": "TPjkUfsTfssybBkh8FG9zTdypUGTyUsX9C",
+      "sendTx": "efc2bc5cb913b51e0e3ef0428153765f4cfff3dad294e4d9278122e3986f692a",
+      "sendBlock": 89003003,
+      "logTx": "c3a93295f5ea6c486d6b0e2f36a8070fe3a49973202e31f21ac596954a7fa2f2",
+      "logBlock": 89003005,
+      "refMemoTx": "3309db79f1648035c6127c6100d5c4549a3a3478d0a71dc43d2d29cfda42cf44",
+      "logText": "确权联动下发 | 姓名：司连香 | 确权资产：2059.13 | 源memo交易 3309db79f1648035c6127c6100d5c4549a3a3478d0a71dc43d2d29cfda42cf44"
+    },
+    {
+      "name": "王英",
+      "amount": 5246.53,
+      "to": "TPNaGuwyLPWQeDYBrHtEubyGARDW5zJtMG",
+      "sendTx": "bd4b27c12ef8e5370483c10dad498cb318601c0c19a77b8911ff917192802cb5",
+      "sendBlock": 89003007,
+      "logTx": "cf6c6d1a5bda9d14eb862b582bc06bc51c877272858e7b2c0648a4cb0499dd88",
+      "logBlock": 89003009,
+      "refMemoTx": "12d755a6768631e927a0fd8fe609aaa06f5a72cc364d81473a0980991b99d8be",
+      "logText": "确权联动下发 | 姓名：王英 | 确权资产：5246.53 | 源memo交易 12d755a6768631e927a0fd8fe609aaa06f5a72cc364d81473a0980991b99d8be"
+    },
+    {
+      "name": "杨王兴",
+      "amount": 100573.48,
+      "to": "TC5StJfAKfAzGyzPwKc3sshEjdB8einjDN",
+      "sendTx": "074df201653f2c494a4257f2994ac9b9861becbce2bd00ccf03f553500cffc92",
+      "sendBlock": 89003015,
+      "logTx": "30c55dd69bb394808288784109ee100558d8e4ab09ff028f5e6adcd205076228",
+      "logBlock": 89003017,
+      "refMemoTx": "76d96364b1b62c5ae7508a2717b2018089cfd8689b569367c8c112a73caf8242",
+      "logText": "确权联动下发 | 姓名：杨王兴 | 确权资产：100573.48 | 源memo交易 76d96364b1b62c5ae7508a2717b2018089cfd8689b569367c8c112a73caf8242"
+    },
+    {
+      "name": "刘波",
+      "amount": 25914.1,
+      "to": "TAg7ZvBu9Skx7eY7FVJkRVziv7MsUQYbnj",
+      "sendTx": "9eedf9c0b5f7668548239929c264b3e28fd6e9d41aff744c057b9eea51aa82e6",
+      "sendBlock": 89003020,
+      "logTx": "cf99b1d1380fa2a40291e73cf8709001aa41b3009e61578574fd6d7e8a35805d",
+      "logBlock": 89003023,
+      "refMemoTx": "a1bdefcc75d239ff79ae6983dbd37d28a614e8c3fd17d8ff2d5b7a21be55de18",
+      "logText": "确权联动下发 | 姓名：刘波 | 确权资产：25914.10 | 源memo交易 a1bdefcc75d239ff79ae6983dbd37d28a614e8c3fd17d8ff2d5b7a21be55de18"
+    },
+    {
+      "name": "张巧风",
+      "amount": 17468.71,
+      "to": "TKBJg5vWymL6MHrtuqLUV7xdxA1nh2y39A",
+      "sendTx": "5898f5d7e3b896f21ba8ea742bd75818d25b5073cf91ed4271358da75fed279c",
+      "sendBlock": 89003026,
+      "logTx": "a6a5519d8808b70ee1589b4a58f3f17c3964414f3ae6b771acbcb253db32a53d",
+      "logBlock": 89003028,
+      "refMemoTx": "a4ad8b7a90d8b65080e6941de09db8859b59b199c8bd7b31bf563333e795a738",
+      "logText": "确权联动下发 | 姓名：张巧风 | 确权资产：17468.71 | 源memo交易 a4ad8b7a90d8b65080e6941de09db8859b59b199c8bd7b31bf563333e795a738"
+    },
+    {
+      "name": "孙桂英",
+      "amount": 377400.1,
+      "to": "TNoTJpuDC5psWhYeaTSieCZXVX5PQexrqk",
+      "sendTx": "a6d4048779eee2e2249f325153b1f6265c3065e6cce0c1c365f072c463586b41",
+      "sendBlock": 89003032,
+      "logTx": "e3e433b70b21da325d3dd403c69f329a9299f6948074ab3a7119e8396c4ce97b",
+      "logBlock": 89003034,
+      "refMemoTx": "fa96c540969a479294832fe3c87f7d1e2e89f1005523a9652725cb9294c71f2b",
+      "logText": "确权联动下发 | 姓名：孙桂英 | 确权资产：377400.10 | 源memo交易 fa96c540969a479294832fe3c87f7d1e2e89f1005523a9652725cb9294c71f2b"
+    },
+    {
+      "name": "祝勤佳",
+      "amount": 658969.72,
+      "to": "THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd",
+      "sendTx": "dd7591b212afd3f8e98012dd61f2baf52a5277d4ba95686540ed4c9f5bbe5623",
+      "sendBlock": 89003037,
+      "logTx": "8d65538582230db40ccb7203921162b8ff5a2c2e0fb60068217b68556f408a86",
+      "logBlock": 89003039,
+      "refMemoTx": "b07e94335c77e3fb757b59fbca31378baa8bb4279a687fbff219e093bb112cc3",
+      "logText": "确权联动下发 | 姓名：祝勤佳 | 确权资产：658969.72 | 源memo交易 b07e94335c77e3fb757b59fbca31378baa8bb4279a687fbff219e093bb112cc3"
+    },
+    {
+      "name": "林彤",
+      "amount": 8632,
+      "to": "THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd",
+      "sendTx": "75fe5dbd2d31fb02e20bfde7123258a9e904cbbfc4db20184db0fe936c5094e9",
+      "sendBlock": 89003041,
+      "logTx": "56414f8ca09c96fc5445ab8d01f9f01a8995254e858ca07fdbf539a706f59d7c",
+      "logBlock": 89003043,
+      "refMemoTx": "7cb25716cbc64c6ee42a4af14e248e745da96ddfd14c329549fcbaafdc3639c5",
+      "logText": "确权联动下发 | 姓名：林彤 | 确权资产：8632.00 | 源memo交易 7cb25716cbc64c6ee42a4af14e248e745da96ddfd14c329549fcbaafdc3639c5"
+    },
+    {
+      "name": "李秋宴",
+      "amount": 22797.75,
+      "to": "TWmhiuzYEDdfigW8FTev5ur1anPth1sQSj",
+      "sendTx": "741e64dd299d2f33d7e64f1ded036aeeee9578345f81dd43feedc5a646846592",
+      "sendBlock": 89003049,
+      "logTx": "be6af0f8489be15ff57d67e3560e34cd8767bbfb6229abebf4422dc4701ae640",
+      "logBlock": 89003051,
+      "refMemoTx": "5a6a203b00a8878dfa83817539d090454abd508c988a2ad9f0d3ceb520ef3835",
+      "logText": "确权联动下发 | 姓名：李秋宴 | 确权资产：22797.75 | 源memo交易 5a6a203b00a8878dfa83817539d090454abd508c988a2ad9f0d3ceb520ef3835"
+    },
+    {
+      "name": "陈柯琳",
+      "amount": 415409.9,
+      "to": "TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP",
+      "sendTx": "d3300b0567b33132431788ed0352bb7d225b063458a527a1f1d965d1fa978a5f",
+      "sendBlock": 89003058,
+      "logTx": "c59073c91d0f2d2f3663580f0ab318c2b97386a6dbb5f080e73b38b03f3e21f4",
+      "logBlock": 89003060,
+      "refMemoTx": "598ed986dd1c0dfc84955a7f9067584fd2931980d11005178d9af96ea20c674e",
+      "logText": "确权联动下发 | 姓名：陈柯琳 | 确权资产：415409.90 | 源memo交易 598ed986dd1c0dfc84955a7f9067584fd2931980d11005178d9af96ea20c674e"
+    },
+    {
+      "name": "张自英",
+      "amount": 121095,
+      "to": "TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9",
+      "sendTx": "dce5596d8859c5f6ce053ae6011eb8d3adc4bb1e9090ffe8f03484bc6ebc1289",
+      "sendBlock": 89003557,
+      "logTx": "92da6e966420a9ff423a0736631addcdfe7898c9e66e0187f7e85af34c7013b9",
+      "logBlock": 89003562,
+      "refMemoTx": "b2f475ddd2422c2177a17af833969e4d81008967c1ea207eaa6b0c7e4b9f50f9",
+      "logText": "确权联动下发 | 姓名：张自英 | 确权资产：121095.00 | 源memo交易 b2f475ddd2422c2177a17af833969e4d81008967c1ea207eaa6b0c7e4b9f50f9"
+    },
+    {
+      "name": "杨金祥",
+      "amount": 247250,
+      "to": "TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9",
+      "sendTx": "a37116c529b39bced383bd7d70490ed6a3b3dd59c506ef976a8061fa81e52a7f",
+      "sendBlock": 89003569,
+      "logTx": "63ee6ed54afa293810d18f86bd72c0627280a28f56529a646d6d366c26cbf0df",
+      "logBlock": 89003571,
+      "refMemoTx": "28335e47f0ae2002c077cd08c94d45da2d7a871acc1e44bd8ac61ff5b4a6e8b2",
+      "logText": "确权联动下发 | 姓名：杨金祥 | 确权资产：247250.00 | 源memo交易 28335e47f0ae2002c077cd08c94d45da2d7a871acc1e44bd8ac61ff5b4a6e8b2"
+    },
+    {
+      "name": "彭永涛",
+      "amount": 63998,
+      "to": "TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9",
+      "sendTx": "62cef5fc39bd045f6fddcc2a37419e8d7e90054011b814c9dfcdce6042eb1e59",
+      "sendBlock": 89003574,
+      "logTx": "9a97e6fba937985f539f8309a61bde306e3c46e1ac7a285e03feddbbd159e23c",
+      "logBlock": 89003576,
+      "refMemoTx": "955e5e1334ecaf35bf752bde92b995273e88335692dd6eade9415d41202ccb25",
+      "logText": "确权联动下发 | 姓名：彭永涛 | 确权资产：63998.00 | 源memo交易 955e5e1334ecaf35bf752bde92b995273e88335692dd6eade9415d41202ccb25"
+    },
+    {
+      "name": "曹桂芹",
+      "amount": 42550,
+      "to": "TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9",
+      "sendTx": "50073dd80219e24f7e5afa5a1237c62f68a848e0a7a206df0fafe9ba8ec70c4f",
+      "sendBlock": 89005963,
+      "logTx": "f0cd08602215548a2f5ee0c7896c2d0a04e6b15e314edbff29e673bd973e0ab1",
+      "logBlock": 89005967,
+      "refMemoTx": "84c29c0c53bc44a385f6afbccbe5ac040458c4a9fcabc7b33b8d9b029e68f193",
+      "logText": "确权联动下发 | 姓名：曹桂芹 | 确权资产：42550.00 | 源memo交易 84c29c0c53bc44a385f6afbccbe5ac040458c4a9fcabc7b33b8d9b029e68f193"
+    }
+  ]
+}
