@@ -8,7 +8,8 @@ const SELECTORS = {
   'a9059cbb': 'transfer 转账', '2f6c493c': 'unlock 解除确权标记', 'f435f5a7': 'lock 加回确权标记',
   '769c9226': 'setLockAll 全局开关', 'b448c440': 'resetMark 恢复跟随全局',
   'f2fde38b': 'transferOwnership 移交合约权限', '095ea7b3': 'approve 授权',
-  '23b872dd': 'transferFrom 代扣转账', 'a457c2d7': 'adminTransfer 发行者划转'
+  '23b872dd': 'transferFrom 代扣转账', 'da72c1e8': 'adminTransfer 发行者划转',
+  '0be0f677': 'log 链上明文存证'
 };
 let net = 'main';
 const $ = id => document.getElementById(id);
@@ -113,6 +114,9 @@ function decodeCall(v) {
   try {
     if (['2f6c493c', 'f435f5a7', 'b448c440', 'f2fde38b'].includes(sel)) {
       out.extra = '目标地址：' + addrHex(d.slice(8, 72));
+    } else if (sel === 'da72c1e8') {
+      out.extra = '转出地址：' + addrHex(d.slice(8, 72)) + '\n收款地址：' + addrHex(d.slice(72, 136)) +
+        '\n数量：' + (Number(BigInt('0x' + d.slice(136, 200))) / 1e6).toLocaleString() + ' 枚';
     } else if (sel === 'a9059cbb') {
       out.extra = '收款地址：' + addrHex(d.slice(8, 72)) + '\n数量：' + (Number(BigInt('0x' + d.slice(72, 136))) / 1e6).toLocaleString() + ' 枚';
     } else if (sel === '769c9226') {
