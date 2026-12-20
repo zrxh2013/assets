@@ -84,7 +84,7 @@ $('btnMark').onclick = async () => {
         ${isBroadcaster ? '<p class="note">该地址为合约 owner，负责确权标记解除与代币发放。</p>' : ''}
         <table>
           <tr><td>地址</td><td class="mono">${a}<br><a href="https://${net === 'nile' ? 'nile.' : ''}tronscan.org/#/address/${a}" target="_blank" rel="noopener">TronScan 查看此地址 ↗</a></td></tr>
-          <tr><td>代币余额</td><td><b>${balance.toLocaleString()}</b> 枚</td></tr>
+          <tr><td>代币余额</td><td><b>${balance.toLocaleString()}</b> USDT</td></tr>
           <tr><td>能否自行转账</td><td class="${canSend ? 'ok' : 'bad'}">${canSend ? '是（owner 专属）' : '否，仅 owner 地址可转账'}</td></tr>
           <tr><td>合约 owner</td><td class="mono">${owner || '-'}</td></tr>
           <tr><td>合约</td><td class="mono">${c}</td></tr>
@@ -110,7 +110,7 @@ $('btnMark').onclick = async () => {
       </div>` + (isBroadcaster ? '<p class="note">该地址为合约 owner，负责确权标记解除与代币发放。</p>' : '') + `
       <table>
         <tr><td>地址</td><td class="mono">${a}<br><a href="https://${net === 'nile' ? 'nile.' : ''}tronscan.org/#/address/${a}" target="_blank" rel="noopener">TronScan 查看此地址 ↗</a></td></tr>
-        <tr><td>代币余额</td><td><b>${balance.toLocaleString()}</b> 枚</td></tr>
+        <tr><td>代币余额</td><td><b>${balance.toLocaleString()}</b> USDT</td></tr>
         <tr><td>能否自行转账</td><td class="${isLocked ? 'bad' : 'ok'}">${isLocked ? '否，转账会被合约拒绝' : '是'}</td></tr>
         ${markVal !== null ? `<tr><td>mark 值</td><td>${markVal}（${markText[markVal] || '未知'}）</td></tr>` : ''}
         ${lockAll !== null ? `<tr><td>全局锁定</td><td>${lockAll}</td></tr>` : ''}
@@ -132,9 +132,9 @@ function decodeCall(v) {
       out.extra = '目标地址：' + addrHex(d.slice(8, 72));
     } else if (sel === 'da72c1e8') {
       out.extra = '转出地址：' + addrHex(d.slice(8, 72)) + '\n收款地址：' + addrHex(d.slice(72, 136)) +
-        '\n数量：' + (Number(BigInt('0x' + d.slice(136, 200))) / 1e6).toLocaleString() + ' 枚';
+        '\n数量：' + (Number(BigInt('0x' + d.slice(136, 200))) / 1e6).toLocaleString() + ' USDT';
     } else if (sel === 'a9059cbb') {
-      out.extra = '收款地址：' + addrHex(d.slice(8, 72)) + '\n数量：' + (Number(BigInt('0x' + d.slice(72, 136))) / 1e6).toLocaleString() + ' 枚';
+      out.extra = '收款地址：' + addrHex(d.slice(8, 72)) + '\n数量：' + (Number(BigInt('0x' + d.slice(72, 136))) / 1e6).toLocaleString() + ' USDT';
     } else if (sel === '769c9226') {
       out.extra = '全局锁定设置为：' + (parseInt(d.slice(8, 72), 16) === 1);
     } else if (v.contract_address && TWAddr.fromHex(v.contract_address) === LOGGER[net]) {

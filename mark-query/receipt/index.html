@@ -44,7 +44,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:18px}
 <main>
   <div class="card" id="mainCard">
     <div class="person" id="rName">-</div>
-    <div class="amount" id="rAmount">- <span class="unit">枚</span></div>
+    <div class="amount" id="rAmount">- <span class="unit">USDT</span></div>
     <div id="rBadges"></div>
     <table>
       <tr><td>收款地址</td><td class="mono" id="rTo">-</td></tr>
@@ -88,7 +88,7 @@ if (!rec) {
 } else {
   const isVoid = /重复发放/.test(rec.note || '');
   $('rName').textContent = rec.name + ' · 确权资产发放回执';
-  $('rAmount').innerHTML = rec.amount.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' <span class="unit">枚</span>';
+  $('rAmount').innerHTML = rec.amount.toLocaleString('en-US', { minimumFractionDigits: 2 }) + ' <span class="unit">USDT</span>';
   $('rBadges').innerHTML = isVoid
     ? '<span class="badge void">⚠️ 重复发放 · 已冲正 · 本回执无效</span>'
     : '<span class="badge ok">✅ 已上链 · 有效</span>';
