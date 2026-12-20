@@ -46,6 +46,9 @@ async function post(path, body) {
 const addrHex = h => TWAddr.fromHex('41' + h.slice(-40));
 const esc = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
 const short = a => a.slice(0, 8) + '…' + a.slice(-6);
+// 把文本里的 http(s) 链接渲染成可点击（先转义防注入）
+const linkify = s => esc(s).replace(/(https?:\/\/[^\s<>"']+)/g,
+  u => `<a href="${u}" target="_blank" rel="noopener" style="word-break:break-all">${u}</a>`);
 
 /* ---------- 1. 标记查询 ---------- */
 $('btnMark').onclick = async () => {
@@ -186,7 +189,7 @@ $('btnTx').onclick = async () => {
                <tr><td>合约地址</td><td class="mono">${info.contract_address ? TWAddr.fromHex(info.contract_address) : '-'}</td></tr>`;
     }
     $('txResult').innerHTML = `<table>${rows}</table>` +
-      (extra ? `<div class="dataBox">${esc(extra)}</div>` : '') +
+      (extra ? `<div class="dataBox">${linkify(extra)}</div>` : '') +
       `<p class="note">TronScan 链接（若提示未找到，为其索引延迟，不影响链上真实性）：<br>
        <a href="https://${net === 'nile' ? 'nile.' : ''}tronscan.org/#/transaction/${h}" target="_blank">查看交易</a>
        ${confirmed ? ` · <a href="https://${net === 'nile' ? 'nile.' : ''}tronscan.org/#/block/${info.blockNumber}" target="_blank">查看区块</a>` : ''}</p>`;
