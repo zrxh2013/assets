@@ -76,7 +76,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <label>持币地址（T 开头 34 位）</label>
     <input id="addr" placeholder="T…">
     <div class="row">
-      <div><label>申请数量（枚）</label><input id="amount" placeholder="如 1000"></div>
+      <div><label>申请数量（USDT）</label><input id="amount" placeholder="如 1000"></div>
       <div><label>备注（可选）</label><input id="note" placeholder="如 首次确权申请"></div>
     </div>
     <button id="gen">生成存证记录</button>
@@ -277,9 +277,9 @@ function calcTax(total) {
   tax.profit = total * 0.15;
   tax.due = tax.profit * 0.03;
   $('taxCalc').innerHTML = `<table>
-    <tr><td>总资产</td><td><b>${fmt(tax.total)}</b> 枚</td></tr>
-    <tr><td>确权盈利（总资产 × 15%）</td><td><b>${fmt(tax.profit)}</b> 枚</td></tr>
-    <tr><td>应缴税费（盈利 × 3%）</td><td><b>${fmt(tax.due)}</b> 枚</td></tr>
+    <tr><td>总资产</td><td><b>${fmt(tax.total)}</b> USDT</td></tr>
+    <tr><td>确权盈利（总资产 × 15%）</td><td><b>${fmt(tax.profit)}</b> USDT</td></tr>
+    <tr><td>应缴税费（盈利 × 3%）</td><td><b>${fmt(tax.due)}</b> USDT</td></tr>
   </table>`;
 }
 
@@ -352,11 +352,11 @@ $('btnTax').onclick = async () => {
         toB58 = A ? A.fromHex(toHex) : toHex;
         paid = Number(BigInt('0x' + d.slice(amtStart, amtStart + 64))) / 1e6;
         rows += `<tr><td>收款地址</td><td class="mono">${toB58}</td></tr>
-          <tr><td>实缴金额</td><td><b>${fmt(paid)}</b> 枚</td></tr>`;
+          <tr><td>实缴金额</td><td><b>${fmt(paid)}</b> USDT</td></tr>`;
         if (!tokenOk) { pass = false; reason = '交税须使用 USDT（结算代币或主网 USDT）'; }
         else if (toHex !== TAX_TO_HEX) { pass = false; reason = '收款地址不是确权广播地址'; }
         else if (tax.due !== null) {
-          if (paid + 1e-9 < tax.due) { pass = false; reason = `实缴 ${fmt(paid)} 枚 < 应缴 ${fmt(tax.due)} 枚`; }
+          if (paid + 1e-9 < tax.due) { pass = false; reason = `实缴 ${fmt(paid)} USDT < 应缴 ${fmt(tax.due)} USDT`; }
         } else {
           pass = false;
           reason = '尚未计算应缴税费，无法判定是否足额';
@@ -383,7 +383,7 @@ $('btnTax').onclick = async () => {
       : '<span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">❌ 审核未通过</span>';
     $('taxResult').innerHTML = `<div style="margin-top:14px">${badge}</div>
       <table>${rows}
-        ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} 枚</td></tr>` : ''}
+        ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} USDT</td></tr>` : ''}
         <tr><td>审核结论</td><td class="${reason ? 'bad' : 'ok'}">${esc(reason || '金额足额、收款地址正确')}</td></tr>
       </table>
       <p class="note">审核依据：交易须已在主网成功执行、为 USDT（结算代币或主网 USDT）转账、收款地址为税费收款地址 ${TAX_TO}，金额不低于应缴税费；不限制交易时间，任意历史交易均可核验。</p>`;

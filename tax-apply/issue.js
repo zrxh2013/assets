@@ -58,7 +58,7 @@ const w = n => BigInt(n).toString(16).padStart(64, '0');
     console.log('凭证哈希校验通过:', real);
   }
 
-  const amountText = rec.amount === null || rec.amount === undefined ? '未填' : rec.amount + ' 枚';
+  const amountText = rec.amount === null || rec.amount === undefined ? '未填' : rec.amount + ' USDT';
   const data = [
     '确权申请存证',
     '地址 ' + rec.address,
