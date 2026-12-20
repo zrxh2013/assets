@@ -1,0 +1,18 @@
+{
+  "name": "何玲芳",
+  "amount": 1859500,
+  "to": "TD5SRgFJoNqxM9zzPrgUZCDbP8JcMWuiB9",
+  "keepAddress": "TAghqxCTwq1m4dVXbZGFFE4Gf52Zaa9hY5",
+  "sendTx": "5333d28eeaefee296143b419f0e8ecc90c8b4ddbd5db891aaf605916f9781282",
+  "sendBlock": 89042277,
+  "sendFee": 3.191,
+  "balanceAfter": 1859500,
+  "startTRX": 26.585753,
+  "logTx": "72ae275e4ada5eb54e7fbc7bf07c01f38a8d3fe60570cf08a45220769d9808bb",
+  "logBlock": 89042279,
+  "logFee": 1.3385,
+  "logText": "确权补发 | 姓名：何玲芳 | 确权资产：1859500.00 | 补发地址 TD5SRgFJoNqxM9zzPrgUZCDbP8JcMWuiB9 | 说明：地址更正后向原地址补发一笔，新地址 TAghqxCTwq1m4dVXbZGFFE4Gf52Zaa9hY5 保留 1859500.00 | 关联更正存证 a5d021f166e37955a03b31d49007b17327685bd8f4e378211b285002569900ce | 查询入口 https://37qnc19vk479wcrw9p3.traesite.cn",
+  "endTRX": 22.056253,
+  "totalFee": 4.5295,
+  "status": "补发完成"
+}
