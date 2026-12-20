@@ -91,7 +91,7 @@
 
     <div class="row">
       <div>
-        <label>金额（枚）</label>
+        <label>金额（USDT）</label>
         <input id="amount" type="number" min="0" step="0.000001" placeholder="例如 1000">
       </div>
       <div>
@@ -177,7 +177,7 @@ $('build').onclick = () => {
     '确权代币转账申请',
     '申请人地址：' + a,
     '目标地址：' + t,
-    '金额：' + $('amount').value + ' 枚',
+    '金额：' + $('amount').value + ' USDT',
     '用途：' + ($('memo').value || '确权权益转让'),
     '申请编号：' + $('applyId').value,
     '有效期至：' + $('deadline').value,

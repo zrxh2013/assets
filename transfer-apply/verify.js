@@ -30,7 +30,7 @@ if (!file) {
 
   // 3) 金额
   const amt = Number(app.amount);
-  if (amt > 0) ok.push('金额有效：' + amt + ' 枚');
+  if (amt > 0) ok.push('金额有效：' + amt + ' USDT');
   else problems.push('金额必须大于 0');
 
   // 4) 申请内容一致性（防止签名内容与被篡改的字段不符）
@@ -71,7 +71,7 @@ function report(app, ok, problems) {
   console.log('申请编号：', app.applyId || '(无)');
   console.log('申请人  ：', app.applicant);
   console.log('目标地址：', app.to);
-  console.log('金额    ：', app.amount, '枚');
+  console.log('金额    ：', app.amount, 'USDT');
   console.log('用途    ：', app.memo || '(无)');
   console.log('-----------------------------------');
   ok.forEach(s => console.log('  ✅ ' + s));

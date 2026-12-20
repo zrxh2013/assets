@@ -29,7 +29,7 @@ License          : MIT
 name        = USDT.结算
 symbol      = USDT₌确权
 decimals    = 6
-totalSupply = 100000000（1亿枚）
+totalSupply = 100000000（1亿 USDT）
 owner       = TPscpphjXwzZ5FfFMKjwuZiZer9Ca9FhNT
 部署交易    = 3a91cbddf59b28d2f237b09ba6c7e40b75a5887ae5e37ae86c8136b79e80beb4
 部署区块    = 88981342 之前的 #88981312

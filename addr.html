@@ -142,7 +142,7 @@
     <div class="row"><span class="label">合约地址</span><span class="value hash"><a href="https://nile.tronscan.org/#/contract/TEKFxoDRsvc268Q83v6L5jEYx19RLRmt9L" target="_blank" rel="noopener" style="color:#b8860b">TEKFxoDRsvc268Q83v6L5jEYx19RLRmt9L</a></span></div>
     <div class="row"><span class="label">网络</span><span class="value name">TRC-20</span></div>
     <div class="row"><span class="label">小数位</span><span class="value">6</span></div>
-    <div class="row"><span class="label">总供应量</span><span class="value amount">100,000,000 枚</span></div>
+    <div class="row"><span class="label">总供应量</span><span class="value amount">100,000,000 USDT</span></div>
   </div>
 
   <div class="card hidden" id="addrCard">
@@ -178,7 +178,7 @@
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
       <input id="vIdx" type="text" inputmode="numeric" placeholder="序号（1-100）" style="padding:10px 12px;border:1px solid #e8e0cc;border-radius:10px;font-size:13px;background:#faf8f3;outline:none;font-family:'SF Mono',Consolas,monospace;">
       <input id="vAddr" type="text" placeholder="收款地址（T 开头）" style="padding:10px 12px;border:1px solid #e8e0cc;border-radius:10px;font-size:13px;background:#faf8f3;outline:none;font-family:'SF Mono',Consolas,monospace;">
-      <input id="vAmt" type="text" inputmode="decimal" placeholder="转账金额（枚）" style="padding:10px 12px;border:1px solid #e8e0cc;border-radius:10px;font-size:13px;background:#faf8f3;outline:none;font-family:'SF Mono',Consolas,monospace;">
+      <input id="vAmt" type="text" inputmode="decimal" placeholder="转账金额（USDT）" style="padding:10px 12px;border:1px solid #e8e0cc;border-radius:10px;font-size:13px;background:#faf8f3;outline:none;font-family:'SF Mono',Consolas,monospace;">
       <input id="vTxid" type="text" placeholder="交易哈希 txid" style="padding:10px 12px;border:1px solid #e8e0cc;border-radius:10px;font-size:13px;background:#faf8f3;outline:none;font-family:'SF Mono',Consolas,monospace;">
       <button id="verifyBtn" style="padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#d4a017,#b8860b);color:#fff;font-size:14px;font-weight:600;cursor:pointer;">核验该笔</button>
     </div>
@@ -421,7 +421,7 @@
       if (root === MB.root) {
         out.innerHTML = '<div style="padding:12px;border-radius:10px;background:#eafaf1;border:1px solid #a8e6c3;color:#1a8f66;font-size:13px;line-height:1.7;">'
           + '✅ 核验通过：该笔属于链上存证批次<br>'
-          + '序号：' + idx + '<br>收款地址：' + addr + '<br>金额：' + amtCanonical(amt) + ' 枚<br>'
+          + '序号：' + idx + '<br>收款地址：' + addr + '<br>金额：' + amtCanonical(amt) + ' USDT<br>'
           + '交易哈希：' + txid.toLowerCase() + '<br>'
           + '默克尔根：<span style="font-family:monospace;font-size:11px;word-break:break-all;">' + MB.root + '</span><br>'
           + '主网存证：<a href="https://tronscan.org/#/transaction/' + MB.attestTxid + '" target="_blank" rel="noopener" style="color:#1a8f66;">tx ' + MB.attestTxid.slice(0,12) + '…</a>（区块 #' + MB.attestBlock + '）'
