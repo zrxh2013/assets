@@ -24,7 +24,6 @@ function setNet() {
   $('markResult').innerHTML = ''; $('txResult').innerHTML = '';
   const scan = `https://${net === 'nile' ? 'nile.' : ''}tronscan.org/#`;
   const entries = [
-    ['lnkContract', CONTRACTS[net].addr, 'contract'],
     ['lnkOwner', BROADCASTS[net], 'address'],
     ['lnkLogger', LOGGER[net], 'contract']
   ];
@@ -87,7 +86,6 @@ $('btnMark').onclick = async () => {
           <tr><td>代币余额</td><td><b>${balance.toLocaleString()}</b> USDT</td></tr>
           <tr><td>能否自行转账</td><td class="${canSend ? 'ok' : 'bad'}">${canSend ? '是（owner 专属）' : '否，仅 owner 地址可转账'}</td></tr>
           <tr><td>合约 owner</td><td class="mono">${owner || '-'}</td></tr>
-          <tr><td>合约</td><td class="mono">${c}</td></tr>
         </table>
         <p class="note">主网合约为 v2 版，不含 mark / lockAll 字段，转账权限由 owner 控制：非 owner 调用 transfer 会直接 REVERT（only deployer signature）。权限变更需 owner 执行 transferOwnership。</p>`;
       return;
@@ -114,7 +112,6 @@ $('btnMark').onclick = async () => {
         <tr><td>能否自行转账</td><td class="${isLocked ? 'bad' : 'ok'}">${isLocked ? '否，转账会被合约拒绝' : '是'}</td></tr>
         ${markVal !== null ? `<tr><td>mark 值</td><td>${markVal}（${markText[markVal] || '未知'}）</td></tr>` : ''}
         ${lockAll !== null ? `<tr><td>全局锁定</td><td>${lockAll}</td></tr>` : ''}
-        <tr><td>合约</td><td class="mono">${c}</td></tr>
       </table>
       <p class="note">解除标记需由合约 owner（确权广播地址）签名执行 unlock。${isLocked ? '此地址目前需等待发行方解除标记。' : ''}</p>`;
   } catch (e) {
