@@ -132,8 +132,7 @@
   </div>
 
   <div class="foot">
-    代币合约（TRON 主网）<br>
-    <code>TYDZwsdMf3G5YwvkSyB5vHjd7wu1LxvUod</code><br>
+    代币：USDT（TRC20 · TRON 主网）<br>
     本页仅生成申请凭证，实际划转由发行方审核签名后执行
   </div>
 </div>
@@ -200,7 +199,7 @@ $('sign').onclick = async () => {
     const signature = await signMessage(message);
     const data = {
       type: 'PTAH_TRANSFER_APPLY',
-      token: 'TYDZwsdMf3G5YwvkSyB5vHjd7wu1LxvUod',
+      token: 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM',
       applicant: $('applicant').value.trim(),
       to: $('to').value.trim(),
       amount: $('amount').value,
