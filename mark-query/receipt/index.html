@@ -94,7 +94,7 @@ if (!rec) {
     ? '<span class="badge void">⚠️ 重复发放 · 已冲正 · 本回执无效</span>'
     : '<span class="badge ok">✅ 已上链 · 有效</span>';
   $('rTo').textContent = rec.to;
-  const link = (id, tx) => { const a = $(id); a.textContent = tx.slice(0, 12) + '…' + tx.slice(-8); a.href = 'https://tronscan.org/#/transaction/' + tx; };
+  const link = (id, tx) => { const a = $(id); if (!tx) { a.textContent = '无（名单补录）'; return; } a.textContent = tx.slice(0, 12) + '…' + tx.slice(-8); a.href = 'https://tronscan.org/#/transaction/' + tx; };
   link('rSendTx', rec.sendTx); link('rLogTx', rec.logTx); link('rRefTx', rec.refMemoTx);
   $('rSendBlock').textContent = '#' + rec.sendBlock;
   $('rLogBlock').textContent = '#' + rec.logBlock;
