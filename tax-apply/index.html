@@ -55,7 +55,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <div style="text-align:center;color:#8a97b0;font-size:12px;margin:16px 0">—— 或 ——</div>
     <label>方式 B：粘贴交税交易哈希（TRON 主网 txid，支持多笔累计）</label>
     <textarea id="taxTx" rows="2" placeholder="每行一个 64 位交易哈希，或用逗号分隔；以前交过、没交够的，把原哈希和补交哈希一起粘贴"></textarea>
-    <p class="note" style="margin-top:8px">严格审核：付款方须为你本人的持币地址；每个哈希仅可使用一次，已用于存证的哈希会被拒绝。</p>
+    <p class="note" style="margin-top:8px">严格审核：每个哈希仅可使用一次，已用于存证的哈希会被拒绝。</p>
     <button id="btnTax" class="ghost">链上自动审核交税哈希（多笔累计）</button>
     <div id="taxResult"></div>
   </div>
@@ -345,10 +345,6 @@ $('btnBal').onclick = async () => {
 
 $('btnTax').onclick = async () => {
   const A = TWAddrOk();
-  const appliedTo = $('addr').value.trim();
-  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(appliedTo)) {
-    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">请先在第 3 步填写你的持币地址，审核需核对交税交易付款方</p>'; return;
-  }
   const parts = $('taxTx').value.trim().split(/[\s,，;；]+/).map(s => s.trim().replace(/^0x/, '')).filter(Boolean);
   const hashes = [...new Set(parts)];
   if (!hashes.length || hashes.some(h => !/^[0-9a-fA-F]{64}$/.test(h))) {
@@ -361,7 +357,6 @@ $('btnTax').onclick = async () => {
   $('taxResult').innerHTML = '<p class="note">正在加载链上已用哈希登记表并逐笔审核，共 ' + hashes.length + ' 笔…</p>';
 
   const used = await loadUsedHashes();
-  const appliedHex = (A ? A.toHex(appliedTo) : '').toLowerCase();
 
   const items = [];
   let totalPaid = 0;
@@ -394,7 +389,6 @@ $('btnTax').onclick = async () => {
           it.paid = Number(BigInt('0x' + d.slice(amtStart, amtStart + 64))) / 1e6;
           if (!tokenName) it.reason = '非 USDT 代币，不计入';
           else if (toHex !== TAX_TO_HEX) it.reason = '收款地址不是税费收款地址，不计入';
-          else if (appliedHex && (v.owner_address || '').toLowerCase() !== appliedHex) it.reason = '付款方与申请地址不一致，不计入';
           else if (!(it.paid > 0)) it.reason = '金额为 0，不计入';
           else { it.counted = true; totalPaid += it.paid; it.reason = '有效，计入累计'; }
         }
@@ -415,7 +409,6 @@ $('btnTax').onclick = async () => {
   else reason = '累计实缴已足额，共 ' + validCount + ' 笔计入';
   tax.audit = {
     txid: hashes[0], txids: hashes, paid: totalPaid, passed: pass, reason,
-    applyAddress: appliedTo,
     items: items.map(x => ({ txid: x.h, paid: x.paid, from: x.from, counted: x.counted, reason: x.reason })),
     auditedAt: new Date().toISOString()
   };
@@ -429,10 +422,9 @@ $('btnTax').onclick = async () => {
       <tr><td>累计实缴</td><td><b>${fmt(totalPaid)}</b> USDT${cny(totalPaid)}<br><span style="font-size:12px;color:#8a97b0">${validCount} 笔计入，其余不计入</span></td></tr>
       ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} USDT${cny(tax.due)}</td></tr>` : ''}
       ${tax.due !== null && totalPaid + 1e-9 < tax.due ? `<tr><td>还需补交</td><td class="bad"><b>${fmt(tax.due - totalPaid)}</b> USDT${cny(tax.due - totalPaid)}</td></tr>` : ''}
-      <tr><td>申请地址</td><td class="mono">${appliedTo}</td></tr>
       <tr><td>审核结论</td><td class="${pass ? 'ok' : 'bad'}">${esc(reason)}</td></tr>
     </table>
-    <p class="note">严格审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 付款方须与你的持币地址一致；④ 每个哈希只能使用一次，已用于存证的哈希会被<br>登记表与链上存证明文双重拦截；⑤ 多笔自动累计，累计不低于应缴税费即通过；⑥ 同一批次内重复粘贴自动去重。若确属本人付款但用了其他地址（如交易所提币），需由发行方人工复核。</p>`;
+    <p class="note">严格审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 每个哈希只能使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；④ 多笔自动累计，累计不低于应缴税费即通过；⑤ 同一批次内重复粘贴自动去重。</p>`;
 };
 
 /* ---------- 已用哈希登记表：静态快照 + 链上存证实时扫描 ---------- */
