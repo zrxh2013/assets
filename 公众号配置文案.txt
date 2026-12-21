@@ -1,0 +1,12 @@
+【公众号名称】司法公正确权（被占用则用：司法公正确权查询）
+
+【公众号简介】司法公正确权官方查询入口：区块链存证、确权标记查询、交易哈希核验、持币人确权申请、发放回执查阅。数据直读 TRON 主网，只读查询不收费。
+
+【关键词自动回复】关键词：查询 / 确权 / 回执
+回复内容：
+司法公正确权官方查询站：
+https://37qnc19vk479wcrw9p3.traesite.cn
+
+持币人申请：https://37qnc19vk479wcrw9p3.traesite.cn/apply/
+回执查询：https://37qnc19vk479wcrw9p3.traesite.cn/receipt/
+添加代币到钱包：https://37qnc19vk479wcrw9p3.traesite.cn/import/
