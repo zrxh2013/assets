@@ -42,7 +42,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
   <img src="../badge-quequan.svg" alt="logo" onerror="this.style.display='none'">
   <h1>司法公正确权 · 持币人确权申请</h1>
   <p>上传完税凭证 · 本地计算 SHA-256 · 生成链上存证记录</p>
-  <span class="hdrBadge">PTAH-NOTARY（确权提存广播）· 司法确权专用</span>
+  <span class="hdrBadge">司法公正确权（确权提存广播）· 司法确权专用</span>
 </header>
 <main>
   <div class="card">
@@ -86,7 +86,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
   <div class="card">
     <h2><span class="num">4</span>存证回执核验</h2>
     <label>粘贴回执 JSON 或交易哈希</label>
-    <textarea id="rcpt" rows="3" placeholder='{"type":"PTAH-NOTARY-RECEIPT","txid":"…","sha256":"…"}  或直接粘贴 64 位交易哈希'></textarea>
+    <textarea id="rcpt" rows="3" placeholder='{"txid":"…","sha256":"…"}  或直接粘贴 64 位交易哈希'></textarea>
     <button id="btnRcpt">核验回执</button>
     <div id="rcptResult"></div>
     <p class="note">直接读取 TRON 主网节点，核验交易是否上链、ref 是否等于你凭证的 SHA-256。若上方已上传凭证，会自动比对文件哈希。</p>
