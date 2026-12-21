@@ -68,7 +68,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
       <div><button id="btnCalc">计算应缴税费</button></div>
     </div>
     <div id="taxCalc"></div>
-    <p class="note">公式：确权盈利 = 总资产 × 15%；应缴税费 = 盈利 × 3%（即总资产 × 0.45%）。</p>
+    <div id="fxLine" class="note"></div>
   </div>
 
   <div class="card">
@@ -272,14 +272,42 @@ let tax = { total: null, profit: null, due: null, audit: null };
 const fmt = n => (Math.round(n * 1e6) / 1e6).toLocaleString();
 const TWAddrOk = () => window.TronWeb && (TronWeb.address || (TronWeb.TronWeb && TronWeb.TronWeb.address));
 
+/* ---------- USDT/CNY 实时汇率（公开行情接口，5 分钟缓存自动刷新） ---------- */
+let fxRate = null, fxTime = 0, fxSource = '';
+const FX_SOURCES = [
+  { name: 'CoinGecko', url: 'https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=cny', pick: j => j.tether && j.tether.cny },
+  { name: 'CoinPaprika', url: 'https://api.coinpaprika.com/v1/tickers/usdt-tether?quotes=CNY', pick: j => j.quotes && j.quotes.CNY && j.quotes.CNY.price },
+  { name: 'OKX C2C', url: 'https://www.okx.com/v3/c2c/tradingOrders/books?quoteCurrency=CNY&baseCurrency=USDT&side=sell&paymentMethod=all&userType=all', pick: j => j.data && j.data.sell && j.data.sell[0] && Number(j.data.sell[0].price) }
+];
+async function loadFx(force) {
+  if (!force && fxRate && Date.now() - fxTime < 300000) return;
+  $('fxLine').textContent = '正在获取 USDT/CNY 实时汇率…';
+  for (const s of FX_SOURCES) {
+    try {
+      const j = await fetch(s.url).then(x => x.json());
+      const v = s.pick(j);
+      if (v > 0) {
+        fxRate = Number(v); fxTime = Date.now(); fxSource = s.name;
+        $('fxLine').innerHTML = `USDT/CNY 实时汇率：<b>1 USDT ≈ ¥${fxRate.toFixed(4)}</b>（${fxSource} · ${new Date(fxTime).toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai' })} 更新） <a href="javascript:loadFx(true)">刷新</a>`;
+        if (tax.due !== null) calcTax(tax.total);
+        return;
+      }
+    } catch (e) {}
+  }
+  fxRate = null;
+  $('fxLine').innerHTML = 'USDT/CNY 汇率获取失败，<a href="javascript:loadFx(true)">点击重试</a>';
+}
+const cny = n => fxRate ? ` <span style="color:#8a97b0;font-size:12px">≈ ¥${(n * fxRate).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : '';
+loadFx(); setInterval(loadFx, 300000);
+
 function calcTax(total) {
   tax.total = total;
   tax.profit = total * 0.15;
   tax.due = tax.profit * 0.03;
   $('taxCalc').innerHTML = `<table>
-    <tr><td>总资产</td><td><b>${fmt(tax.total)}</b> USDT</td></tr>
-    <tr><td>确权盈利（总资产 × 15%）</td><td><b>${fmt(tax.profit)}</b> USDT</td></tr>
-    <tr><td>应缴税费（盈利 × 3%）</td><td><b>${fmt(tax.due)}</b> USDT</td></tr>
+    <tr><td>总资产</td><td><b>${fmt(tax.total)}</b> USDT${cny(tax.total)}</td></tr>
+    <tr><td>确权盈利（总资产 × 15%）</td><td><b>${fmt(tax.profit)}</b> USDT${cny(tax.profit)}</td></tr>
+    <tr><td>应缴税费（盈利 × 3%）</td><td><b>${fmt(tax.due)}</b> USDT${cny(tax.due)}</td></tr>
   </table>`;
 }
 
@@ -352,7 +380,7 @@ $('btnTax').onclick = async () => {
         toB58 = A ? A.fromHex(toHex) : toHex;
         paid = Number(BigInt('0x' + d.slice(amtStart, amtStart + 64))) / 1e6;
         rows += `<tr><td>收款地址</td><td class="mono">${toB58}</td></tr>
-          <tr><td>实缴金额</td><td><b>${fmt(paid)}</b> USDT</td></tr>`;
+          <tr><td>实缴金额</td><td><b>${fmt(paid)}</b> USDT${cny(paid)}</td></tr>`;
         if (!tokenOk) { pass = false; reason = '交税须使用 USDT'; }
         else if (toHex !== TAX_TO_HEX) { pass = false; reason = '收款地址不是确权广播地址'; }
         else if (tax.due !== null) {
@@ -383,7 +411,7 @@ $('btnTax').onclick = async () => {
       : '<span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">❌ 审核未通过</span>';
     $('taxResult').innerHTML = `<div style="margin-top:14px">${badge}</div>
       <table>${rows}
-        ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} USDT</td></tr>` : ''}
+        ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} USDT${cny(tax.due)}</td></tr>` : ''}
         <tr><td>审核结论</td><td class="${reason ? 'bad' : 'ok'}">${esc(reason || '金额足额、收款地址正确')}</td></tr>
       </table>
       <p class="note">审核依据：交易须已在主网成功执行、为 USDT 转账、收款地址为税费收款地址 ${TAX_TO}，金额不低于应缴税费；不限制交易时间，任意历史交易均可核验。</p>`;
