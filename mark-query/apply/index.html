@@ -53,9 +53,9 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <div id="fileInfo"></div>
     <p class="note">凭证文件只在你本机浏览器中读取并计算哈希，<b>不会上传到任何服务器</b>。</p>
     <div style="text-align:center;color:#8a97b0;font-size:12px;margin:16px 0">—— 或 ——</div>
-    <label>方式 B：粘贴交税交易哈希（TRON 主网 txid）</label>
-    <input id="taxTx" placeholder="64 位交易哈希">
-    <button id="btnTax" class="ghost">链上自动审核交税哈希</button>
+    <label>方式 B：粘贴交税交易哈希（TRON 主网 txid，支持多笔累计）</label>
+    <textarea id="taxTx" rows="2" placeholder="每行一个 64 位交易哈希，或用逗号分隔；以前交过、没交够的，把原哈希和补交哈希一起粘贴"></textarea>
+    <button id="btnTax" class="ghost">链上自动审核交税哈希（多笔累计）</button>
     <div id="taxResult"></div>
   </div>
 
@@ -343,81 +343,77 @@ $('btnBal').onclick = async () => {
 };
 
 $('btnTax').onclick = async () => {
-  const h = $('taxTx').value.trim().replace(/^0x/, '');
-  if (!/^[0-9a-fA-F]{64}$/.test(h)) {
-    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">交税交易哈希应为 64 位十六进制</p>'; return;
+  const parts = $('taxTx').value.trim().split(/[\s,，;；]+/).map(s => s.trim().replace(/^0x/, '')).filter(Boolean);
+  const hashes = [...new Set(parts)];
+  if (!hashes.length || hashes.some(h => !/^[0-9a-fA-F]{64}$/.test(h))) {
+    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的交易哈希（64 位十六进制），多笔用换行或逗号分隔</p>'; return;
   }
-  $('taxResult').innerHTML = '<p class="note">正在读取主网数据…</p>';
-  try {
-    const [tx, info] = await Promise.all([
-      rpc('/wallet/gettransactionbyid', { value: h }),
-      rpc('/wallet/gettransactioninfobyid', { value: h })
-    ]);
-    if (!tx || !tx.txID) {
-      $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">主网未找到该交易，请核对哈希</p>'; return;
-    }
-    const confirmed = info && info.blockNumber;
-    const status = confirmed ? ((info.receipt && info.receipt.result) || info.result || 'SUCCESS') : '待确认';
-    const c = tx.raw_data.contract[0], v = c.parameter.value;
-    let pass = status === 'SUCCESS' && !!confirmed;
-    let reason = '', paid = null, toB58 = '', tokenOk = null;
-    let rows = `<tr><td>交易哈希</td><td class="mono">${h}</td></tr>
-      <tr><td>链上状态</td><td class="${status === 'SUCCESS' ? 'ok' : 'bad'}">${status}</td></tr>
-      <tr><td>区块</td><td>${confirmed ? '#' + info.blockNumber : '未确认'}</td></tr>
-      <tr><td>上链时间</td><td>${info.blockTimeStamp ? new Date(info.blockTimeStamp).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }) + '（不限时间，历史交易同样有效）' : '-'}</td></tr>`;
-
-    if (c.type === 'TriggerSmartContract') {
-      const d = v.data || '', sel = d.slice(0, 8);
-      const tokenName = TOKENS[v.contract_address] || '';
-      tokenOk = !!tokenName;
-      rows += `<tr><td>类型</td><td>TRC20 合约调用</td></tr>
-        <tr><td>代币合约</td><td class="mono">${tokenOk ? tokenName : '0x' + v.contract_address.slice(2)}</td></tr>`;
-      if (sel === 'a9059cbb' || sel === '23b872dd') {
-        const toStart = sel === 'a9059cbb' ? 8 : 72;
-        const amtStart = sel === 'a9059cbb' ? 72 : 136;
-        const toHex = '41' + d.slice(toStart + 24, toStart + 64);
-        const A = TWAddrOk();
-        toB58 = A ? A.fromHex(toHex) : toHex;
-        paid = Number(BigInt('0x' + d.slice(amtStart, amtStart + 64))) / 1e6;
-        rows += `<tr><td>收款地址</td><td class="mono">${toB58}</td></tr>
-          <tr><td>实缴金额</td><td><b>${fmt(paid)}</b> USDT${cny(paid)}</td></tr>`;
-        if (!tokenOk) { pass = false; reason = '交税须使用 USDT'; }
-        else if (toHex !== TAX_TO_HEX) { pass = false; reason = '收款地址不是确权广播地址'; }
-        else if (tax.due !== null) {
-          if (paid + 1e-9 < tax.due) { pass = false; reason = `实缴 ${fmt(paid)} USDT < 应缴 ${fmt(tax.due)} USDT`; }
+  if (hashes.length > 20) {
+    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">一次最多审核 20 笔，请分批提交</p>'; return;
+  }
+  $('taxResult').innerHTML = '<p class="note">正在逐笔读取主网数据，共 ' + hashes.length + ' 笔…</p>';
+  const items = [];
+  let totalPaid = 0;
+  for (const h of hashes) {
+    const it = { h, paid: null, counted: false, reason: '', status: '', block: null };
+    try {
+      const [tx, info] = await Promise.all([
+        rpc('/wallet/gettransactionbyid', { value: h }),
+        rpc('/wallet/gettransactioninfobyid', { value: h })
+      ]);
+      if (!tx || !tx.txID) { it.reason = '主网未找到该交易'; items.push(it); continue; }
+      const confirmed = info && info.blockNumber;
+      const status = confirmed ? ((info.receipt && info.receipt.result) || info.result || 'SUCCESS') : '待确认';
+      it.status = status; it.block = confirmed ? info.blockNumber : null;
+      const c = tx.raw_data.contract[0], v = c.parameter.value;
+      if (status !== 'SUCCESS' || !confirmed) {
+        it.reason = '交易未成功或未确认，不计入';
+      } else if (c.type === 'TriggerSmartContract') {
+        const d = v.data || '', sel = d.slice(0, 8);
+        const tokenName = TOKENS[v.contract_address] || '';
+        if (sel !== 'a9059cbb' && sel !== '23b872dd') {
+          it.reason = '不是 TRC20 转账（需 transfer / transferFrom），不计入';
         } else {
-          pass = false;
-          reason = '尚未计算应缴税费，无法判定是否足额';
+          const toStart = sel === 'a9059cbb' ? 8 : 72;
+          const amtStart = sel === 'a9059cbb' ? 72 : 136;
+          const toHex = '41' + d.slice(toStart + 24, toStart + 64);
+          const A = TWAddrOk();
+          it.paid = Number(BigInt('0x' + d.slice(amtStart, amtStart + 64))) / 1e6;
+          if (!tokenName) it.reason = '非 USDT 代币，不计入';
+          else if (toHex !== TAX_TO_HEX) it.reason = '收款地址不是税费收款地址，不计入';
+          else { it.counted = true; totalPaid += it.paid; it.reason = '有效，计入累计'; }
         }
+      } else if (c.type === 'TransferContract') {
+        it.paid = (v.amount || 0) / 1e6;
+        it.reason = 'TRX 转账，交税须为 USDT（TRC20），不计入';
       } else {
-        pass = false;
-        reason = '不是 TRC20 转账交易（需 transfer / transferFrom）';
-        rows += `<tr><td>函数选择器</td><td class="mono">${sel}</td></tr>`;
+        it.reason = '交易类型不在审核范围（' + c.type + '），不计入';
       }
-    } else if (c.type === 'TransferContract') {
-      paid = (v.amount || 0) / 1e6;
-      pass = false;
-      reason = '这是 TRX 转账，交税须为 USDT（TRC20）转账';
-      rows += `<tr><td>类型</td><td>TRX 转账</td></tr>
-        <tr><td>实缴金额</td><td><b>${fmt(paid)}</b> TRX</td></tr>`;
-    } else {
-      pass = false;
-      reason = '交易类型不在审核范围内（' + c.type + '）';
-    }
-
-    tax.audit = { txid: h, paid, passed: pass, reason: reason || '通过' };
-    const badge = pass
-      ? '<span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 交税哈希审核通过</span>'
-      : '<span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">❌ 审核未通过</span>';
-    $('taxResult').innerHTML = `<div style="margin-top:14px">${badge}</div>
-      <table>${rows}
-        ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} USDT${cny(tax.due)}</td></tr>` : ''}
-        <tr><td>审核结论</td><td class="${reason ? 'bad' : 'ok'}">${esc(reason || '金额足额、收款地址正确')}</td></tr>
-      </table>
-      <p class="note">审核依据：交易须已在主网成功执行、为 USDT 转账、收款地址为税费收款地址 ${TAX_TO}，金额不低于应缴税费；不限制交易时间，任意历史交易均可核验。</p>`;
-  } catch (e) {
-    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">审核失败：' + esc(e.message || e) + '</p>';
+    } catch (e) { it.reason = '读取失败：' + (e.message || e); }
+    items.push(it);
+    $('taxResult').innerHTML = '<p class="note">已读取 ' + items.length + ' / ' + hashes.length + ' 笔…</p>';
   }
+  const validCount = items.filter(x => x.counted).length;
+  let pass = validCount > 0, reason = '';
+  if (tax.due === null) { pass = false; reason = '尚未计算应缴税费，请先在第 2 步计算'; }
+  else if (totalPaid + 1e-9 < tax.due) { pass = false; reason = '累计实缴低于应缴，还需补交 ' + fmt(tax.due - totalPaid) + ' USDT'; }
+  else reason = '累计实缴已足额，共 ' + validCount + ' 笔计入';
+  tax.audit = {
+    txid: hashes[0], txids: hashes, paid: totalPaid, passed: pass, reason,
+    items: items.map(x => ({ txid: x.h, paid: x.paid, counted: x.counted, reason: x.reason }))
+  };
+  const badge = pass
+    ? '<span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 交税审核通过（多笔累计）</span>'
+    : '<span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">❌ 审核未通过</span>';
+  $('taxResult').innerHTML = `<div style="margin-top:14px">${badge}</div>
+    <table>
+      ${items.map(x => `<tr><td class="mono"><a href="https://tronscan.org/#/transaction/${x.h}" target="_blank">${x.h.slice(0, 10)}…${x.h.slice(-6)}</a><br><span style="font-size:11px;color:#8a97b0">${x.block ? '#' + x.block : esc(x.status || '未找到')}</span></td><td>${x.paid !== null ? '<b>' + fmt(x.paid) + '</b> USDT' : '-'}<br><span class="${x.counted ? 'ok' : 'bad'}" style="font-size:12px">${esc(x.reason)}</span></td></tr>`).join('')}
+      <tr><td>累计实缴</td><td><b>${fmt(totalPaid)}</b> USDT${cny(totalPaid)}<br><span style="font-size:12px;color:#8a97b0">${validCount} 笔计入，其余不计入</span></td></tr>
+      ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} USDT${cny(tax.due)}</td></tr>` : ''}
+      ${tax.due !== null && totalPaid + 1e-9 < tax.due ? `<tr><td>还需补交</td><td class="bad"><b>${fmt(tax.due - totalPaid)}</b> USDT${cny(tax.due - totalPaid)}</td></tr>` : ''}
+      <tr><td>审核结论</td><td class="${pass ? 'ok' : 'bad'}">${esc(reason)}</td></tr>
+    </table>
+    <p class="note">审核依据：仅统计主网已成功、USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO} 的交易；多笔自动累计，累计不低于应缴税费即通过；不限交易时间，历史交易同样有效。不足额时可按「还需补交」金额再转一笔，然后把新旧哈希一起重新审核。</p>`;
 };
 </script>
 </body>
