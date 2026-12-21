@@ -55,6 +55,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <div style="text-align:center;color:#8a97b0;font-size:12px;margin:16px 0">—— 或 ——</div>
     <label>方式 B：粘贴交税交易哈希（TRON 主网 txid，支持多笔累计）</label>
     <textarea id="taxTx" rows="2" placeholder="每行一个 64 位交易哈希，或用逗号分隔；以前交过、没交够的，把原哈希和补交哈希一起粘贴"></textarea>
+    <p class="note" style="margin-top:8px">严格审核：付款方须为你本人的持币地址；每个哈希仅可使用一次，已用于存证的哈希会被拒绝。</p>
     <button id="btnTax" class="ghost">链上自动审核交税哈希（多笔累计）</button>
     <div id="taxResult"></div>
   </div>
@@ -343,6 +344,11 @@ $('btnBal').onclick = async () => {
 };
 
 $('btnTax').onclick = async () => {
+  const A = TWAddrOk();
+  const appliedTo = $('addr').value.trim();
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(appliedTo)) {
+    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">请先在第 3 步填写你的持币地址，审核需核对交税交易付款方</p>'; return;
+  }
   const parts = $('taxTx').value.trim().split(/[\s,，;；]+/).map(s => s.trim().replace(/^0x/, '')).filter(Boolean);
   const hashes = [...new Set(parts)];
   if (!hashes.length || hashes.some(h => !/^[0-9a-fA-F]{64}$/.test(h))) {
@@ -351,11 +357,16 @@ $('btnTax').onclick = async () => {
   if (hashes.length > 20) {
     $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">一次最多审核 20 笔，请分批提交</p>'; return;
   }
-  $('taxResult').innerHTML = '<p class="note">正在逐笔读取主网数据，共 ' + hashes.length + ' 笔…</p>';
+  const dupRemoved = parts.length - hashes.length;
+  $('taxResult').innerHTML = '<p class="note">正在加载链上已用哈希登记表并逐笔审核，共 ' + hashes.length + ' 笔…</p>';
+
+  const used = await loadUsedHashes();
+  const appliedHex = (A ? A.toHex(appliedTo) : '').toLowerCase();
+
   const items = [];
   let totalPaid = 0;
   for (const h of hashes) {
-    const it = { h, paid: null, counted: false, reason: '', status: '', block: null };
+    const it = { h, paid: null, from: '', counted: false, reason: '', status: '', block: null };
     try {
       const [tx, info] = await Promise.all([
         rpc('/wallet/gettransactionbyid', { value: h }),
@@ -366,8 +377,11 @@ $('btnTax').onclick = async () => {
       const status = confirmed ? ((info.receipt && info.receipt.result) || info.result || 'SUCCESS') : '待确认';
       it.status = status; it.block = confirmed ? info.blockNumber : null;
       const c = tx.raw_data.contract[0], v = c.parameter.value;
+      it.from = A ? A.fromHex(v.owner_address) : '';
       if (status !== 'SUCCESS' || !confirmed) {
         it.reason = '交易未成功或未确认，不计入';
+      } else if (used.has(h.toLowerCase())) {
+        it.reason = '该哈希已被存证使用过（' + (used.get(h.toLowerCase()) || '历史记录') + '），不可重复使用';
       } else if (c.type === 'TriggerSmartContract') {
         const d = v.data || '', sel = d.slice(0, 8);
         const tokenName = TOKENS[v.contract_address] || '';
@@ -376,11 +390,12 @@ $('btnTax').onclick = async () => {
         } else {
           const toStart = sel === 'a9059cbb' ? 8 : 72;
           const amtStart = sel === 'a9059cbb' ? 72 : 136;
-          const toHex = '41' + d.slice(toStart + 24, toStart + 64);
-          const A = TWAddrOk();
+          const toHex = ('41' + d.slice(toStart + 24, toStart + 64)).toLowerCase();
           it.paid = Number(BigInt('0x' + d.slice(amtStart, amtStart + 64))) / 1e6;
           if (!tokenName) it.reason = '非 USDT 代币，不计入';
           else if (toHex !== TAX_TO_HEX) it.reason = '收款地址不是税费收款地址，不计入';
+          else if (appliedHex && (v.owner_address || '').toLowerCase() !== appliedHex) it.reason = '付款方与申请地址不一致，不计入';
+          else if (!(it.paid > 0)) it.reason = '金额为 0，不计入';
           else { it.counted = true; totalPaid += it.paid; it.reason = '有效，计入累计'; }
         }
       } else if (c.type === 'TransferContract') {
@@ -400,21 +415,64 @@ $('btnTax').onclick = async () => {
   else reason = '累计实缴已足额，共 ' + validCount + ' 笔计入';
   tax.audit = {
     txid: hashes[0], txids: hashes, paid: totalPaid, passed: pass, reason,
-    items: items.map(x => ({ txid: x.h, paid: x.paid, counted: x.counted, reason: x.reason }))
+    applyAddress: appliedTo,
+    items: items.map(x => ({ txid: x.h, paid: x.paid, from: x.from, counted: x.counted, reason: x.reason })),
+    auditedAt: new Date().toISOString()
   };
   const badge = pass
-    ? '<span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 交税审核通过（多笔累计）</span>'
+    ? '<span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 交税审核通过（多笔累计 · 严格校验）</span>'
     : '<span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">❌ 审核未通过</span>';
   $('taxResult').innerHTML = `<div style="margin-top:14px">${badge}</div>
+    ${dupRemoved ? `<p class="note">已自动剔除同批次重复输入的 ${dupRemoved} 个哈希。</p>` : ''}
     <table>
-      ${items.map(x => `<tr><td class="mono"><a href="https://tronscan.org/#/transaction/${x.h}" target="_blank">${x.h.slice(0, 10)}…${x.h.slice(-6)}</a><br><span style="font-size:11px;color:#8a97b0">${x.block ? '#' + x.block : esc(x.status || '未找到')}</span></td><td>${x.paid !== null ? '<b>' + fmt(x.paid) + '</b> USDT' : '-'}<br><span class="${x.counted ? 'ok' : 'bad'}" style="font-size:12px">${esc(x.reason)}</span></td></tr>`).join('')}
+      ${items.map(x => `<tr><td class="mono"><a href="https://tronscan.org/#/transaction/${x.h}" target="_blank">${x.h.slice(0, 10)}…${x.h.slice(-6)}</a><br><span style="font-size:11px;color:#8a97b0">${x.block ? '#' + x.block : esc(x.status || '未找到')}</span></td><td>${x.paid !== null ? '<b>' + fmt(x.paid) + '</b> USDT' : '-'}<br><span style="font-size:11px;color:#8a97b0">付款方 ${x.from ? x.from.slice(0, 8) + '…' + x.from.slice(-6) : '-'}</span><br><span class="${x.counted ? 'ok' : 'bad'}" style="font-size:12px">${esc(x.reason)}</span></td></tr>`).join('')}
       <tr><td>累计实缴</td><td><b>${fmt(totalPaid)}</b> USDT${cny(totalPaid)}<br><span style="font-size:12px;color:#8a97b0">${validCount} 笔计入，其余不计入</span></td></tr>
       ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} USDT${cny(tax.due)}</td></tr>` : ''}
       ${tax.due !== null && totalPaid + 1e-9 < tax.due ? `<tr><td>还需补交</td><td class="bad"><b>${fmt(tax.due - totalPaid)}</b> USDT${cny(tax.due - totalPaid)}</td></tr>` : ''}
+      <tr><td>申请地址</td><td class="mono">${appliedTo}</td></tr>
       <tr><td>审核结论</td><td class="${pass ? 'ok' : 'bad'}">${esc(reason)}</td></tr>
     </table>
-    <p class="note">审核依据：仅统计主网已成功、USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO} 的交易；多笔自动累计，累计不低于应缴税费即通过；不限交易时间，历史交易同样有效。不足额时可按「还需补交」金额再转一笔，然后把新旧哈希一起重新审核。</p>`;
+    <p class="note">严格审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 付款方须与你的持币地址一致；④ 每个哈希只能使用一次，已用于存证的哈希会被<br>登记表与链上存证明文双重拦截；⑤ 多笔自动累计，累计不低于应缴税费即通过；⑥ 同一批次内重复粘贴自动去重。若确属本人付款但用了其他地址（如交易所提币），需由发行方人工复核。</p>`;
 };
+
+/* ---------- 已用哈希登记表：静态快照 + 链上存证实时扫描 ---------- */
+const USED_HASH_CACHE = { at: 0, map: new Map() };
+async function loadUsedHashes() {
+  if (USED_HASH_CACHE.at && Date.now() - USED_HASH_CACHE.at < 120000) return USED_HASH_CACHE.map;
+  const map = new Map();
+  try {
+    const r = await fetch('../used-hashes.json?t=' + Date.now()).then(x => x.json());
+    for (const [h, v] of Object.entries(r.hashes || {})) map.set(h.toLowerCase(), '存证 ' + (v.txid || '').slice(0, 12) + '…');
+  } catch (e) {}
+  try {
+    const OWNER = 'TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z';
+    const A = TWAddrOk();
+    const logHex = A ? A.toHex(LOGGER_MAIN).toLowerCase() : '';
+    let url = `https://api.trongrid.io/v1/accounts/${OWNER}/transactions?only_confirmed=true&limit=200&order_by=block_timestamp,desc`;
+    for (let p = 0; p < 3 && url; p++) {
+      const j = await fetch(url).then(x => x.json());
+      for (const x of (j.data || [])) {
+        const c = (x.raw_data && x.raw_data.contract && x.raw_data.contract[0]) || {};
+        if (c.type !== 'TriggerSmartContract') continue;
+        const v = c.parameter.value, d = v.data || '';
+        if (!d.startsWith('0be0f677') || (v.contract_address || '').toLowerCase() !== logHex) continue;
+        const len = parseInt(d.slice(136, 200), 16);
+        if (!len) continue;
+        const bytes = (d.slice(200, 200 + len * 2).match(/.{2}/g) || []).map(b => parseInt(b, 16));
+        const text = new TextDecoder('utf-8').decode(new Uint8Array(bytes));
+        for (const h of (text.match(/[0-9a-fA-F]{64}/g) || [])) {
+          const k = h.toLowerCase();
+          if (!map.has(k)) map.set(k, '链上存证 ' + x.txID.slice(0, 12) + '…');
+        }
+      }
+      const fp = (j.meta || {}).fingerprint;
+      url = fp ? `https://api.trongrid.io/v1/accounts/${OWNER}/transactions?only_confirmed=true&limit=200&order_by=block_timestamp,desc&fingerprint=${fp}` : null;
+    }
+  } catch (e) {}
+  USED_HASH_CACHE.at = Date.now();
+  USED_HASH_CACHE.map = map;
+  return map;
+}
 </script>
 </body>
 </html>
