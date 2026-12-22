@@ -25,8 +25,8 @@ main{max-width:760px;margin:-28px auto 40px;padding:0 16px}
 .card h2{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
 .num{width:22px;height:22px;border-radius:50%;background:#16213e;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
 label{display:block;font-size:13px;color:#5a6a8a;margin:12px 0 6px}
-input,textarea{width:100%;padding:11px 12px;border:1px solid #d8deea;border-radius:9px;font-size:14px;background:#fbfcfe}
-input:focus,textarea:focus{outline:none;border-color:#c9a24b;box-shadow:0 0 0 3px rgba(201,162,75,.15)}
+input,textarea,select{width:100%;padding:11px 12px;border:1px solid #d8deea;border-radius:9px;font-size:14px;background:#fbfcfe}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#c9a24b;box-shadow:0 0 0 3px rgba(201,162,75,.15)}
 button{width:100%;padding:13px;border:0;border-radius:9px;font-size:15px;cursor:pointer;margin-top:14px;background:#16213e;color:#fff}
 button.ghost{background:#eef1f7;color:#16213e}
 .drop{border:2px dashed #d8deea;border-radius:12px;padding:26px 14px;text-align:center;color:#8a97b0;font-size:13px;cursor:pointer;background:#fbfcfe}
@@ -72,6 +72,11 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <h2><span class="num">2</span>税费核对</h2>
     <label>总资产（你持有的 USDT(确权结算) 数量）</label>
     <input id="total" placeholder="如 1000">
+    <label>税务身份（决定是否适用外税抵扣 1.5%）</label>
+    <select id="region">
+      <option value="cn">中国大陆（无外税抵扣）</option>
+      <option value="ov">港澳台及海外（外税抵扣 1.5%）</option>
+    </select>
     <div class="row">
       <div><button id="btnBal" class="ghost">读取链上余额</button></div>
       <div><button id="btnCalc">计算应缴税费</button></div>
@@ -157,7 +162,7 @@ $('gen').onclick = () => {
     fileSize: current.size,
     sha256: current.sha256,
     note: $('note').value.trim() || '',
-    tax: tax.due !== null ? { totalAsset: tax.total, profit: tax.profit, taxDue: tax.due } : null,
+    tax: tax.due !== null ? { totalAsset: tax.total, profit: tax.profit, region: tax.region, foreignCredit: tax.deduct, taxDue: tax.due } : null,
     taxAudit: tax.audit,
     createdAt: new Date().toISOString()
   };
@@ -277,7 +282,7 @@ const TOKENS = {
   '41cd22294d14ebfe16ba25077773248095eccb5934': 'USDT(确权结算) · TUfrSxMd…',
   '41a614f803b6fd780986a42c78ec9c7f77e6ded13c': 'USDT · TR7NHqje…（主网 TRC20）'
 };
-let tax = { total: null, profit: null, due: null, audit: null };
+let tax = { total: null, profit: null, deduct: null, due: null, region: null, audit: null };
 const fmt = n => (Math.round(n * 1e6) / 1e6).toLocaleString();
 const TWAddrOk = () => window.TronWeb && (TronWeb.address || (TronWeb.TronWeb && TronWeb.TronWeb.address));
 
@@ -310,15 +315,23 @@ const cny = n => fxRate ? ` <span style="color:#8a97b0;font-size:12px">≈ ¥${(
 loadFx(); setInterval(loadFx, 300000);
 
 function calcTax(total) {
+  const overseas = $('region').value === 'ov';
   tax.total = total;
   tax.profit = total * 0.15;
-  tax.due = tax.profit * 0.03;
+  tax.region = overseas ? '港澳台及海外' : '中国大陆';
+  tax.deduct = overseas ? tax.profit * 0.015 : 0;
+  tax.due = tax.profit * 0.03 - tax.deduct;
   $('taxCalc').innerHTML = `<table>
     <tr><td>总资产</td><td><b>${fmt(tax.total)}</b> USDT${cny(tax.total)}</td></tr>
     <tr><td>确权盈利（总资产 × 15%）</td><td><b>${fmt(tax.profit)}</b> USDT${cny(tax.profit)}</td></tr>
-    <tr><td>应缴税费（盈利 × 3%）</td><td><b>${fmt(tax.due)}</b> USDT${cny(tax.due)}</td></tr>
+    <tr><td>外税抵扣（盈利 × 1.5%）</td><td>${overseas
+      ? `<b>− ${fmt(tax.deduct)}</b> USDT${cny(tax.deduct)}<br><span style="font-size:12px;color:#8a97b0">港澳台及海外适用</span>`
+      : '<span style="color:#8a97b0">不适用（中国大陆）</span>'}</td></tr>
+    <tr><td>应缴税费（盈利 × 3% − 外税抵扣）</td><td><b>${fmt(tax.due)}</b> USDT${cny(tax.due)}</td></tr>
   </table>`;
 }
+
+$('region').onchange = () => { if (tax.total !== null) calcTax(tax.total); };
 
 $('btnCalc').onclick = () => {
   const v = Number($('total').value);
@@ -432,7 +445,7 @@ $('btnTax').onclick = async () => {
       ${tax.due !== null && totalPaid + 1e-9 < tax.due ? `<tr><td>还需补交</td><td class="bad"><b>${fmt(tax.due - totalPaid)}</b> USDT${cny(tax.due - totalPaid)}</td></tr>` : ''}
       <tr><td>审核结论</td><td class="${pass ? 'ok' : 'bad'}">${esc(reason)}</td></tr>
     </table>
-    <p class="note">严格审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 每个哈希只能使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；④ 多笔自动累计，累计不低于应缴税费即通过；⑤ 同一批次内重复粘贴自动去重。</p>`;
+    <p class="note">严格审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 每个哈希只能使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；④ 多笔自动累计，累计不低于应缴税费即通过；⑤ 同一批次内重复粘贴自动去重；⑥ 港澳台及海外确权人适用外税抵扣（盈利 × 1.5%），应缴税费按「盈利 × 3% − 外税抵扣」审核，中国大陆无此抵扣。</p>`;
 };
 
 /* ---------- 已用哈希登记表：静态快照 + 链上存证实时扫描 ---------- */
