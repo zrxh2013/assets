@@ -76,6 +76,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <select id="region">
       <option value="cn">中国大陆（无外税抵扣）</option>
       <option value="ov">港澳台及海外（外税抵扣 1.5%）</option>
+      <option value="hk">已在香港/境外完税（抵扣 1.5%，实缴 0.8%）</option>
     </select>
     <div class="row">
       <div><button id="btnBal" class="ghost">读取链上余额</button></div>
@@ -315,19 +316,28 @@ const cny = n => fxRate ? ` <span style="color:#8a97b0;font-size:12px">≈ ¥${(
 loadFx(); setInterval(loadFx, 300000);
 
 function calcTax(total) {
-  const overseas = $('region').value === 'ov';
+  const r = $('region').value;
+  const hk = r === 'hk', overseas = r !== 'cn';
   tax.total = total;
-  tax.profit = total * 0.15;
-  tax.region = overseas ? '港澳台及海外' : '中国大陆';
-  tax.deduct = overseas ? tax.profit * 0.015 : 0;
-  tax.due = tax.profit * 0.03 - tax.deduct;
+  tax.profit = hk ? total / 1.15 * 0.15 : total * 0.15;
+  tax.region = hk ? '已在香港/境外完税' : (overseas ? '港澳台及海外' : '中国大陆');
+  if (hk) {
+    tax.deduct = tax.profit * 0.015;
+    tax.due = tax.profit * 0.008;
+  } else {
+    tax.deduct = overseas ? tax.profit * 0.015 : 0;
+    tax.due = tax.profit * 0.03 - tax.deduct;
+  }
+  const profitLabel = hk ? '确权盈利（总资产 ÷ 1.15 × 15%）' : '确权盈利（总资产 × 15%）';
+  const dueLabel = hk ? '应缴税费（盈利 × 0.8%，已含 1.5% 抵扣）' : '应缴税费（盈利 × 3% − 外税抵扣）';
+  const deductCell = !overseas
+    ? '<span style="color:#8a97b0">不适用（中国大陆）</span>'
+    : `<b>− ${fmt(tax.deduct)}</b> USDT${cny(tax.deduct)}<br><span style="font-size:12px;color:#8a97b0">${hk ? '已在香港/境外完税，按 1.5% 抵扣' : '港澳台及海外适用'}</span>`;
   $('taxCalc').innerHTML = `<table>
     <tr><td>总资产</td><td><b>${fmt(tax.total)}</b> USDT${cny(tax.total)}</td></tr>
-    <tr><td>确权盈利（总资产 × 15%）</td><td><b>${fmt(tax.profit)}</b> USDT${cny(tax.profit)}</td></tr>
-    <tr><td>外税抵扣（盈利 × 1.5%）</td><td>${overseas
-      ? `<b>− ${fmt(tax.deduct)}</b> USDT${cny(tax.deduct)}<br><span style="font-size:12px;color:#8a97b0">港澳台及海外适用</span>`
-      : '<span style="color:#8a97b0">不适用（中国大陆）</span>'}</td></tr>
-    <tr><td>应缴税费（盈利 × 3% − 外税抵扣）</td><td><b>${fmt(tax.due)}</b> USDT${cny(tax.due)}</td></tr>
+    <tr><td>${profitLabel}</td><td><b>${fmt(tax.profit)}</b> USDT${cny(tax.profit)}</td></tr>
+    <tr><td>外税抵扣（盈利 × 1.5%）</td><td>${deductCell}</td></tr>
+    <tr><td>${dueLabel}</td><td><b>${fmt(tax.due)}</b> USDT${cny(tax.due)}</td></tr>
   </table>`;
 }
 
