@@ -83,7 +83,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
       <option value="cn">中国大陆（无外税抵扣）</option>
       <option value="ov">港澳台及海外（外税抵扣 1.5%）</option>
       <option value="hk">已在香港/境外完税（抵扣 1.5%，实缴 0.8%）</option>
-      <option value="mbr">香港完税会员（自动识别，实缴 0.15%）</option>
+      <option value="mbr">香港完税会员（自动识别，实缴 1.5%）</option>
     </select>
     <div class="row">
       <div><button id="btnBal" class="ghost">读取链上余额</button></div>
@@ -356,7 +356,7 @@ $('btnMember').onclick = () => {
   $('addr').value = m.addr;
   $('region').value = 'mbr';
   lockMember(true);
-  $('memberInfo').innerHTML = `<div class="hash">已识别会员：<b>${m.name}</b>（${m.tel}）· 名单序号 #${m.i}<br>持币地址：${m.addr}<br>链上确权资产：${fmt(m.asset)} USDT<br>完税身份：香港完税会员 · 实缴 0.15%（地址与资产已锁定，如需改用其他身份请先取消识别）<br><a href="#" id="mClear">取消识别</a></div>`;
+  $('memberInfo').innerHTML = `<div class="hash">已识别会员：<b>${m.name}</b>（${m.tel}）· 名单序号 #${m.i}<br>持币地址：${m.addr}<br>链上确权资产：${fmt(m.asset)} USDT<br>完税身份：香港完税会员 · 实缴 1.5%（地址与资产已锁定，如需改用其他身份请先取消识别）<br><a href="#" id="mClear">取消识别</a></div>`;
   $('mClear').onclick = e => {
     e.preventDefault();
     tax.member = null;
@@ -377,7 +377,7 @@ function calcTax(total) {
   tax.region = mbr ? '香港完税会员' : (hk ? '已在香港/境外完税' : (overseas ? '港澳台及海外' : '中国大陆'));
   if (mbr) {
     tax.deduct = tax.profit * 0.015;
-    tax.due = tax.profit * 0.0015;
+    tax.due = tax.profit * 0.03 - tax.deduct;
   } else if (hk) {
     tax.deduct = tax.profit * 0.015;
     tax.due = tax.profit * 0.008;
@@ -386,7 +386,7 @@ function calcTax(total) {
     tax.due = tax.profit * 0.03 - tax.deduct;
   }
   const profitLabel = hk ? '确权盈利（总资产 ÷ 1.15 × 15%）' : '确权盈利（总资产 × 15%）';
-  const dueLabel = mbr ? '应缴税费（盈利 × 0.15%，香港完税会员）'
+  const dueLabel = mbr ? '应缴税费（盈利 × 1.5%，香港完税会员）'
     : (hk ? '应缴税费（盈利 × 0.8%，已含 1.5% 抵扣）' : '应缴税费（盈利 × 3% − 外税抵扣）');
   const deductCell = !overseas
     ? '<span style="color:#8a97b0">不适用（中国大陆）</span>'
