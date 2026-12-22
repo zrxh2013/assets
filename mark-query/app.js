@@ -194,3 +194,17 @@ $('btnTx').onclick = async () => {
     $('txResult').innerHTML = '<p class="bad">核验失败：' + esc(e.message || e) + '</p>';
   } finally { $('txLoading').style.display = 'none'; }
 };
+
+/* ---------- 3. 受控入口：需完税凭证哈希 ---------- */
+$('btnGate').onclick = () => {
+  const h = $('taxHash').value.trim().replace(/^0x/i, '');
+  if (!/^[0-9a-fA-F]{64}$/.test(h)) {
+    $('gateMsg').innerHTML = '<p class="bad" style="margin-top:10px">请输入完税凭证的 SHA-256（64 位十六进制）</p>';
+    $('gateBox').style.display = 'none';
+    return;
+  }
+  $('gateMsg').innerHTML = '<p class="ok" style="margin-top:10px">哈希格式校验通过，已展开申请入口。请把完税凭证与哈希一并提交发行方核验。</p>';
+  $('gateBox').style.display = 'block';
+};
+
+$('taxHash').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnGate').click(); });

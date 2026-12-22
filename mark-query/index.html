@@ -82,7 +82,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <p class="note">说明：TronScan 索引可能有延迟，查不到不代表交易不存在。此处直接读取 TRON 节点数据，只要交易已上链即可核验。</p>
   </div>
 
-  <div class="card">
+  <div class="card" id="chainCard" style="display:none">
     <h2><span class="num">4</span>链上入口</h2>
     <a class="extLink" id="lnkOwner" target="_blank" rel="noopener">确权广播地址 · TronScan ↗<span class="mono" id="lnkOwnerAddr"></span></a>
     <a class="extLink" id="lnkLogger" target="_blank" rel="noopener">存证合约 Logger · TronScan ↗<span class="mono" id="lnkLoggerAddr"></span></a>
@@ -91,9 +91,24 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <a class="extLink" href="transfer/">转账申请单 ↗<span class="mono">/transfer/</span></a>
     <p class="note">入口直达链上浏览器，可核对地址余额与全部交易记录；链接随上方网络选择自动切换。</p>
   </div>
+
+  <div class="card">
+    <h2><span class="num">4</span>申请入口 · 需完税凭证哈希</h2>
+    <p class="note" style="margin-top:0">转账申请、解除确权标记申请<b>不再公开入口</b>：须先完成税费缴纳并取得完税凭证，提交完税凭证哈希（凭证文件 SHA-256，64 位十六进制）后方可进入操作。</p>
+    <label>完税凭证哈希（SHA-256）</label>
+    <input id="taxHash" placeholder="粘贴凭证文件的 64 位 SHA-256">
+    <button id="btnGate">提交并入</button>
+    <div id="gateMsg"></div>
+    <div id="gateBox" style="display:none">
+      <a class="extLink" href="transfer/">转账申请单 ↗<span class="mono">/transfer/</span></a>
+      <a class="extLink" href="apply/">解除确权标记申请 · 提交存证 ↗<span class="mono">/apply/</span></a>
+      <p class="note">本页只校验哈希格式，完税真实性由发行方在链上逐笔核对后受理。</p>
+    </div>
+    <p class="note">便民入口（不涉转账与解标，无需凭证）：<a href="receipt/">发放回执</a> · <a href="import/">扫码添加代币</a> · <a href="verify/">存证查阅（SHA-256）</a></p>
+  </div>
 </main>
 <footer>本页面为只读查询工具 · 不发起交易 · 不消耗 TRX</footer>
 <script src="TronWeb.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
