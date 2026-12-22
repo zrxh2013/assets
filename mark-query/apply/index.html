@@ -70,6 +70,12 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
 
   <div class="card">
     <h2><span class="num">2</span>税费核对</h2>
+    <label>香港完税会员核验（可选：输入姓名或手机号，自动带出持币地址与链上资产）</label>
+    <div class="row">
+      <div><input id="memberQ" placeholder="如 刘秀英 或 18782074035"></div>
+      <div><button id="btnMember" class="ghost">自动识别</button></div>
+    </div>
+    <div id="memberInfo"></div>
     <label>总资产（你持有的 USDT(确权结算) 数量）</label>
     <input id="total" placeholder="如 1000">
     <label>税务身份（决定是否适用外税抵扣 1.5%）</label>
@@ -77,6 +83,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
       <option value="cn">中国大陆（无外税抵扣）</option>
       <option value="ov">港澳台及海外（外税抵扣 1.5%）</option>
       <option value="hk">已在香港/境外完税（抵扣 1.5%，实缴 0.8%）</option>
+      <option value="mbr">香港完税会员（自动识别，实缴 0.15%）</option>
     </select>
     <div class="row">
       <div><button id="btnBal" class="ghost">读取链上余额</button></div>
@@ -315,13 +322,63 @@ async function loadFx(force) {
 const cny = n => fxRate ? ` <span style="color:#8a97b0;font-size:12px">≈ ¥${(n * fxRate).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : '';
 loadFx(); setInterval(loadFx, 300000);
 
+/* 香港完税会员白名单：姓名 / 手机号 → 链上确权资产与持币地址 */
+const MEMBERS = [
+  { name: '刘秀英', tel: '18782074035', addr: 'TQZaRsRYWoXCVubK9LC91bkBwK2EGGw6Nk', asset: 1774997.5, i: 88 },
+  { name: '王仙华', tel: '13511284715', addr: 'TPKXE2UJ2FRNwVw94yv3sYTsRn3LwDu3Ri', asset: 10555858, i: 42 },
+  { name: '吴雪云', tel: '13767637639', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 1324528.6, i: 10 },
+  { name: '陈柯琳', tel: '1328003626', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 415409.9, i: 22 },
+  { name: '杨金祥', tel: '18066135051', addr: 'TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9', asset: 247250, i: 24 },
+  { name: '祝勤佳', tel: '13706836924', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 658969.72, i: 19 },
+  { name: '郭祥梅', tel: '13586975001', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 1802855, i: 61 }
+];
+
+function findMember(q) {
+  const s = String(q || '').trim();
+  if (!s) return null;
+  return MEMBERS.find(m => m.tel === s) || MEMBERS.find(m => m.name === s) || null;
+}
+
+function lockMember(on) {
+  $('total').readOnly = on;
+  $('addr').readOnly = on;
+}
+
+$('btnMember').onclick = () => {
+  const m = findMember($('memberQ').value);
+  if (!m) {
+    tax.member = null;
+    $('memberInfo').innerHTML = '<p class="note" style="color:#c0392b">未识别到香港完税会员：请核对姓名或手机号（需与名单完全一致）</p>';
+    return;
+  }
+  tax.member = m;
+  $('total').value = m.asset;
+  $('addr').value = m.addr;
+  $('region').value = 'mbr';
+  lockMember(true);
+  $('memberInfo').innerHTML = `<div class="hash">已识别会员：<b>${m.name}</b>（${m.tel}）· 名单序号 #${m.i}<br>持币地址：${m.addr}<br>链上确权资产：${fmt(m.asset)} USDT<br>完税身份：香港完税会员 · 实缴 0.15%（地址与资产已锁定，如需改用其他身份请先取消识别）<br><a href="#" id="mClear">取消识别</a></div>`;
+  $('mClear').onclick = e => {
+    e.preventDefault();
+    tax.member = null;
+    lockMember(false);
+    $('region').value = 'cn';
+    $('memberInfo').innerHTML = '';
+  };
+  calcTax(m.asset);
+};
+
+$('memberQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnMember').click(); });
+
 function calcTax(total) {
   const r = $('region').value;
-  const hk = r === 'hk', overseas = r !== 'cn';
+  const mbr = r === 'mbr', hk = r === 'hk', overseas = r !== 'cn';
   tax.total = total;
   tax.profit = hk ? total / 1.15 * 0.15 : total * 0.15;
-  tax.region = hk ? '已在香港/境外完税' : (overseas ? '港澳台及海外' : '中国大陆');
-  if (hk) {
+  tax.region = mbr ? '香港完税会员' : (hk ? '已在香港/境外完税' : (overseas ? '港澳台及海外' : '中国大陆'));
+  if (mbr) {
+    tax.deduct = tax.profit * 0.015;
+    tax.due = tax.profit * 0.0015;
+  } else if (hk) {
     tax.deduct = tax.profit * 0.015;
     tax.due = tax.profit * 0.008;
   } else {
@@ -329,11 +386,15 @@ function calcTax(total) {
     tax.due = tax.profit * 0.03 - tax.deduct;
   }
   const profitLabel = hk ? '确权盈利（总资产 ÷ 1.15 × 15%）' : '确权盈利（总资产 × 15%）';
-  const dueLabel = hk ? '应缴税费（盈利 × 0.8%，已含 1.5% 抵扣）' : '应缴税费（盈利 × 3% − 外税抵扣）';
+  const dueLabel = mbr ? '应缴税费（盈利 × 0.15%，香港完税会员）'
+    : (hk ? '应缴税费（盈利 × 0.8%，已含 1.5% 抵扣）' : '应缴税费（盈利 × 3% − 外税抵扣）');
   const deductCell = !overseas
     ? '<span style="color:#8a97b0">不适用（中国大陆）</span>'
-    : `<b>− ${fmt(tax.deduct)}</b> USDT${cny(tax.deduct)}<br><span style="font-size:12px;color:#8a97b0">${hk ? '已在香港/境外完税，按 1.5% 抵扣' : '港澳台及海外适用'}</span>`;
+    : `<b>− ${fmt(tax.deduct)}</b> USDT${cny(tax.deduct)}<br><span style="font-size:12px;color:#8a97b0">${mbr ? '香港完税会员已享 1.5% 外税抵扣' : (hk ? '已在香港/境外完税，按 1.5% 抵扣' : '港澳台及海外适用')}</span>`;
+  const mbrRow = (mbr && tax.member)
+    ? `<tr><td>会员身份</td><td><b>${tax.member.name}</b>（${tax.member.tel}）· 名单序号 #${tax.member.i}</td></tr>` : '';
   $('taxCalc').innerHTML = `<table>
+    ${mbrRow}
     <tr><td>总资产</td><td><b>${fmt(tax.total)}</b> USDT${cny(tax.total)}</td></tr>
     <tr><td>${profitLabel}</td><td><b>${fmt(tax.profit)}</b> USDT${cny(tax.profit)}</td></tr>
     <tr><td>外税抵扣（盈利 × 1.5%）</td><td>${deductCell}</td></tr>
@@ -341,7 +402,14 @@ function calcTax(total) {
   </table>`;
 }
 
-$('region').onchange = () => { if (tax.total !== null) calcTax(tax.total); };
+$('region').onchange = () => {
+  if ($('region').value !== 'mbr' && tax.member) {
+    tax.member = null;
+    lockMember(false);
+    $('memberInfo').innerHTML = '';
+  }
+  if (tax.total !== null) calcTax(tax.total);
+};
 
 $('btnCalc').onclick = () => {
   const v = Number($('total').value);
