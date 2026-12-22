@@ -206,7 +206,7 @@ $('sign').onclick = async () => {
     show('请在钱包中确认签名…');
     const signature = await signMessage(message);
     const data = {
-      type: 'PTAH_TRANSFER_APPLY',
+      type: 'TRANSFER-APPLY',
       token: 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM',
       applicant: $('applicant').value.trim(),
       to: $('to').value.trim(),

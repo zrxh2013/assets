@@ -125,7 +125,7 @@ const w = n => BigInt(n).toString(16).padStart(64, '0');
       if (status !== 'SUCCESS') process.exit(1);
       if (info.blockNumber > height) { console.error('区块号高于链高度，请复核'); process.exit(1); }
       const receipt = {
-        type: 'PTAH-NOTARY-RECEIPT',
+        type: 'NOTARY-RECEIPT',
         address: rec.address,
         amount: rec.amount ?? null,
         file: rec.file || null,
