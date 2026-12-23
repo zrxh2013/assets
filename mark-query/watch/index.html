@@ -125,7 +125,7 @@ function loadItems() {
     if (!Array.isArray(saved)) return [];
     const seen = new Set();
     return saved.filter(x => x && ADDRESS_RE.test(x.address) && !seen.has(x.address) && seen.add(x.address))
-      .map(x => ({ address: x.address, note: String(x.note || '').slice(0, 30), balance: null, trx: null, updatedAt: null, error: '', loading: false }));
+      .map(x => ({ address: x.address, note: String(x.note || '').slice(0, 30), balance: null, updatedAt: null, error: '', loading: false }));
   } catch (e) { return []; }
 }
 
@@ -142,7 +142,14 @@ function fmtUnits(raw, decimals = 6) {
   return whole.toLocaleString('en-US') + (fraction ? '.' + fraction : '');
 }
 
-async function rpc(path, body) {
+let rpcQueue = Promise.resolve();
+function rpc(path, body) {
+  const request = rpcQueue.then(() => requestRpc(path, body));
+  rpcQueue = request.then(() => undefined, () => undefined);
+  return request;
+}
+
+async function requestRpc(path, body, canRetry = true) {
   let response;
   try {
     response = await fetch(HOST + path, {
@@ -159,7 +166,13 @@ async function rpc(path, body) {
   const apiError = data && (data.Error || data.error);
   if (!response.ok || apiError) {
     const message = typeof apiError === 'string' ? apiError : (apiError && apiError.message) || ('HTTP ' + response.status);
-    if (response.status === 429 || /rate|limit|频繁/i.test(message)) throw new Error('节点请求过于频繁，请稍后重试');
+    if (response.status === 429 || /rate|limit|频繁/i.test(message)) {
+      if (canRetry) {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        return requestRpc(path, body, false);
+      }
+      throw new Error('节点请求过于频繁，请稍后重试');
+    }
     throw new Error(message);
   }
   return data;
@@ -170,21 +183,17 @@ async function readWallet(address) {
   if (!addressTools) throw new Error('页面地址组件未加载，请刷新页面');
   const addressHex = addressTools.toHex(address);
   const parameter = '0'.repeat(24) + addressHex.slice(2).toLowerCase();
-  const [token, account] = await Promise.all([
-    rpc('/wallet/triggerconstantcontract', {
-      owner_address: addressHex,
-      contract_address: TOKEN_HEX,
-      function_selector: 'balanceOf(address)',
-      parameter,
-      visible: false
-    }),
-    rpc('/wallet/getaccount', { address: addressHex, visible: false })
-  ]);
+  const token = await rpc('/wallet/triggerconstantcontract', {
+    owner_address: addressHex,
+    contract_address: TOKEN_HEX,
+    function_selector: 'balanceOf(address)',
+    parameter,
+    visible: false
+  });
   const resultHex = token.constant_result && token.constant_result[0];
   if (!resultHex) throw new Error('代币合约未返回余额，请稍后重试');
   return {
     balance: BigInt('0x' + resultHex.replace(/^0x/, '')).toString(),
-    trx: String(account.balance || 0),
     updatedAt: Date.now()
   };
 }
@@ -195,7 +204,6 @@ function resultHtml(address, data) {
     '<div class="balance">' + fmtUnits(data.balance) + ' <span>USDT</span></div>' +
     '<table>' +
       '<tr><td>钱包地址</td><td class="mono">' + address + '</td></tr>' +
-      '<tr><td>TRX 余额</td><td>' + fmtUnits(data.trx) + ' TRX</td></tr>' +
       '<tr><td>更新时间</td><td>' + timeText(data.updatedAt) + '</td></tr>' +
     '</table>' +
     '<a class="extLink" href="https://tronscan.org/#/address/' + address + '" target="_blank" rel="noopener">在 TronScan 查看此地址 ↗</a>' +
@@ -218,7 +226,7 @@ async function queryWallet() {
   const button = $('queryBtn');
   button.disabled = true;
   button.textContent = '正在读取链上数据…';
-  $('queryResult').innerHTML = '<p class="note">正在查询 USDT（确权结算）与 TRX 余额…</p>';
+  $('queryResult').innerHTML = '<p class="note">正在查询 USDT（确权结算）余额…</p>';
   try {
     const data = await readWallet(address);
     $('queryResult').innerHTML = resultHtml(address, data);
@@ -250,7 +258,11 @@ async function refreshAll() {
   if (refreshingAll || !items.length) return;
   refreshingAll = true;
   renderList();
-  for (const item of items) await refreshOne(item.address);
+  const addresses = items.map(x => x.address);
+  for (let i = 0; i < addresses.length; i++) {
+    await refreshOne(addresses[i]);
+    if (i < addresses.length - 1) await new Promise(resolve => setTimeout(resolve, 350));
+  }
   refreshingAll = false;
   renderList();
 }
@@ -267,11 +279,10 @@ function renderList() {
     if (item.loading) balance = '<div class="watchBalance" style="color:#8a97b0">正在读取链上数据…</div>';
     else if (item.error) balance = '<div class="watchBalance bad" style="font-size:17px">本次读取失败</div><div class="errorText">' + esc(item.error) + '</div>';
     else if (item.balance !== null) balance = '<div class="eyebrow" style="margin-top:13px">USDT（确权结算）</div><div class="watchBalance">' + fmtUnits(item.balance) + ' <span>USDT</span></div>';
-    const trx = item.trx !== null && !item.error ? fmtUnits(item.trx) + ' TRX' : '—';
     return '<article class="watchItem">' +
       '<div class="watchTop"><div><div class="watchName">' + (item.note ? esc(item.note) : '观察地址') + '</div><div class="watchAddr mono" title="' + item.address + '">' + item.address + '</div></div></div>' +
       balance +
-      '<div class="watchMeta">TRX：' + trx + '<br>更新：' + timeText(item.updatedAt) + '</div>' +
+      '<div class="watchMeta">更新：' + timeText(item.updatedAt) + '</div>' +
       '<div class="actions">' +
         '<button class="small ghost" data-action="refresh" data-address="' + item.address + '" ' + ((item.loading || refreshingAll) ? 'disabled' : '') + '>刷新</button>' +
         '<a class="small" href="https://tronscan.org/#/address/' + item.address + '" target="_blank" rel="noopener">TronScan</a>' +
@@ -288,7 +299,7 @@ $('addBtn').onclick = async () => {
   const note = $('note').value.trim();
   let item = items.find(x => x.address === address);
   if (!item) {
-    item = { address, note, balance: null, trx: null, updatedAt: null, error: '', loading: false };
+    item = { address, note, balance: null, updatedAt: null, error: '', loading: false };
     items.unshift(item);
   } else if (note) item.note = note;
   saveItems();
@@ -312,13 +323,19 @@ $('watchList').onclick = e => {
 };
 $('address').addEventListener('keydown', e => { if (e.key === 'Enter') queryWallet(); });
 
-renderList();
-const initialAddress = new URLSearchParams(location.search).get('address');
-if (initialAddress && ADDRESS_RE.test(initialAddress)) {
+(async () => {
+  renderList();
+  if (items.length) await refreshAll();
+  const initialAddress = new URLSearchParams(location.search).get('address');
+  if (!initialAddress || !ADDRESS_RE.test(initialAddress)) return;
   $('address').value = initialAddress;
-  queryWallet();
-}
-if (items.length) refreshAll();
+  const saved = items.find(x => x.address === initialAddress);
+  if (saved && !saved.error && saved.balance !== null) {
+    $('queryResult').innerHTML = resultHtml(initialAddress, saved);
+    return;
+  }
+  await queryWallet();
+})();
 </script>
 </body>
 </html>
