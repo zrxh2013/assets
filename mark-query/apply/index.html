@@ -322,13 +322,13 @@ loadFx(); setInterval(loadFx, 300000);
 
 /* 已在香港完税会员白名单：按姓名识别，自动带出链上确权资产与持币地址 */
 const MEMBERS = [
-  { name: '刘秀英', addr: 'TQZaRsRYWoXCVubK9LC91bkBwK2EGGw6Nk', asset: 1774997.5, i: 88 },
-  { name: '王仙华', addr: 'TPKXE2UJ2FRNwVw94yv3sYTsRn3LwDu3Ri', asset: 10555858, i: 42 },
-  { name: '吴雪云', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 1324528.6, i: 10 },
-  { name: '陈柯琳', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 415409.9, i: 22 },
-  { name: '杨金祥', addr: 'TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9', asset: 247250, i: 24 },
-  { name: '祝勤佳', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 658969.72, i: 19 },
-  { name: '郭祥梅', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 1802855, i: 61 }
+  { name: '刘秀英', addr: 'TQZaRsRYWoXCVubK9LC91bkBwK2EGGw6Nk', asset: 1774997.5, i: 88, k: 'tnmlc8orhr4u' },
+  { name: '王仙华', addr: 'TPKXE2UJ2FRNwVw94yv3sYTsRn3LwDu3Ri', asset: 10555858, i: 42, k: 'd9czvni4utmr' },
+  { name: '吴雪云', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 1324528.6, i: 10, k: 'n61nsayw1yfi' },
+  { name: '陈柯琳', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 415409.9, i: 22, k: 'vxtmeg1obi34' },
+  { name: '杨金祥', addr: 'TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9', asset: 247250, i: 24, k: '4kt2fsrf6xgl' },
+  { name: '祝勤佳', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 658969.72, i: 19, k: 'pvrqujrtmh6r' },
+  { name: '郭祥梅', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 1802855, i: 61, k: '7wioo1ueesps' }
 ];
 
 function findMember(q) {
@@ -347,16 +347,11 @@ function lockMember(on) {
   b.textContent = on ? '会员模式 · 无需读链' : '读取链上余额';
 }
 
-$('btnMember').onclick = () => {
-  const m = findMember($('memberQ').value);
-  if (!m) {
-    tax.member = null;
-    $('memberInfo').innerHTML = '<p class="note" style="color:#c0392b">未识别到该会员：请核对姓名（需与名单完全一致）</p>';
-    return;
-  }
+function applyMember(m) {
   tax.member = m;
   $('total').value = m.asset;
   $('addr').value = m.addr;
+  $('memberQ').value = m.name;
   $('region').value = 'hk';
   lockMember(true);
   $('memberInfo').innerHTML = `<div class="hash">已识别会员：<b>${m.name}</b> · 名单序号 #${m.i}<br>持币地址：${m.addr}<br>链上确权资产：${fmt(m.asset)} USDT<br>完税身份：已在香港完税（合计 1.0%，香港已缴 0.8%，境内补缴 0.2%）（地址与资产已锁定，如需改用其他身份请先取消识别）<br>税基按名单中的个人确权资产计算，已停用「读取链上余额」：该地址可能有多人共用，地址总余额不等于个人资产<br><a href="#" id="mClear">取消识别</a></div>`;
@@ -368,7 +363,26 @@ $('btnMember').onclick = () => {
     $('memberInfo').innerHTML = '';
   };
   calcTax(m.asset);
+}
+
+$('btnMember').onclick = () => {
+  const m = findMember($('memberQ').value);
+  if (!m) {
+    tax.member = null;
+    $('memberInfo').innerHTML = '<p class="note" style="color:#c0392b">未识别到该会员：请核对姓名（需与名单完全一致）</p>';
+    return;
+  }
+  applyMember(m);
 };
+
+/* 专属链接：?k=短码，打开即识别本人 */
+(() => {
+  const k = new URLSearchParams(location.search).get('k');
+  if (!k) return;
+  const m = MEMBERS.find(x => x.k === k);
+  if (m) { applyMember(m); return; }
+  $('memberInfo').innerHTML = '<p class="note" style="color:#c0392b">专属链接无效或已失效，请在上方输入姓名识别。</p>';
+})();
 
 $('memberQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnMember').click(); });
 
