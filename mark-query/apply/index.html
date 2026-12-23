@@ -341,6 +341,11 @@ function findMember(q) {
 function lockMember(on) {
   $('total').readOnly = on;
   $('addr').readOnly = on;
+  const b = $('btnBal');
+  b.disabled = on;
+  b.style.opacity = on ? '.55' : '';
+  b.style.cursor = on ? 'not-allowed' : '';
+  b.textContent = on ? '会员模式 · 无需读链' : '读取链上余额';
 }
 
 $('btnMember').onclick = () => {
@@ -355,7 +360,7 @@ $('btnMember').onclick = () => {
   $('addr').value = m.addr;
   $('region').value = 'mbr';
   lockMember(true);
-  $('memberInfo').innerHTML = `<div class="hash">已识别会员：<b>${m.name}</b> · 名单序号 #${m.i}<br>持币地址：${m.addr}<br>链上确权资产：${fmt(m.asset)} USDT<br>完税身份：香港完税会员 · 实缴 1.5%（地址与资产已锁定，如需改用其他身份请先取消识别）<br><a href="#" id="mClear">取消识别</a></div>`;
+  $('memberInfo').innerHTML = `<div class="hash">已识别会员：<b>${m.name}</b> · 名单序号 #${m.i}<br>持币地址：${m.addr}<br>链上确权资产：${fmt(m.asset)} USDT<br>完税身份：香港完税会员 · 实缴 1.5%（地址与资产已锁定，如需改用其他身份请先取消识别）<br>税基按名单中的个人确权资产计算，已停用「读取链上余额」：该地址可能有多人共用，地址总余额不等于个人资产<br><a href="#" id="mClear">取消识别</a></div>`;
   $('mClear').onclick = e => {
     e.preventDefault();
     tax.member = null;
@@ -417,6 +422,7 @@ $('btnCalc').onclick = () => {
 };
 
 $('btnBal').onclick = async () => {
+  if (tax.member) return;
   const a = $('addr').value.trim();
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) {
     $('taxCalc').innerHTML = '<p class="bad" style="margin-top:12px">请先在第 3 步填写持币地址</p>'; return;
