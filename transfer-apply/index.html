@@ -67,6 +67,13 @@
   #out{display:none}
   .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:22px;line-height:1.9}
   .foot code{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all}
+
+  .memoBox{margin-top:6px;background:#f4f7fb;border:1px solid var(--line);border-radius:9px;
+           padding:11px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;
+           line-height:1.7;word-break:break-all;color:var(--ink)}
+  .memoBox .bytes{display:block;margin-top:6px;font-family:inherit;font-size:11.5px;color:var(--muted)}
+  .memoBox .memoEmpty{color:var(--muted);font-family:inherit;font-size:12.5px}
+  .memoTip{font-size:11.5px;color:var(--muted);line-height:1.7;margin:8px 0 0}
 </style>
 </head>
 <body>
@@ -113,6 +120,11 @@
 
     <label>申请编号</label>
     <input id="applyId">
+
+    <label>链上备注（memo · 随转账写入 · 到账通知链接）</label>
+    <div class="memoBox" id="memoBox"></div>
+    <button id="copyMemo" class="ghost" type="button">复制 memo</button>
+    <p class="memoTip">memo 会永久公开显示在链上，请勿填写姓名、证件号等敏感信息。含链接时保持一行、不加空格，长度越长带宽消耗略增。</p>
   </div>
 
   <div class="card">
@@ -164,6 +176,41 @@ const now = new Date();
 $('applyId').value = 'TR-' + now.getFullYear() + '-' + String(now.getTime()).slice(-6);
 $('deadline').value = new Date(now.getTime() + 30*86400000).toISOString().slice(0,10);
 
+/* 到账通知链接：随转账 memo 写入，收款地址打开即可看到余额 */
+const NOTICE_BASE = 'https://37qnc19vk479wcrw9p3.traesite.cn/watch/?address=';
+const ADDR_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+const escHtml = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+
+function noticeUrl(to) { return NOTICE_BASE + to; }
+
+function chainMemoText() {
+  const to = $('to').value.trim();
+  if (!ADDR_RE.test(to)) return '';
+  return '确权结算到账通知 ' + noticeUrl(to);
+}
+
+function updateMemo() {
+  const text = chainMemoText();
+  const box = $('memoBox');
+  if (!text) {
+    box.innerHTML = '<span class="memoEmpty">填写有效的收款地址后自动生成</span>';
+    return;
+  }
+  const bytes = new TextEncoder().encode(text).length;
+  box.innerHTML = '<code>' + escHtml(text) + '</code><span class="bytes">' + bytes + ' 字节'
+    + (bytes > 160 ? '（偏长，建议精简）' : '') + '</span>';
+}
+$('to').addEventListener('input', updateMemo);
+$('copyMemo').onclick = async () => {
+  const text = chainMemoText();
+  if (!text) return show('请先填写有效的收款地址', true);
+  try {
+    await navigator.clipboard.writeText(text);
+    show('memo 已复制，可粘贴到钱包转账备注');
+  } catch (e) { show('复制失败，请手动选中复制', true); }
+};
+updateMemo();
+
 $('connect').onclick = async () => {
   try {
     if (!window.tronLink && !window.tronWeb) throw new Error('未检测到 TronLink，请手动填写地址');
@@ -189,6 +236,8 @@ $('build').onclick = () => {
     '申请编号：' + $('applyId').value,
     '有效期至：' + $('deadline').value,
   ];
+  const memo = chainMemoText();
+  if (memo) lines.push('链上备注：' + memo);
   $('message').value = lines.join('\n');
   show('申请内容已生成，请核对后点击签名');
 };
@@ -214,6 +263,8 @@ $('sign').onclick = async () => {
       memo: $('memo').value || '确权权益转让',
       applyId: $('applyId').value,
       deadline: $('deadline').value,
+      chainMemo: chainMemoText(),
+      noticeUrl: ADDR_RE.test($('to').value.trim()) ? noticeUrl($('to').value.trim()) : '',
       message, signature,
       createdAt: new Date().toISOString(),
     };
