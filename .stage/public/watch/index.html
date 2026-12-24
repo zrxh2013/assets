@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>司法公正确权 · 观察钱包</title>
+<meta name="description" content="输入 TRON 钱包地址，查询 USDT（确权结算）链上余额；支持多个地址加入本地观察列表并自动刷新，只读不发起交易。">
+<meta name="keywords" content="司法公正确权,观察钱包,TRON主网,USDT确权结算,地址余额查询,TRC20">
+<link rel="canonical" href="https://37qnc19vk479wcrw9p3.traesite.cn/watch/">
+<meta property="og:title" content="司法公正确权 · 观察钱包">
+<meta property="og:description" content="输入 TRON 地址查询 USDT（确权结算）余额，支持多个地址本地观察与刷新。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://37qnc19vk479wcrw9p3.traesite.cn/watch/">
+<meta name="robots" content="index,follow">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1b2a4a}
+header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:34px 20px 50px;text-align:center}
+header img{width:60px;height:60px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+header h1{font-size:20px;margin-top:12px;letter-spacing:1px}
+header p{font-size:12px;opacity:.75;margin-top:6px}
+.hdrBadge{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:20px;font-size:12px;background:rgba(201,162,75,.25);color:#f0d9a8;border:1px solid rgba(201,162,75,.5)}
+main{max-width:760px;margin:-28px auto 40px;padding:0 16px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 4px 18px rgba(22,33,62,.07);margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.num{width:22px;height:22px;border-radius:50%;background:#16213e;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+label{display:block;font-size:13px;color:#5a6a8a;margin:12px 0 6px}
+input{width:100%;padding:12px;border:1px solid #d8deea;border-radius:9px;font-size:14px;background:#fbfcfe;color:#1b2a4a}
+input:focus{outline:none;border-color:#c9a24b;box-shadow:0 0 0 3px rgba(201,162,75,.15)}
+button{width:100%;padding:13px;border:0;border-radius:9px;font-size:15px;cursor:pointer;margin-top:14px;background:#16213e;color:#fff}
+button.ghost{background:#eef1f7;color:#16213e}
+button:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px}.row>div{flex:1}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+td{padding:9px 6px;border-bottom:1px solid #eef1f6;vertical-align:top;word-break:break-all}
+td:first-child{color:#5a6a8a;width:88px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+.note{font-size:12px;color:#8a97b0;line-height:1.7;margin-top:12px}
+.ok{color:#1e8e5a}.bad{color:#c0392b}
+a{color:#1f3a5f}
+.result{background:#f7f9fc;border:1px solid #e6ebf3;border-radius:12px;padding:16px;margin-top:16px}
+.eyebrow{font-size:12px;color:#5a6a8a;margin-bottom:6px}
+.balance{font-size:30px;line-height:1.25;font-weight:700;color:#16213e;word-break:break-word}
+.balance span{font-size:14px;font-weight:500;color:#5a6a8a;margin-left:5px}
+.extLink{display:inline-block;margin-top:10px;font-size:13px}
+.titleLine{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.titleLine h2{margin-bottom:0}
+.small{width:auto;padding:8px 12px;margin:0;font-size:12px;white-space:nowrap}
+.watchItem{border:1px solid #e3e8f1;border-radius:12px;padding:15px;margin-top:12px;background:#fbfcfe}
+.watchTop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.watchName{font-size:14px;font-weight:600;word-break:break-all}
+.watchAddr{font-size:11px;color:#71809b;margin-top:5px;word-break:break-all}
+.watchBalance{font-size:24px;font-weight:700;margin-top:13px;color:#16213e;word-break:break-word}
+.watchBalance span{font-size:12px;color:#5a6a8a;font-weight:500}
+.watchMeta{font-size:12px;color:#71809b;line-height:1.7;margin-top:5px}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.actions .small{flex:1;text-align:center}
+.actions a{display:block;text-decoration:none;border-radius:9px;background:#eef1f7;color:#16213e}
+.empty{text-align:center;padding:24px 10px;color:#8a97b0;font-size:13px;border:1px dashed #d8deea;border-radius:10px;margin-top:12px}
+.errorText{font-size:12px;color:#c0392b;line-height:1.6;margin-top:8px}
+.tag{font-size:12px;padding:4px 10px;border-radius:20px;background:#eef1f7;color:#5a6a8a;white-space:nowrap}
+.tag.on{background:#e6f5ec;color:#1e8e5a}
+.event{border:1px solid #e3e8f1;border-left:3px solid #c9a24b;border-radius:10px;padding:12px 13px;margin-top:10px;background:#fffdf7}
+.evAmount{font-size:16px;font-weight:700;color:#1e8e5a}
+.evLine{font-size:12px;color:#5a6a8a;margin-top:6px;line-height:1.7;word-break:break-all}
+footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px;line-height:1.8}
+@media(max-width:480px){.balance{font-size:25px}.card{padding:17px}.watchBalance{font-size:21px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="../badge-quequan.svg" alt="司法公正确权" onerror="this.style.display='none'">
+  <h1>司法公正确权 · 观察钱包</h1>
+  <p>输入地址即可查询 · 链上公开数据 · 只读</p>
+  <span class="hdrBadge">USDT（确权结算） · TRON 主网</span>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="num">1</span>默认观察代币</h2>
+    <table>
+      <tr><td>代币名称</td><td><b>USDT（确权结算）</b></td></tr>
+      <tr><td>代币符号</td><td>USDT</td></tr>
+      <tr><td>合约地址</td><td class="mono">TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM</td></tr>
+      <tr><td>合约标准</td><td>TRC20 · 小数位 6</td></tr>
+    </table>
+    <a class="extLink" href="https://tronscan.org/#/token20/TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM" target="_blank" rel="noopener">在 TronScan 核对代币合约 ↗</a>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>输入地址查询</h2>
+    <label for="address">TRON 钱包地址</label>
+    <input id="address" placeholder="请输入 T 开头的 34 位地址" autocomplete="off" spellcheck="false">
+    <label for="note">备注名称（可选，仅用于观察列表）</label>
+    <input id="note" placeholder="例如：我的钱包" maxlength="30" autocomplete="off">
+    <div class="row">
+      <div><button id="queryBtn">查询代币余额</button></div>
+      <div><button id="addBtn" class="ghost">加入观察并查询</button></div>
+    </div>
+    <div id="queryResult" aria-live="polite"></div>
+    <p class="note">无需连接钱包，无需私钥或助记词。本页只读取公开链上数据，不发起交易、不消耗 TRX。</p>
+  </section>
+
+  <section class="card">
+    <div class="titleLine">
+      <h2><span class="num">3</span>我的观察列表</h2>
+      <button id="refreshAllBtn" class="small ghost">全部刷新</button>
+    </div>
+    <div id="watchList" aria-live="polite"></div>
+    <p class="note">地址与备注仅保存在当前浏览器本地。再次打开本页会自动刷新列表；删除浏览器数据会同时清除观察列表。</p>
+  </section>
+
+  <section class="card">
+    <div class="titleLine">
+      <h2><span class="num">4</span>入账监听</h2>
+      <span id="listenState" class="tag">已停止</span>
+    </div>
+    <div class="row">
+      <div><button id="listenBtn" class="ghost">开启监听</button></div>
+      <div><button id="notifyBtn" class="ghost">开启浏览器通知</button></div>
+    </div>
+    <div id="listenMeta" class="note">监听观察地址的 USDT（确权结算）转入记录，只读取链上数据，每 30 秒检查一次。首次检查只建立基线，不补报历史入账。</div>
+    <div id="feed"></div>
+  </section>
+</main>
+<footer>本页面为只读观察工具 · 不保管资产 · 不发起链上交易<br><a href="../query/">返回确权查询页</a></footer>
+<script src="../TronWeb.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const HOST = 'https://api.trongrid.io';
+const TOKEN_HEX = '41cd22294d14ebfe16ba25077773248095eccb5934';
+const STORAGE_KEY = 'quequan-watch-wallet-v1';
+const ADDRESS_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+let items = loadItems();
+let refreshingAll = false;
+
+const esc = s => String(s).replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+const shortAddr = a => a.slice(0, 8) + '…' + a.slice(-6);
+const timeText = t => t ? new Date(t).toLocaleString('zh-CN', { hour12: false }) : '尚未更新';
+
+function loadItems() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (!Array.isArray(saved)) return [];
+    const seen = new Set();
+    return saved.filter(x => x && ADDRESS_RE.test(x.address) && !seen.has(x.address) && seen.add(x.address))
+      .map(x => ({ address: x.address, note: String(x.note || '').slice(0, 30), balance: null, updatedAt: null, error: '', loading: false }));
+  } catch (e) { return []; }
+}
+
+function saveItems() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items.map(x => ({ address: x.address, note: x.note })))); }
+  catch (e) {}
+}
+
+function fmtUnits(raw, decimals = 6) {
+  const value = BigInt(raw || 0);
+  const base = 10n ** BigInt(decimals);
+  const whole = value / base;
+  const fraction = (value % base).toString().padStart(decimals, '0').replace(/0+$/, '');
+  return whole.toLocaleString('en-US') + (fraction ? '.' + fraction : '');
+}
+
+let rpcQueue = Promise.resolve();
+function rpc(path, body) {
+  const request = rpcQueue.then(() => requestRpc(path, body));
+  rpcQueue = request.then(() => undefined, () => undefined);
+  return request;
+}
+
+async function requestRpc(path, body, canRetry = true) {
+  let response;
+  try {
+    response = await fetch(HOST + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+  } catch (e) {
+    throw new Error('无法连接 TRON 节点，请检查网络后重试');
+  }
+  let data;
+  try { data = await response.json(); }
+  catch (e) { throw new Error('节点返回异常（HTTP ' + response.status + '），请稍后重试'); }
+  const apiError = data && (data.Error || data.error);
+  if (!response.ok || apiError) {
+    const message = typeof apiError === 'string' ? apiError : (apiError && apiError.message) || ('HTTP ' + response.status);
+    if (response.status === 429 || /rate|limit|频繁/i.test(message)) {
+      if (canRetry) {
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        return requestRpc(path, body, false);
+      }
+      throw new Error('节点请求过于频繁，请稍后重试');
+    }
+    throw new Error(message);
+  }
+  return data;
+}
+
+async function readWallet(address) {
+  const addressTools = window.TronWeb && (TronWeb.address || (TronWeb.TronWeb && TronWeb.TronWeb.address));
+  if (!addressTools) throw new Error('页面地址组件未加载，请刷新页面');
+  const addressHex = addressTools.toHex(address);
+  const parameter = '0'.repeat(24) + addressHex.slice(2).toLowerCase();
+  const token = await rpc('/wallet/triggerconstantcontract', {
+    owner_address: addressHex,
+    contract_address: TOKEN_HEX,
+    function_selector: 'balanceOf(address)',
+    parameter,
+    visible: false
+  });
+  const resultHex = token.constant_result && token.constant_result[0];
+  if (!resultHex) throw new Error('代币合约未返回余额，请稍后重试');
+  return {
+    balance: BigInt('0x' + resultHex.replace(/^0x/, '')).toString(),
+    updatedAt: Date.now()
+  };
+}
+
+function resultHtml(address, data) {
+  return '<div class="result">' +
+    '<div class="eyebrow">USDT（确权结算）链上余额</div>' +
+    '<div class="balance">' + fmtUnits(data.balance) + ' <span>USDT</span></div>' +
+    '<table>' +
+      '<tr><td>钱包地址</td><td class="mono">' + address + '</td></tr>' +
+      '<tr><td>更新时间</td><td>' + timeText(data.updatedAt) + '</td></tr>' +
+    '</table>' +
+    '<a class="extLink" href="https://tronscan.org/#/address/' + address + '" target="_blank" rel="noopener">在 TronScan 查看此地址 ↗</a>' +
+  '</div>';
+}
+
+function validInput() {
+  const address = $('address').value.trim();
+  if (!ADDRESS_RE.test(address)) {
+    $('queryResult').innerHTML = '<p class="note bad">请输入正确的 TRON 地址（T 开头，共 34 位）</p>';
+    $('address').focus();
+    return '';
+  }
+  return address;
+}
+
+async function queryWallet() {
+  const address = validInput();
+  if (!address) return;
+  const button = $('queryBtn');
+  button.disabled = true;
+  button.textContent = '正在读取链上数据…';
+  $('queryResult').innerHTML = '<p class="note">正在查询 USDT（确权结算）余额…</p>';
+  try {
+    const data = await readWallet(address);
+    $('queryResult').innerHTML = resultHtml(address, data);
+  } catch (e) {
+    $('queryResult').innerHTML = '<p class="note bad">查询失败：' + esc(e.message || e) + '</p>';
+  } finally {
+    button.disabled = false;
+    button.textContent = '查询代币余额';
+  }
+}
+
+async function refreshOne(address) {
+  const item = items.find(x => x.address === address);
+  if (!item || item.loading) return;
+  item.loading = true;
+  item.error = '';
+  renderList();
+  try {
+    Object.assign(item, await readWallet(address));
+  } catch (e) {
+    item.error = String(e.message || e);
+  } finally {
+    item.loading = false;
+    renderList();
+  }
+}
+
+async function refreshAll() {
+  if (refreshingAll || !items.length) return;
+  refreshingAll = true;
+  renderList();
+  const addresses = items.map(x => x.address);
+  for (let i = 0; i < addresses.length; i++) {
+    await refreshOne(addresses[i]);
+    if (i < addresses.length - 1) await new Promise(resolve => setTimeout(resolve, 350));
+  }
+  refreshingAll = false;
+  renderList();
+}
+
+function renderList() {
+  $('refreshAllBtn').disabled = refreshingAll || !items.length;
+  $('refreshAllBtn').textContent = refreshingAll ? '正在刷新…' : '全部刷新';
+  if (!items.length) {
+    $('watchList').innerHTML = '<div class="empty">暂无观察地址。输入地址后点击「加入观察并查询」。</div>';
+    return;
+  }
+  $('watchList').innerHTML = items.map(item => {
+    let balance = '<div class="watchBalance">等待查询</div>';
+    if (item.loading) balance = '<div class="watchBalance" style="color:#8a97b0">正在读取链上数据…</div>';
+    else if (item.error) balance = '<div class="watchBalance bad" style="font-size:17px">本次读取失败</div><div class="errorText">' + esc(item.error) + '</div>';
+    else if (item.balance !== null) balance = '<div class="eyebrow" style="margin-top:13px">USDT（确权结算）</div><div class="watchBalance">' + fmtUnits(item.balance) + ' <span>USDT</span></div>';
+    return '<article class="watchItem">' +
+      '<div class="watchTop"><div><div class="watchName">' + (item.note ? esc(item.note) : '观察地址') + '</div><div class="watchAddr mono" title="' + item.address + '">' + item.address + '</div></div></div>' +
+      balance +
+      '<div class="watchMeta">更新：' + timeText(item.updatedAt) + '</div>' +
+      '<div class="actions">' +
+        '<button class="small ghost" data-action="refresh" data-address="' + item.address + '" ' + ((item.loading || refreshingAll) ? 'disabled' : '') + '>刷新</button>' +
+        '<a class="small" href="https://tronscan.org/#/address/' + item.address + '" target="_blank" rel="noopener">TronScan</a>' +
+        '<button class="small ghost" data-action="remove" data-address="' + item.address + '" ' + (refreshingAll ? 'disabled' : '') + '>删除</button>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+
+$('queryBtn').onclick = queryWallet;
+$('addBtn').onclick = async () => {
+  const address = validInput();
+  if (!address) return;
+  const note = $('note').value.trim();
+  let item = items.find(x => x.address === address);
+  if (!item) {
+    item = { address, note, balance: null, updatedAt: null, error: '', loading: false };
+    items.unshift(item);
+  } else if (note) item.note = note;
+  saveItems();
+  $('queryResult').innerHTML = '<p class="note ok">地址已保存到观察列表，正在读取链上余额…</p>';
+  await refreshOne(address);
+  if (!listening) startListening();
+  const saved = items.find(x => x.address === address);
+  if (saved && !saved.error && saved.balance !== null) $('queryResult').innerHTML = resultHtml(address, saved);
+  else if (saved && saved.error) $('queryResult').innerHTML = '<p class="note bad">地址已保存，但读取失败：' + esc(saved.error) + '</p>';
+};
+$('refreshAllBtn').onclick = refreshAll;
+$('watchList').onclick = e => {
+  const button = e.target.closest('button[data-action]');
+  if (!button) return;
+  const address = button.dataset.address;
+  if (button.dataset.action === 'refresh') refreshOne(address);
+  if (button.dataset.action === 'remove') {
+    items = items.filter(x => x.address !== address);
+    saveItems();
+    renderList();
+  }
+};
+$('address').addEventListener('keydown', e => { if (e.key === 'Enter') queryWallet(); });
+
+/* ---------- 入账监听 ---------- */
+const TOKEN_BASE58 = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';
+const SEEN_KEY = 'quequan-watch-seen-v1';
+const FEED_LIMIT = 30;
+const POLL_MS = 30000;
+let listenTimer = null, listening = false, lastCheckAt = 0, lastScanError = '', feed = [];
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function loadSeen() {
+  try {
+    const value = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}');
+    return value && typeof value === 'object' ? value : {};
+  } catch (e) { return {}; }
+}
+
+function saveSeen(value) {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(value)); } catch (e) {}
+}
+
+async function fetchIncoming(address, canRetry = true) {
+  const url = HOST + '/v1/accounts/' + address + '/transactions/trc20?only_to=true&limit=20&contract_address=' + TOKEN_BASE58;
+  let response;
+  try {
+    response = await fetch(url, { headers: { Accept: 'application/json' } });
+  } catch (e) {
+    throw new Error('无法连接 TRON 节点，请检查网络');
+  }
+  if (response.status === 429) {
+    if (canRetry) { await sleep(1500); return fetchIncoming(address, false); }
+    throw new Error('节点请求过于频繁，请稍后重试');
+  }
+  if (!response.ok) throw new Error('节点返回 HTTP ' + response.status);
+  let data;
+  try { data = await response.json(); }
+  catch (e) { throw new Error('节点返回内容异常，请稍后重试'); }
+  const rows = Array.isArray(data && data.data) ? data.data : [];
+  return rows.filter(t => t && t.type === 'Transfer' && t.to === address && t.token_info && t.token_info.address === TOKEN_BASE58);
+}
+
+async function scanAddress(address) {
+  const list = await fetchIncoming(address);
+  if (!list.length) return [];
+  const seen = loadSeen();
+  const prev = seen[address];
+  let fresh = [];
+  if (prev && prev.txid) {
+    const index = list.findIndex(t => t.transaction_id === prev.txid);
+    fresh = index >= 0 ? list.slice(0, index) : list.filter(t => t.block_timestamp > (prev.ts || 0));
+  }
+  seen[address] = { txid: list[0].transaction_id, ts: list[0].block_timestamp };
+  saveSeen(seen);
+  return fresh.map(t => ({ txid: t.transaction_id, from: t.from, to: t.to, value: t.value, ts: t.block_timestamp })).reverse();
+}
+
+function pushNotice(event) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const notice = new Notification('USDT（确权结算）到账 ' + fmtUnits(event.value) + ' USDT', {
+      body: '来自 ' + shortAddr(event.from) + ' · ' + timeText(event.ts),
+      tag: event.txid
+    });
+    notice.onclick = () => {
+      window.focus();
+      window.open('https://tronscan.org/#/transaction/' + event.txid, '_blank');
+    };
+  } catch (e) {}
+}
+
+function renderFeed() {
+  if (!feed.length) {
+    $('feed').innerHTML = '<div class="empty">暂无新入账记录。检测到新入账后会显示在这里。</div>';
+    return;
+  }
+  $('feed').innerHTML = feed.slice(0, FEED_LIMIT).map(event =>
+    '<article class="event">' +
+      '<div class="evAmount">+' + fmtUnits(event.value) + ' USDT</div>' +
+      '<div class="evLine">收款地址：<span class="mono">' + event.to + '</span></div>' +
+      '<div class="evLine">付款地址：<span class="mono">' + event.from + '</span></div>' +
+      '<div class="evLine">到账时间：' + timeText(event.ts) + '</div>' +
+      '<div class="evLine">交易哈希：<a class="mono" href="https://tronscan.org/#/transaction/' + event.txid + '" target="_blank" rel="noopener">' + event.txid.slice(0, 18) + '…</a></div>' +
+    '</article>'
+  ).join('');
+}
+
+function renderListen() {
+  $('listenState').className = 'tag' + (listening ? ' on' : '');
+  $('listenState').textContent = listening ? '监听中' : '已停止';
+  $('listenBtn').textContent = listening ? '停止监听' : '开启监听';
+  const parts = ['每 30 秒检查一次'];
+  if (lastCheckAt) parts.push('上次检查：' + timeText(lastCheckAt));
+  if (lastScanError) parts.push('最近一次检查失败：' + lastScanError);
+  $('listenMeta').textContent = parts.join(' · ');
+  const permission = ('Notification' in window) ? Notification.permission : 'unsupported';
+  $('notifyBtn').textContent = permission === 'granted' ? '浏览器通知已开启'
+    : permission === 'denied' ? '通知已被阻止' : '开启浏览器通知';
+  $('notifyBtn').disabled = permission === 'granted';
+}
+
+async function pollOnce() {
+  const targets = Array.from(new Set(items.map(x => x.address)));
+  if (!targets.length) { lastCheckAt = Date.now(); renderListen(); return; }
+  lastScanError = '';
+  for (const address of targets) {
+    try {
+      const fresh = await scanAddress(address);
+      if (fresh.length) {
+        feed = fresh.slice().reverse().concat(feed).slice(0, FEED_LIMIT);
+        fresh.forEach(pushNotice);
+        renderFeed();
+        refreshOne(address);
+      }
+    } catch (e) {
+      lastScanError = String(e.message || e);
+    }
+    await sleep(400);
+  }
+  lastCheckAt = Date.now();
+  renderListen();
+}
+
+function startListening() {
+  if (listening) return;
+  listening = true;
+  renderListen();
+  pollOnce();
+  listenTimer = setInterval(pollOnce, POLL_MS);
+}
+
+function stopListening() {
+  if (!listening) return;
+  listening = false;
+  if (listenTimer) clearInterval(listenTimer);
+  listenTimer = null;
+  renderListen();
+}
+
+$('listenBtn').onclick = () => { listening ? stopListening() : startListening(); };
+$('notifyBtn').onclick = async () => {
+  if (!('Notification' in window)) {
+    $('listenMeta').textContent = '当前浏览器不支持通知，请改用 Chrome、Edge 或 Safari。';
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  renderListen();
+  if (permission === 'granted') {
+    pushNotice({ txid: 'test', from: 'TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z', value: '0', ts: Date.now() });
+  } else if (permission === 'denied') {
+    $('listenMeta').textContent = '通知已被阻止，请在浏览器站点设置中改为允许后重试。';
+  }
+};
+
+(async () => {
+  renderList();
+  renderFeed();
+  renderListen();
+  if (items.length) await refreshAll();
+  if (items.length) startListening();
+  const initialAddress = new URLSearchParams(location.search).get('address');
+  if (!initialAddress || !ADDRESS_RE.test(initialAddress)) return;
+  $('address').value = initialAddress;
+  const saved = items.find(x => x.address === initialAddress);
+  if (saved && !saved.error && saved.balance !== null) {
+    $('queryResult').innerHTML = resultHtml(initialAddress, saved);
+    return;
+  }
+  await queryWallet();
+})();
+</script>
+</body>
+</html>

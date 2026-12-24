@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>司法公正确权 · 转账申请</title>
+<meta name="description" content="司法公正确权转账申请单生成：填写转账信息后生成规范申请单，链上操作由确权广播地址执行。">
+<meta name="keywords" content="司法公正确权,区块链存证,TRON主网,存证核验,确权查询,TRC20,USDT确权结算,链上存证">
+<link rel="canonical" href="https://37qnc19vk479wcrw9p3.traesite.cn/transfer/">
+<meta property="og:title" content="司法公正确权 · 转账申请">
+<meta property="og:description" content="司法公正确权转账申请单生成：填写转账信息后生成规范申请单，链上操作由确权广播地址执行。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://37qnc19vk479wcrw9p3.traesite.cn/transfer/">
+<meta name="robots" content="index,follow">
+<style>
+  :root{
+    --navy:#14304d; --navy-2:#1d4468; --gold:#b8860b; --gold-soft:#fdf6e3;
+    --ink:#1a202c; --muted:#66707d; --line:#e3e8ef; --bg:#eef2f7; --card:#ffffff;
+    --ok:#1a7f52; --err:#b3261e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.75 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+
+  /* 顶部品牌区 */
+  .hero{background:var(--navy);color:#fff;padding:26px 18px 30px;border-bottom:3px solid var(--gold)}
+  .hero-in{max-width:660px;margin:0 auto;display:flex;align-items:center;gap:14px}
+  .logo{width:56px;height:56px;flex:0 0 56px;border-radius:14px;background:#fff;
+        display:flex;align-items:center;justify-content:center;overflow:hidden;
+        box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .logo img{width:46px;height:46px;object-fit:contain}
+  .brand h1{font-size:20px;margin:0;letter-spacing:1px}
+  .brand p{margin:2px 0 0;font-size:12.5px;color:#c8d6e5}
+  .hero-tag{max-width:660px;margin:14px auto 0;font-size:12px;color:#d9c48a;
+        border-top:1px solid rgba(255,255,255,.18);padding-top:10px}
+
+  .wrap{max-width:660px;margin:-14px auto 0;padding:0 14px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+        padding:18px;margin-top:14px;box-shadow:0 2px 10px rgba(20,48,77,.05)}
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .step{width:22px;height:22px;border-radius:50%;background:var(--navy);color:#fff;
+        font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 22px}
+
+  label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
+  input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;
+       font-size:14px;font-family:inherit;background:#fbfcfe;transition:border-color .15s}
+  input:focus,textarea:focus{outline:none;border-color:var(--navy-2);background:#fff}
+  textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6}
+  .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+
+  button{width:100%;padding:13px;border:0;border-radius:10px;background:var(--navy);
+       color:#fff;font-size:15px;cursor:pointer;margin-top:14px;font-family:inherit}
+  button:active{transform:translateY(1px)}
+  button.ghost{background:#eef2f8;color:var(--navy);border:1px solid var(--line)}
+  button.gold{background:var(--gold)}
+  button:disabled{opacity:.5}
+
+  .note{font-size:12px;color:#7a5b00;background:var(--gold-soft);border:1px solid #ecd9a8;
+        border-radius:10px;padding:11px 13px;margin-top:14px}
+  .ok{color:var(--ok);font-size:13px;margin-top:12px;word-break:break-all}
+  .err{color:var(--err);font-size:13px;margin-top:12px;word-break:break-all}
+  .info{font-size:12px;margin-top:6px;padding:8px 10px;border-radius:8px;background:#f4f7fb;
+        color:var(--muted);display:none;word-break:break-all;line-height:1.7}
+  .info.show{display:block}
+  .info b{color:var(--navy)}
+  .info a{color:var(--navy-2)}
+  #out{display:none}
+  .foot{text-align:center;color:var(--muted);font-size:11.5px;margin-top:22px;line-height:1.9}
+  .foot code{font-family:ui-monospace,Menlo,monospace;font-size:11px;word-break:break-all}
+
+  .memoBox{margin-top:6px;background:#f4f7fb;border:1px solid var(--line);border-radius:9px;
+           padding:11px 12px;font-family:ui-monospace,Menlo,monospace;font-size:12px;
+           line-height:1.7;word-break:break-all;color:var(--ink)}
+  .memoBox .bytes{display:block;margin-top:6px;font-family:inherit;font-size:11.5px;color:var(--muted)}
+  .memoBox .memoEmpty{color:var(--muted);font-family:inherit;font-size:12.5px}
+  .memoTip{font-size:11.5px;color:var(--muted);line-height:1.7;margin:8px 0 0}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-in">
+    <div class="logo"><img src="badge-quequan.svg" alt="确权徽章" onerror="this.style.display='none'"></div>
+    <div class="brand">
+      <h1>司法公正确权 · 转账申请</h1>
+      <p>USDT · 转账申请单</p>
+    </div>
+  </div>
+  <div class="hero-tag">全程链下签名 ｜ 不上链 ｜ 不消耗 TRX ｜ 不泄露私钥</div>
+</div>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2><span class="step">1</span>填写申请信息</h2>
+    <button id="connect" class="ghost">连接 TronLink 钱包（自动填入我的地址）</button>
+    <div id="wallet"></div>
+
+    <label>申请人地址（我的持币地址）</label>
+    <input id="applicant" placeholder="T 开头 34 位地址">
+    <div id="applicantInfo" class="info"></div>
+
+    <label>目标地址（收款方）</label>
+    <input id="to" placeholder="T 开头 34 位地址">
+    <div id="toInfo" class="info"></div>
+
+    <div class="row">
+      <div>
+        <label>金额（USDT）</label>
+        <input id="amount" type="number" min="0" step="0.000001" placeholder="例如 1000">
+      </div>
+      <div>
+        <label>有效期至</label>
+        <input id="deadline" type="date">
+      </div>
+    </div>
+
+    <label>用途说明</label>
+    <input id="memo" placeholder="例如：确权权益转让">
+
+    <label>申请编号</label>
+    <input id="applyId">
+
+    <label>链上备注（memo · 随转账写入 · 到账通知链接）</label>
+    <div class="memoBox" id="memoBox"></div>
+    <button id="copyMemo" class="ghost" type="button">复制 memo</button>
+    <p class="memoTip">memo 会永久公开显示在链上，请勿填写姓名、证件号等敏感信息。含链接时保持一行、不加空格，长度越长带宽消耗略增。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="step">2</span>钱包签名</h2>
+    <label>待签名内容（自动生成，请勿手改）</label>
+    <textarea id="message" readonly placeholder="点击下面按钮生成"></textarea>
+    <button id="build" class="ghost">生成申请内容</button>
+    <button id="sign" class="gold">用钱包签名并生成申请单</button>
+    <div id="status"></div>
+    <div class="note">签名仅证明「我是该地址持有人」，<b>不会发起任何转账、不消耗 TRX</b>。</div>
+  </div>
+
+  <div class="card" id="out">
+    <h2><span class="step">3</span>发送申请单给发行方</h2>
+    <textarea id="result" readonly style="min-height:210px"></textarea>
+    <div class="row">
+      <button id="copy" class="ghost">复制申请单</button>
+      <button id="download" class="ghost">下载 JSON</button>
+    </div>
+  </div>
+
+  <div class="note">
+    没有 TronLink？可在电脑版 TronLink 的「签名消息」中对同样内容签名后交给发行方。
+    <b>任何要求提供私钥或助记词的都是骗局。</b>
+  </div>
+
+  <div class="foot">
+    代币：USDT（TRC20 · TRON 主网）<br>
+    本页仅生成申请凭证，实际划转由发行方审核签名后执行
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// 不同版本 TronWeb 对 signMessage 的入参要求不同：先尝试明文，失败则改用 hex
+async function signMessage(msg) {
+  try {
+    return await window.tronWeb.trx.signMessage(msg);
+  } catch (e) {
+    if (!/hex/i.test(e.message || '')) throw e;   // 用户拒绝等错误直接抛出，不重试
+    const hex = Array.from(new TextEncoder().encode(msg))
+      .map(b => b.toString(16).padStart(2, '0')).join('');
+    return await window.tronWeb.trx.signMessage(hex);
+  }
+}
+
+const now = new Date();
+$('applyId').value = 'TR-' + now.getFullYear() + '-' + String(now.getTime()).slice(-6);
+$('deadline').value = new Date(now.getTime() + 30*86400000).toISOString().slice(0,10);
+
+/* 到账通知链接：随转账 memo 写入，收款地址打开即可看到余额 */
+const NOTICE_BASE = 'https://37qnc19vk479wcrw9p3.traesite.cn/watch/?address=';
+const ADDR_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+const escHtml = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+
+function noticeUrl(to) { return NOTICE_BASE + to; }
+
+function chainMemoText() {
+  const to = $('to').value.trim();
+  if (!ADDR_RE.test(to)) return '';
+  return '确权结算到账通知 ' + noticeUrl(to);
+}
+
+function updateMemo() {
+  const text = chainMemoText();
+  const box = $('memoBox');
+  if (!text) {
+    box.innerHTML = '<span class="memoEmpty">填写有效的收款地址后自动生成</span>';
+    return;
+  }
+  const bytes = new TextEncoder().encode(text).length;
+  box.innerHTML = '<code>' + escHtml(text) + '</code><span class="bytes">' + bytes + ' 字节'
+    + (bytes > 160 ? '（偏长，建议精简）' : '') + '</span>';
+}
+$('to').addEventListener('input', updateMemo);
+$('copyMemo').onclick = async () => {
+  const text = chainMemoText();
+  if (!text) return show('请先填写有效的收款地址', true);
+  try {
+    await navigator.clipboard.writeText(text);
+    show('memo 已复制，可粘贴到钱包转账备注');
+  } catch (e) { show('复制失败，请手动选中复制', true); }
+};
+updateMemo();
+
+$('connect').onclick = async () => {
+  try {
+    if (!window.tronLink && !window.tronWeb) throw new Error('未检测到 TronLink，请手动填写地址');
+    if (window.tronLink) await window.tronLink.request({ method: 'tron_requestAccounts' });
+    const addr = window.tronWeb.defaultAddress.base58;
+    $('applicant').value = addr;
+    $('wallet').className = 'ok';
+    $('wallet').textContent = '已连接：' + addr;
+  } catch (e) { $('wallet').className='err'; $('wallet').textContent = e.message; }
+};
+
+$('build').onclick = () => {
+  const a = $('applicant').value.trim(), t = $('to').value.trim();
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) return show('申请人地址格式不正确', true);
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(t)) return show('目标地址格式不正确', true);
+  if (!(Number($('amount').value) > 0)) return show('金额必须大于 0', true);
+  const lines = [
+    '确权代币转账申请',
+    '申请人地址：' + a,
+    '目标地址：' + t,
+    '金额：' + $('amount').value + ' USDT',
+    '用途：' + ($('memo').value || '确权权益转让'),
+    '申请编号：' + $('applyId').value,
+    '有效期至：' + $('deadline').value,
+  ];
+  const memo = chainMemoText();
+  if (memo) lines.push('链上备注：' + memo);
+  $('message').value = lines.join('\n');
+  show('申请内容已生成，请核对后点击签名');
+};
+
+function show(msg, isErr) {
+  $('status').className = isErr ? 'err' : 'ok';
+  $('status').textContent = msg;
+}
+
+$('sign').onclick = async () => {
+  const message = $('message').value;
+  if (!message) return show('请先生成申请内容', true);
+  if (!window.tronWeb || !window.tronWeb.trx) return show('未检测到钱包，请用装有 TronLink 的浏览器打开', true);
+  try {
+    show('请在钱包中确认签名…');
+    const signature = await signMessage(message);
+    const data = {
+      type: 'TRANSFER-APPLY',
+      token: 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM',
+      applicant: $('applicant').value.trim(),
+      to: $('to').value.trim(),
+      amount: $('amount').value,
+      memo: $('memo').value || '确权权益转让',
+      applyId: $('applyId').value,
+      deadline: $('deadline').value,
+      chainMemo: chainMemoText(),
+      noticeUrl: ADDR_RE.test($('to').value.trim()) ? noticeUrl($('to').value.trim()) : '',
+      message, signature,
+      createdAt: new Date().toISOString(),
+    };
+    $('result').value = JSON.stringify(data, null, 2);
+    $('out').style.display = 'block';
+    $('out').scrollIntoView({ behavior: 'smooth' });
+    show('申请单已生成，请复制或下载后发给发行方');
+  } catch (e) { show('签名未完成：' + (e.message || e), true); }
+};
+
+$('copy').onclick = async () => {
+  await navigator.clipboard.writeText($('result').value);
+  show('已复制到剪贴板');
+};
+$('download').onclick = () => {
+  const blob = new Blob([$('result').value], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = $('applyId').value + '.json';
+  a.click();
+};
+</script>
+</body>
+</html>

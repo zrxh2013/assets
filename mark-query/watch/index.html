@@ -58,6 +58,11 @@ a{color:#1f3a5f}
 .actions a{display:block;text-decoration:none;border-radius:9px;background:#eef1f7;color:#16213e}
 .empty{text-align:center;padding:24px 10px;color:#8a97b0;font-size:13px;border:1px dashed #d8deea;border-radius:10px;margin-top:12px}
 .errorText{font-size:12px;color:#c0392b;line-height:1.6;margin-top:8px}
+.tag{font-size:12px;padding:4px 10px;border-radius:20px;background:#eef1f7;color:#5a6a8a;white-space:nowrap}
+.tag.on{background:#e6f5ec;color:#1e8e5a}
+.event{border:1px solid #e3e8f1;border-left:3px solid #c9a24b;border-radius:10px;padding:12px 13px;margin-top:10px;background:#fffdf7}
+.evAmount{font-size:16px;font-weight:700;color:#1e8e5a}
+.evLine{font-size:12px;color:#5a6a8a;margin-top:6px;line-height:1.7;word-break:break-all}
 footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px;line-height:1.8}
 @media(max-width:480px){.balance{font-size:25px}.card{padding:17px}.watchBalance{font-size:21px}}
 </style>
@@ -102,6 +107,19 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px;line-height:1
     </div>
     <div id="watchList" aria-live="polite"></div>
     <p class="note">地址与备注仅保存在当前浏览器本地。再次打开本页会自动刷新列表；删除浏览器数据会同时清除观察列表。</p>
+  </section>
+
+  <section class="card">
+    <div class="titleLine">
+      <h2><span class="num">4</span>入账监听</h2>
+      <span id="listenState" class="tag">已停止</span>
+    </div>
+    <div class="row">
+      <div><button id="listenBtn" class="ghost">开启监听</button></div>
+      <div><button id="notifyBtn" class="ghost">开启浏览器通知</button></div>
+    </div>
+    <div id="listenMeta" class="note">监听观察地址的 USDT（确权结算）转入记录，只读取链上数据，每 30 秒检查一次。首次检查只建立基线，不补报历史入账。</div>
+    <div id="feed"></div>
   </section>
 </main>
 <footer>本页面为只读观察工具 · 不保管资产 · 不发起链上交易<br><a href="../query/">返回确权查询页</a></footer>
@@ -305,6 +323,7 @@ $('addBtn').onclick = async () => {
   saveItems();
   $('queryResult').innerHTML = '<p class="note ok">地址已保存到观察列表，正在读取链上余额…</p>';
   await refreshOne(address);
+  if (!listening) startListening();
   const saved = items.find(x => x.address === address);
   if (saved && !saved.error && saved.balance !== null) $('queryResult').innerHTML = resultHtml(address, saved);
   else if (saved && saved.error) $('queryResult').innerHTML = '<p class="note bad">地址已保存，但读取失败：' + esc(saved.error) + '</p>';
@@ -323,9 +342,164 @@ $('watchList').onclick = e => {
 };
 $('address').addEventListener('keydown', e => { if (e.key === 'Enter') queryWallet(); });
 
+/* ---------- 入账监听 ---------- */
+const TOKEN_BASE58 = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';
+const SEEN_KEY = 'quequan-watch-seen-v1';
+const FEED_LIMIT = 30;
+const POLL_MS = 30000;
+let listenTimer = null, listening = false, lastCheckAt = 0, lastScanError = '', feed = [];
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function loadSeen() {
+  try {
+    const value = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}');
+    return value && typeof value === 'object' ? value : {};
+  } catch (e) { return {}; }
+}
+
+function saveSeen(value) {
+  try { localStorage.setItem(SEEN_KEY, JSON.stringify(value)); } catch (e) {}
+}
+
+async function fetchIncoming(address, canRetry = true) {
+  const url = HOST + '/v1/accounts/' + address + '/transactions/trc20?only_to=true&limit=20&contract_address=' + TOKEN_BASE58;
+  let response;
+  try {
+    response = await fetch(url, { headers: { Accept: 'application/json' } });
+  } catch (e) {
+    throw new Error('无法连接 TRON 节点，请检查网络');
+  }
+  if (response.status === 429) {
+    if (canRetry) { await sleep(1500); return fetchIncoming(address, false); }
+    throw new Error('节点请求过于频繁，请稍后重试');
+  }
+  if (!response.ok) throw new Error('节点返回 HTTP ' + response.status);
+  let data;
+  try { data = await response.json(); }
+  catch (e) { throw new Error('节点返回内容异常，请稍后重试'); }
+  const rows = Array.isArray(data && data.data) ? data.data : [];
+  return rows.filter(t => t && t.type === 'Transfer' && t.to === address && t.token_info && t.token_info.address === TOKEN_BASE58);
+}
+
+async function scanAddress(address) {
+  const list = await fetchIncoming(address);
+  if (!list.length) return [];
+  const seen = loadSeen();
+  const prev = seen[address];
+  let fresh = [];
+  if (prev && prev.txid) {
+    const index = list.findIndex(t => t.transaction_id === prev.txid);
+    fresh = index >= 0 ? list.slice(0, index) : list.filter(t => t.block_timestamp > (prev.ts || 0));
+  }
+  seen[address] = { txid: list[0].transaction_id, ts: list[0].block_timestamp };
+  saveSeen(seen);
+  return fresh.map(t => ({ txid: t.transaction_id, from: t.from, to: t.to, value: t.value, ts: t.block_timestamp })).reverse();
+}
+
+function pushNotice(event) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const notice = new Notification('USDT（确权结算）到账 ' + fmtUnits(event.value) + ' USDT', {
+      body: '来自 ' + shortAddr(event.from) + ' · ' + timeText(event.ts),
+      tag: event.txid
+    });
+    notice.onclick = () => {
+      window.focus();
+      window.open('https://tronscan.org/#/transaction/' + event.txid, '_blank');
+    };
+  } catch (e) {}
+}
+
+function renderFeed() {
+  if (!feed.length) {
+    $('feed').innerHTML = '<div class="empty">暂无新入账记录。检测到新入账后会显示在这里。</div>';
+    return;
+  }
+  $('feed').innerHTML = feed.slice(0, FEED_LIMIT).map(event =>
+    '<article class="event">' +
+      '<div class="evAmount">+' + fmtUnits(event.value) + ' USDT</div>' +
+      '<div class="evLine">收款地址：<span class="mono">' + event.to + '</span></div>' +
+      '<div class="evLine">付款地址：<span class="mono">' + event.from + '</span></div>' +
+      '<div class="evLine">到账时间：' + timeText(event.ts) + '</div>' +
+      '<div class="evLine">交易哈希：<a class="mono" href="https://tronscan.org/#/transaction/' + event.txid + '" target="_blank" rel="noopener">' + event.txid.slice(0, 18) + '…</a></div>' +
+    '</article>'
+  ).join('');
+}
+
+function renderListen() {
+  $('listenState').className = 'tag' + (listening ? ' on' : '');
+  $('listenState').textContent = listening ? '监听中' : '已停止';
+  $('listenBtn').textContent = listening ? '停止监听' : '开启监听';
+  const parts = ['每 30 秒检查一次'];
+  if (lastCheckAt) parts.push('上次检查：' + timeText(lastCheckAt));
+  if (lastScanError) parts.push('最近一次检查失败：' + lastScanError);
+  $('listenMeta').textContent = parts.join(' · ');
+  const permission = ('Notification' in window) ? Notification.permission : 'unsupported';
+  $('notifyBtn').textContent = permission === 'granted' ? '浏览器通知已开启'
+    : permission === 'denied' ? '通知已被阻止' : '开启浏览器通知';
+  $('notifyBtn').disabled = permission === 'granted';
+}
+
+async function pollOnce() {
+  const targets = Array.from(new Set(items.map(x => x.address)));
+  if (!targets.length) { lastCheckAt = Date.now(); renderListen(); return; }
+  lastScanError = '';
+  for (const address of targets) {
+    try {
+      const fresh = await scanAddress(address);
+      if (fresh.length) {
+        feed = fresh.slice().reverse().concat(feed).slice(0, FEED_LIMIT);
+        fresh.forEach(pushNotice);
+        renderFeed();
+        refreshOne(address);
+      }
+    } catch (e) {
+      lastScanError = String(e.message || e);
+    }
+    await sleep(400);
+  }
+  lastCheckAt = Date.now();
+  renderListen();
+}
+
+function startListening() {
+  if (listening) return;
+  listening = true;
+  renderListen();
+  pollOnce();
+  listenTimer = setInterval(pollOnce, POLL_MS);
+}
+
+function stopListening() {
+  if (!listening) return;
+  listening = false;
+  if (listenTimer) clearInterval(listenTimer);
+  listenTimer = null;
+  renderListen();
+}
+
+$('listenBtn').onclick = () => { listening ? stopListening() : startListening(); };
+$('notifyBtn').onclick = async () => {
+  if (!('Notification' in window)) {
+    $('listenMeta').textContent = '当前浏览器不支持通知，请改用 Chrome、Edge 或 Safari。';
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  renderListen();
+  if (permission === 'granted') {
+    pushNotice({ txid: 'test', from: 'TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z', value: '0', ts: Date.now() });
+  } else if (permission === 'denied') {
+    $('listenMeta').textContent = '通知已被阻止，请在浏览器站点设置中改为允许后重试。';
+  }
+};
+
 (async () => {
   renderList();
+  renderFeed();
+  renderListen();
   if (items.length) await refreshAll();
+  if (items.length) startListening();
   const initialAddress = new URLSearchParams(location.search).get('address');
   if (!initialAddress || !ADDRESS_RE.test(initialAddress)) return;
   $('address').value = initialAddress;

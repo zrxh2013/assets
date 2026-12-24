@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>司法公正确权 · 持币人确权申请</title>
+<meta name="description" content="持币人确权申请：本机计算完税凭证 SHA-256、交税交易哈希链上严格审核（多笔累计、哈希防重复使用）、生成可上链的存证记录。">
+<meta name="keywords" content="司法公正确权,区块链存证,TRON主网,存证核验,确权查询,TRC20,USDT确权结算,链上存证">
+<link rel="canonical" href="https://37qnc19vk479wcrw9p3.traesite.cn/apply/">
+<meta property="og:title" content="司法公正确权 · 持币人确权申请">
+<meta property="og:description" content="持币人确权申请：本机计算完税凭证 SHA-256、交税交易哈希链上严格审核（多笔累计、哈希防重复使用）、生成可上链的存证记录。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://37qnc19vk479wcrw9p3.traesite.cn/apply/">
+<meta name="robots" content="index,follow">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1b2a4a}
+header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:34px 20px 50px;text-align:center}
+header img{width:60px;height:60px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+header h1{font-size:20px;margin-top:12px;letter-spacing:1px}
+header p{font-size:12px;opacity:.75;margin-top:6px}
+.hdrBadge{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:20px;font-size:12px;background:rgba(201,162,75,.25);color:#f0d9a8;border:1px solid rgba(201,162,75,.5)}
+main{max-width:760px;margin:-28px auto 40px;padding:0 16px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 4px 18px rgba(22,33,62,.07);margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.num{width:22px;height:22px;border-radius:50%;background:#16213e;color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+label{display:block;font-size:13px;color:#5a6a8a;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:11px 12px;border:1px solid #d8deea;border-radius:9px;font-size:14px;background:#fbfcfe}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#c9a24b;box-shadow:0 0 0 3px rgba(201,162,75,.15)}
+button{width:100%;padding:13px;border:0;border-radius:9px;font-size:15px;cursor:pointer;margin-top:14px;background:#16213e;color:#fff}
+button.ghost{background:#eef1f7;color:#16213e}
+.drop{border:2px dashed #d8deea;border-radius:12px;padding:26px 14px;text-align:center;color:#8a97b0;font-size:13px;cursor:pointer;background:#fbfcfe}
+.drop.on{border-color:#c9a24b;background:#fffdf6}
+.preview{max-width:100%;border-radius:10px;margin-top:12px;display:none}
+.hash{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#f7f9fc;border:1px solid #e6ebf3;border-radius:9px;padding:12px;word-break:break-all;margin-top:10px;line-height:1.7}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+td{padding:9px 6px;border-bottom:1px solid #eef1f6;vertical-align:top;word-break:break-all}
+td:first-child{color:#5a6a8a;width:96px}
+.ok{color:#1e8e5a;font-weight:600}.bad{color:#c0392b;font-weight:600}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.note{font-size:12px;color:#8a97b0;line-height:1.7;margin-top:12px}
+a{color:#1f3a5f}
+footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
+.row{display:flex;gap:10px}.row>div{flex:1}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <img src="../badge-quequan.svg" alt="logo" onerror="this.style.display='none'">
+  <h1>司法公正确权 · 持币人确权申请</h1>
+  <p>上传完税凭证 · 本地计算 SHA-256 · 生成链上存证记录</p>
+  <span class="hdrBadge">司法公正确权（确权提存广播）· 司法确权专用</span>
+</header>
+<main>
+  <div class="card">
+    <h2><span class="num">1</span>完税凭证 · 二选一</h2>
+    <div class="drop" id="drop">方式 A：点击选择完税凭证图片，或拖到这里<br><span style="font-size:11px">支持 JPG / PNG / WebP / PDF，建议不超过 10 MB</span></div>
+    <input type="file" id="file" accept="image/*,application/pdf" class="hide">
+    <img class="preview" id="preview" alt="凭证预览">
+    <div id="fileInfo"></div>
+    <p class="note">凭证文件只在你本机浏览器中读取并计算哈希，<b>不会上传到任何服务器</b>。</p>
+    <div style="text-align:center;color:#8a97b0;font-size:12px;margin:16px 0">—— 或 ——</div>
+    <label>方式 B：粘贴交税交易哈希（TRON 主网 txid，支持多笔累计）</label>
+    <textarea id="taxTx" rows="2" placeholder="每行一个 64 位交易哈希，或用逗号分隔；以前交过、没交够的，把原哈希和补交哈希一起粘贴"></textarea>
+    <p class="note" style="margin-top:8px">严格审核：每个哈希仅可使用一次，已用于存证的哈希会被拒绝。</p>
+    <button id="btnTax" class="ghost">链上自动审核交税哈希（多笔累计）</button>
+    <div id="taxResult"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span>税费核对</h2>
+    <div class="row">
+      <div><input id="memberQ" placeholder="已在香港完税会员：输入姓名"></div>
+      <div><button id="btnMember" class="ghost">自动识别</button></div>
+    </div>
+    <div id="memberInfo"></div>
+    <label>总资产（你持有的 USDT(确权结算) 数量）</label>
+    <input id="total" placeholder="如 1000">
+    <label>税务身份（决定适用税率）</label>
+    <select id="region">
+      <option value="cn">中国大陆（盈利 × 3%）</option>
+      <option value="ov">港澳台及海外（无境外完税凭证，盈利 × 1.5%）</option>
+      <option value="hk">已在香港完税（合计 1.0%：已缴 0.8% + 补缴 0.2%）</option>
+    </select>
+    <div class="row">
+      <div><button id="btnBal" class="ghost">读取链上余额</button></div>
+      <div><button id="btnCalc">计算应缴税费</button></div>
+    </div>
+    <div id="taxCalc"></div>
+    <div id="fxLine" class="note"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>填写申请信息</h2>
+    <label>持币地址（T 开头 34 位）</label>
+    <input id="addr" placeholder="T…">
+    <div class="row">
+      <div><label>申请数量（USDT）</label><input id="amount" placeholder="如 1000"></div>
+      <div><label>备注（可选）</label><input id="note" placeholder="如 首次确权申请"></div>
+    </div>
+    <button id="gen">生成存证记录</button>
+    <div id="result"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">4</span>存证回执核验</h2>
+    <label>粘贴回执 JSON 或交易哈希</label>
+    <textarea id="rcpt" rows="3" placeholder='{"txid":"…","sha256":"…"}  或直接粘贴 64 位交易哈希'></textarea>
+    <button id="btnRcpt">核验回执</button>
+    <div id="rcptResult"></div>
+    <p class="note">直接读取 TRON 主网节点，核验交易是否上链、ref 是否等于你凭证的 SHA-256。若上方已上传凭证，会自动比对文件哈希。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">5</span>提交方式</h2>
+    <p class="note" style="margin-top:0">把生成的存证记录（JSON）发给发行方。发行方会以「确权广播地址」把它写入主网 Logger 合约，<b>ref 锚定文件哈希</b>，任何人都能验证「这份凭证确实被登记过、且未改动」。</p>
+    <table>
+      <tr><td>结算代币</td><td>USDT（TRC20 · TRON 主网）</td></tr>
+      <tr><td>确权广播地址</td><td class="mono">TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z</td></tr>
+      <tr><td>税费收款地址</td><td class="mono">TH6j1hDzy8xFKu6cnVaHDmTChohP4bfCSQ</td></tr>
+      <tr><td>存证合约</td><td class="mono">TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy</td></tr>
+      <tr><td>查询页面</td><td><a href="../">返回确权查询页</a></td></tr>
+    </table>
+  </div>
+</main>
+<footer>本页为申请工具 · 不上传文件 · 不自动发起链上交易</footer>
+<script src="../TronWeb.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const drop = $('drop'), fileInput = $('file'), preview = $('preview');
+let current = null;
+
+drop.onclick = () => fileInput.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); };
+drop.ondragleave = () => drop.classList.remove('on');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); if (e.dataTransfer.files[0]) handle(e.dataTransfer.files[0]); };
+fileInput.onchange = () => { if (fileInput.files[0]) handle(fileInput.files[0]); };
+
+const hex = buf => Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function handle(f) {
+  current = null;
+  $('fileInfo').innerHTML = '<p class="note">正在计算哈希…</p>';
+  preview.style.display = 'none';
+  const buf = await f.arrayBuffer();
+  const digest = await crypto.subtle.digest('SHA-256', buf);
+  const sha = hex(digest);
+  current = { file: f.name, size: f.size, sha256: sha };
+  if (f.type.startsWith('image/')) {
+    preview.src = URL.createObjectURL(f);
+    preview.style.display = 'block';
+  }
+  $('fileInfo').innerHTML = `<div class="hash">文件名：${f.name}<br>大小：${(f.size / 1024).toFixed(1)} KB<br>SHA-256：${sha}</div>`;
+}
+
+$('gen').onclick = () => {
+  const a = $('addr').value.trim();
+  const amt = $('amount').value.trim();
+  if (!current) { $('result').innerHTML = '<p class="bad" style="margin-top:12px">请先上传完税凭证</p>'; return; }
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) { $('result').innerHTML = '<p class="bad" style="margin-top:12px">持币地址格式不正确</p>'; return; }
+  const rec = {
+    type: 'NOTARY-APPLY',
+    network: 'TRON-MAINNET',
+    address: a,
+    amount: amt ? Number(amt) : null,
+    file: current.file,
+    fileSize: current.size,
+    sha256: current.sha256,
+    note: $('note').value.trim() || '',
+    tax: tax.due !== null ? { totalAsset: tax.total, profit: tax.profit, region: tax.region, foreignCredit: tax.deduct, taxDue: tax.due } : null,
+    taxAudit: tax.audit,
+    createdAt: new Date().toISOString()
+  };
+  const text = JSON.stringify(rec, null, 2);
+  $('result').innerHTML = `
+    <div class="hash" id="rec">${text.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</div>
+    <div class="row" style="margin-top:10px">
+      <div><button class="ghost" id="copy">复制记录</button></div>
+      <div><button class="ghost" id="save">下载 JSON</button></div>
+    </div>
+    <p class="note">把这段记录发给发行方即可。对方上链后，ref 会等于上面的 SHA-256，可用于证明凭证未被替换。</p>`;
+  $('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(text); $('copy').textContent = '已复制'; }
+    catch (e) { $('copy').textContent = '请手动复制'; }
+  };
+  $('save').onclick = () => {
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const el = document.createElement('a');
+    el.href = url; el.download = 'apply-' + current.sha256.slice(0, 12) + '.json';
+    el.click(); URL.revokeObjectURL(url);
+  };
+};
+
+/* ---------- 3. 回执核验 ---------- */
+const HOST_MAIN = 'https://api.trongrid.io';
+const LOGGER_MAIN = 'TD4F4z7z8KL3Z5JLoCnF9qMkorx54sjaJy';
+const esc = s => String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+
+async function rpc(path, body) {
+  const r = await fetch(HOST_MAIN + path, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+$('btnRcpt').onclick = async () => {
+  const raw = $('rcpt').value.trim();
+  let txid = '', expect = null;
+  if (raw.startsWith('{')) {
+    try {
+      const j = JSON.parse(raw);
+      txid = String(j.txid || '').trim().replace(/^0x/, '');
+      expect = j.sha256 ? String(j.sha256).toLowerCase() : null;
+    } catch (e) {
+      $('rcptResult').innerHTML = '<p class="bad" style="margin-top:12px">回执 JSON 解析失败，请检查格式</p>';
+      return;
+    }
+  } else {
+    txid = raw.replace(/^0x/, '');
+  }
+  if (!/^[0-9a-fA-F]{64}$/.test(txid)) {
+    $('rcptResult').innerHTML = '<p class="bad" style="margin-top:12px">未识别到有效的 64 位交易哈希</p>';
+    return;
+  }
+  $('rcptResult').innerHTML = '<p class="note">正在读取主网数据…</p>';
+  try {
+    const [tx, info] = await Promise.all([
+      rpc('/wallet/gettransactionbyid', { value: txid }),
+      rpc('/wallet/gettransactioninfobyid', { value: txid })
+    ]);
+    if (!tx || !tx.txID) {
+      $('rcptResult').innerHTML = '<p class="bad" style="margin-top:12px">主网未找到该交易，请核对哈希</p>';
+      return;
+    }
+    const c = tx.raw_data.contract[0];
+    const v = c.parameter.value;
+    const confirmed = info && info.blockNumber;
+    const status = confirmed ? ((info.receipt && info.receipt.result) || info.result || 'SUCCESS') : '待确认';
+    const fee = ((info.fee || 0) / 1e6).toFixed(4);
+    let ref = '', text = '', isLogger = false;
+    if (c.type === 'TriggerSmartContract') {
+      const d = v.data || '';
+      ref = d.slice(8, 72);
+      try {
+        const len = parseInt(d.slice(136, 200), 16);
+        const hx = d.slice(200, 200 + len * 2);
+        text = decodeURIComponent(hx.match(/.{2}/g).map(b => '%' + b).join(''));
+      } catch (e) {}
+      try {
+        const A = window.TronWeb && (TronWeb.address || (TronWeb.TronWeb && TronWeb.TronWeb.address));
+        isLogger = A ? A.fromHex(v.contract_address) === LOGGER_MAIN : false;
+      } catch (e) {}
+    }
+    const fileSha = current ? current.sha256 : null;
+    const checks = [];
+    if (expect) checks.push({ k: '与回执中的 SHA-256', ok: expect === ref });
+    if (fileSha) checks.push({ k: '与当前上传凭证的 SHA-256', ok: fileSha === ref });
+    const allOk = status === 'SUCCESS' && confirmed && !!ref && checks.every(x => x.ok);
+    const badge = allOk
+      ? '<span class="badge ok" style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px">✅ 存证有效，已核验</span>'
+      : '<span class="badge bad" style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px">' + (status !== 'SUCCESS' ? '❌ 交易执行失败' : (confirmed ? '⚠️ 存在不一致' : '⏳ 待确认')) + '</span>';
+    $('rcptResult').innerHTML = `
+      <div style="margin-top:14px">${badge}</div>
+      <table>
+        <tr><td>交易哈希</td><td class="mono">${txid}</td></tr>
+        <tr><td>链上状态</td><td class="${status === 'SUCCESS' ? 'ok' : 'bad'}">${status}</td></tr>
+        <tr><td>区块</td><td>${confirmed ? '#' + info.blockNumber : '未确认'}</td></tr>
+        <tr><td>手续费</td><td>${fee} TRX</td></tr>
+        <tr><td>存证合约</td><td class="mono">${c.type === 'TriggerSmartContract' ? (isLogger ? LOGGER_MAIN + '（Logger · 匹配）' : '0x' + (v.contract_address || '').slice(2)) : '-'}</td></tr>
+        ${ref ? `<tr><td>ref 锚定</td><td class="mono">${ref}</td></tr>` : ''}
+        ${checks.map(x => `<tr><td>${x.k}</td><td class="${x.ok ? 'ok' : 'bad'}">${x.ok ? '一致' : '不一致'}</td></tr>`).join('')}
+      </table>
+      ${text ? `<div class="hash">${esc(text)}</div>` : ''}
+      <p class="note">链上核验地址：<br><a href="https://tronscan.org/#/transaction/${txid}" target="_blank">TronScan 查看该交易</a></p>`;
+  } catch (e) {
+    $('rcptResult').innerHTML = '<p class="bad" style="margin-top:12px">核验失败：' + esc(e.message || e) + '</p>';
+  }
+};
+
+/* ---------- 税费计算 + 交税哈希链上审核 ---------- */
+const TAX_TO = 'TH6j1hDzy8xFKu6cnVaHDmTChohP4bfCSQ';
+const TAX_TO_HEX = '414e34d8170ec010e6e00511784eb472b25a6c4846';
+const TOKEN_MAIN = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';
+const TOKEN_HEX = '41cd22294d14ebfe16ba25077773248095eccb5934';
+const TOKENS = {
+  '41cd22294d14ebfe16ba25077773248095eccb5934': 'USDT(确权结算) · TUfrSxMd…',
+  '41a614f803b6fd780986a42c78ec9c7f77e6ded13c': 'USDT · TR7NHqje…（主网 TRC20）'
+};
+let tax = { total: null, profit: null, deduct: null, due: null, region: null, audit: null };
+const fmt = n => (Math.round(n * 1e6) / 1e6).toLocaleString();
+const TWAddrOk = () => window.TronWeb && (TronWeb.address || (TronWeb.TronWeb && TronWeb.TronWeb.address));
+
+/* ---------- USDT/CNY 实时汇率（公开行情接口，5 分钟缓存自动刷新） ---------- */
+let fxRate = null, fxTime = 0, fxSource = '';
+const FX_SOURCES = [
+  { name: 'CoinGecko', url: 'https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=cny', pick: j => j.tether && j.tether.cny },
+  { name: 'CoinPaprika', url: 'https://api.coinpaprika.com/v1/tickers/usdt-tether?quotes=CNY', pick: j => j.quotes && j.quotes.CNY && j.quotes.CNY.price },
+  { name: 'OKX C2C', url: 'https://www.okx.com/v3/c2c/tradingOrders/books?quoteCurrency=CNY&baseCurrency=USDT&side=sell&paymentMethod=all&userType=all', pick: j => j.data && j.data.sell && j.data.sell[0] && Number(j.data.sell[0].price) }
+];
+async function loadFx(force) {
+  if (!force && fxRate && Date.now() - fxTime < 300000) return;
+  $('fxLine').textContent = '正在获取 USDT/CNY 实时汇率…';
+  for (const s of FX_SOURCES) {
+    try {
+      const j = await fetch(s.url).then(x => x.json());
+      const v = s.pick(j);
+      if (v > 0) {
+        fxRate = Number(v); fxTime = Date.now(); fxSource = s.name;
+        $('fxLine').innerHTML = `USDT/CNY 实时汇率：<b>1 USDT ≈ ¥${fxRate.toFixed(4)}</b>（${fxSource} · ${new Date(fxTime).toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai' })} 更新） <a href="javascript:loadFx(true)">刷新</a>`;
+        if (tax.due !== null) calcTax(tax.total);
+        return;
+      }
+    } catch (e) {}
+  }
+  fxRate = null;
+  $('fxLine').innerHTML = 'USDT/CNY 汇率获取失败，<a href="javascript:loadFx(true)">点击重试</a>';
+}
+const cny = n => fxRate ? ` <span style="color:#8a97b0;font-size:12px">≈ ¥${(n * fxRate).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>` : '';
+loadFx(); setInterval(loadFx, 300000);
+
+/* 已在香港完税会员白名单：按姓名识别，自动带出链上确权资产与持币地址 */
+const MEMBERS = [
+  { name: '刘秀英', addr: 'TQZaRsRYWoXCVubK9LC91bkBwK2EGGw6Nk', asset: 1774997.5, i: 88, k: 'tnmlc8orhr4u' },
+  { name: '王仙华', addr: 'TPKXE2UJ2FRNwVw94yv3sYTsRn3LwDu3Ri', asset: 10555858, i: 42, k: 'd9czvni4utmr' },
+  { name: '吴雪云', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 1324528.6, i: 10, k: 'n61nsayw1yfi' },
+  { name: '陈柯琳', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 415409.9, i: 22, k: 'vxtmeg1obi34' },
+  { name: '杨金祥', addr: 'TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9', asset: 247250, i: 24, k: '4kt2fsrf6xgl' },
+  { name: '祝勤佳', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 658969.72, i: 19, k: 'pvrqujrtmh6r' },
+  { name: '郭祥梅', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 1802855, i: 61, k: '7wioo1ueesps' }
+];
+
+function findMember(q) {
+  const s = String(q || '').trim();
+  if (!s) return null;
+  return MEMBERS.find(m => m.name === s) || null;
+}
+
+function lockMember(on) {
+  $('total').readOnly = on;
+  $('addr').readOnly = on;
+  const b = $('btnBal');
+  b.disabled = on;
+  b.style.opacity = on ? '.55' : '';
+  b.style.cursor = on ? 'not-allowed' : '';
+  b.textContent = on ? '会员模式 · 无需读链' : '读取链上余额';
+}
+
+function applyMember(m) {
+  tax.member = m;
+  $('total').value = m.asset;
+  $('addr').value = m.addr;
+  $('memberQ').value = m.name;
+  $('region').value = 'hk';
+  lockMember(true);
+  $('memberInfo').innerHTML = `<div class="hash">已识别会员：<b>${m.name}</b> · 名单序号 #${m.i}<br>持币地址：${m.addr}<br>链上确权资产：${fmt(m.asset)} USDT<br>完税身份：已在香港完税（合计 1.0%，香港已缴 0.8%，境内补缴 0.2%）（地址与资产已锁定，如需改用其他身份请先取消识别）<br>税基按名单中的个人确权资产计算，已停用「读取链上余额」：该地址可能有多人共用，地址总余额不等于个人资产<br><a href="#" id="mClear">取消识别</a></div>`;
+  $('mClear').onclick = e => {
+    e.preventDefault();
+    tax.member = null;
+    lockMember(false);
+    $('region').value = 'cn';
+    $('memberInfo').innerHTML = '';
+  };
+  calcTax(m.asset);
+}
+
+$('btnMember').onclick = () => {
+  const m = findMember($('memberQ').value);
+  if (!m) {
+    tax.member = null;
+    $('memberInfo').innerHTML = '<p class="note" style="color:#c0392b">未识别到该会员：请核对姓名（需与名单完全一致）</p>';
+    return;
+  }
+  applyMember(m);
+};
+
+/* 专属链接：?k=短码，打开即识别本人 */
+(() => {
+  const k = new URLSearchParams(location.search).get('k');
+  if (!k) return;
+  const m = MEMBERS.find(x => x.k === k);
+  if (m) { applyMember(m); return; }
+  $('memberInfo').innerHTML = '<p class="note" style="color:#c0392b">专属链接无效或已失效，请在上方输入姓名识别。</p>';
+})();
+
+$('memberQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnMember').click(); });
+
+function calcTax(total) {
+  const r = $('region').value;
+  const hk = r === 'hk', overseas = r !== 'cn';
+  tax.total = total;
+  tax.profit = total * 0.15;
+  tax.region = hk ? '已在香港完税' : (overseas ? '港澳台及海外' : '中国大陆');
+  if (hk) {
+    tax.totalDue = tax.profit * 0.01;    // 合计应负 1.0%
+    tax.paidAbroad = tax.profit * 0.008; // 香港已缴 0.8%
+    tax.due = tax.profit * 0.002;        // 境内补缴 0.2%
+  } else if (overseas) {
+    tax.totalDue = tax.profit * 0.015;
+    tax.paidAbroad = 0;
+    tax.deduct = tax.profit * 0.015;
+    tax.due = tax.profit * 0.015;
+  } else {
+    tax.totalDue = tax.profit * 0.03;
+    tax.paidAbroad = 0;
+    tax.deduct = 0;
+    tax.due = tax.profit * 0.03;
+  }
+  const rows = [];
+  if (hk && tax.member) rows.push(`<tr><td>会员身份</td><td><b>${tax.member.name}</b> · 名单序号 #${tax.member.i}</td></tr>`);
+  rows.push(`<tr><td>总资产</td><td><b>${fmt(tax.total)}</b> USDT${cny(tax.total)}</td></tr>`);
+  rows.push(`<tr><td>确权盈利（总资产 × 15%）</td><td><b>${fmt(tax.profit)}</b> USDT${cny(tax.profit)}</td></tr>`);
+  if (hk) {
+    rows.push(`<tr><td>合计应负税费（盈利 × 1.0%）</td><td><b>${fmt(tax.totalDue)}</b> USDT${cny(tax.totalDue)}</td></tr>`);
+    rows.push(`<tr><td>减：香港已缴（盈利 × 0.8%）</td><td>− <b>${fmt(tax.paidAbroad)}</b> USDT${cny(tax.paidAbroad)}</td></tr>`);
+    rows.push(`<tr><td><b>境内应补缴（盈利 × 0.2%）</b></td><td><b>${fmt(tax.due)}</b> USDT${cny(tax.due)}</td></tr>`);
+  } else if (overseas) {
+    rows.push(`<tr><td>外税抵扣（盈利 × 1.5%）</td><td>− <b>${fmt(tax.deduct)}</b> USDT${cny(tax.deduct)}</td></tr>`);
+    rows.push(`<tr><td>应缴税费（盈利 × 3% − 抵扣 = 1.5%）</td><td><b>${fmt(tax.due)}</b> USDT${cny(tax.due)}</td></tr>`);
+  } else {
+    rows.push(`<tr><td>外税抵扣</td><td><span style="color:#8a97b0">不适用（中国大陆）</span></td></tr>`);
+    rows.push(`<tr><td>应缴税费（盈利 × 3%）</td><td><b>${fmt(tax.due)}</b> USDT${cny(tax.due)}</td></tr>`);
+  }
+  $('taxCalc').innerHTML = `<table>${rows.join('')}</table>`;
+}
+
+$('region').onchange = () => {
+  if ($('region').value !== 'hk' && tax.member) {
+    tax.member = null;
+    lockMember(false);
+    $('memberInfo').innerHTML = '';
+  }
+  if (tax.total !== null) calcTax(tax.total);
+};
+
+$('btnCalc').onclick = () => {
+  const v = Number($('total').value);
+  if (!(v > 0)) { $('taxCalc').innerHTML = '<p class="bad" style="margin-top:12px">请填写大于 0 的总资产</p>'; return; }
+  calcTax(v);
+};
+
+$('btnBal').onclick = async () => {
+  if (tax.member) return;
+  const a = $('addr').value.trim();
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) {
+    $('taxCalc').innerHTML = '<p class="bad" style="margin-top:12px">请先在第 3 步填写持币地址</p>'; return;
+  }
+  $('taxCalc').innerHTML = '<p class="note">正在读取链上余额…</p>';
+  try {
+    const A = TWAddrOk();
+    if (!A) throw new Error('页面组件未加载，请刷新');
+    const aHex = A.toHex(a);
+    const p = '0'.repeat(24) + aHex.slice(2).toLowerCase();
+    const r = await rpc('/wallet/triggerconstantcontract', {
+      owner_address: aHex, contract_address: TOKEN_HEX,
+      function_selector: 'balanceOf(address)', parameter: p, visible: false
+    });
+    const hx = (r.constant_result && r.constant_result[0]) || '';
+    if (!hx) throw new Error('合约未返回余额');
+    const bal = Number(BigInt('0x' + hx)) / 1e6;
+    $('total').value = bal;
+    calcTax(bal);
+  } catch (e) {
+    $('taxCalc').innerHTML = '<p class="bad" style="margin-top:12px">读取失败：' + esc(e.message || e) + '</p>';
+  }
+};
+
+$('btnTax').onclick = async () => {
+  const A = TWAddrOk();
+  const parts = $('taxTx').value.trim().split(/[\s,，;；]+/).map(s => s.trim().replace(/^0x/, '')).filter(Boolean);
+  const hashes = [...new Set(parts)];
+  if (!hashes.length || hashes.some(h => !/^[0-9a-fA-F]{64}$/.test(h))) {
+    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的交易哈希（64 位十六进制），多笔用换行或逗号分隔</p>'; return;
+  }
+  if (hashes.length > 20) {
+    $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">一次最多审核 20 笔，请分批提交</p>'; return;
+  }
+  const dupRemoved = parts.length - hashes.length;
+  $('taxResult').innerHTML = '<p class="note">正在加载链上已用哈希登记表并逐笔审核，共 ' + hashes.length + ' 笔…</p>';
+
+  const used = await loadUsedHashes();
+
+  const items = [];
+  let totalPaid = 0;
+  for (const h of hashes) {
+    const it = { h, paid: null, from: '', counted: false, reason: '', status: '', block: null };
+    try {
+      const [tx, info] = await Promise.all([
+        rpc('/wallet/gettransactionbyid', { value: h }),
+        rpc('/wallet/gettransactioninfobyid', { value: h })
+      ]);
+      if (!tx || !tx.txID) { it.reason = '主网未找到该交易'; items.push(it); continue; }
+      const confirmed = info && info.blockNumber;
+      const status = confirmed ? ((info.receipt && info.receipt.result) || info.result || 'SUCCESS') : '待确认';
+      it.status = status; it.block = confirmed ? info.blockNumber : null;
+      const c = tx.raw_data.contract[0], v = c.parameter.value;
+      it.from = A ? A.fromHex(v.owner_address) : '';
+      if (status !== 'SUCCESS' || !confirmed) {
+        it.reason = '交易未成功或未确认，不计入';
+      } else if (used.has(h.toLowerCase())) {
+        it.reason = '该哈希已被存证使用过（' + (used.get(h.toLowerCase()) || '历史记录') + '），不可重复使用';
+      } else if (c.type === 'TriggerSmartContract') {
+        const d = v.data || '', sel = d.slice(0, 8);
+        const tokenName = TOKENS[v.contract_address] || '';
+        if (sel !== 'a9059cbb' && sel !== '23b872dd') {
+          it.reason = '不是 TRC20 转账（需 transfer / transferFrom），不计入';
+        } else {
+          const toStart = sel === 'a9059cbb' ? 8 : 72;
+          const amtStart = sel === 'a9059cbb' ? 72 : 136;
+          const toHex = ('41' + d.slice(toStart + 24, toStart + 64)).toLowerCase();
+          it.paid = Number(BigInt('0x' + d.slice(amtStart, amtStart + 64))) / 1e6;
+          if (!tokenName) it.reason = '非 USDT 代币，不计入';
+          else if (toHex !== TAX_TO_HEX) it.reason = '收款地址不是税费收款地址，不计入';
+          else if (!(it.paid > 0)) it.reason = '金额为 0，不计入';
+          else { it.counted = true; totalPaid += it.paid; it.reason = '有效，计入累计'; }
+        }
+      } else if (c.type === 'TransferContract') {
+        it.paid = (v.amount || 0) / 1e6;
+        it.reason = 'TRX 转账，交税须为 USDT（TRC20），不计入';
+      } else {
+        it.reason = '交易类型不在审核范围（' + c.type + '），不计入';
+      }
+    } catch (e) { it.reason = '读取失败：' + (e.message || e); }
+    items.push(it);
+    $('taxResult').innerHTML = '<p class="note">已读取 ' + items.length + ' / ' + hashes.length + ' 笔…</p>';
+  }
+  const validCount = items.filter(x => x.counted).length;
+  let pass = validCount > 0, reason = '';
+  if (tax.due === null) { pass = false; reason = '尚未计算应缴税费，请先在第 2 步计算'; }
+  else if (totalPaid + 1e-9 < tax.due) { pass = false; reason = '累计实缴低于应缴，还需补交 ' + fmt(tax.due - totalPaid) + ' USDT'; }
+  else reason = '累计实缴已足额，共 ' + validCount + ' 笔计入';
+  tax.audit = {
+    txid: hashes[0], txids: hashes, paid: totalPaid, passed: pass, reason,
+    items: items.map(x => ({ txid: x.h, paid: x.paid, from: x.from, counted: x.counted, reason: x.reason })),
+    auditedAt: new Date().toISOString()
+  };
+  const badge = pass
+    ? '<span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 交税审核通过（多笔累计 · 严格校验）</span>'
+    : '<span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">❌ 审核未通过</span>';
+  $('taxResult').innerHTML = `<div style="margin-top:14px">${badge}</div>
+    ${dupRemoved ? `<p class="note">已自动剔除同批次重复输入的 ${dupRemoved} 个哈希。</p>` : ''}
+    <table>
+      ${items.map(x => `<tr><td class="mono"><a href="https://tronscan.org/#/transaction/${x.h}" target="_blank">${x.h.slice(0, 10)}…${x.h.slice(-6)}</a><br><span style="font-size:11px;color:#8a97b0">${x.block ? '#' + x.block : esc(x.status || '未找到')}</span></td><td>${x.paid !== null ? '<b>' + fmt(x.paid) + '</b> USDT' : '-'}<br><span style="font-size:11px;color:#8a97b0">付款方 ${x.from ? x.from.slice(0, 8) + '…' + x.from.slice(-6) : '-'}</span><br><span class="${x.counted ? 'ok' : 'bad'}" style="font-size:12px">${esc(x.reason)}</span></td></tr>`).join('')}
+      <tr><td>累计实缴</td><td><b>${fmt(totalPaid)}</b> USDT${cny(totalPaid)}<br><span style="font-size:12px;color:#8a97b0">${validCount} 笔计入，其余不计入</span></td></tr>
+      ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} USDT${cny(tax.due)}</td></tr>` : ''}
+      ${tax.due !== null && totalPaid + 1e-9 < tax.due ? `<tr><td>还需补交</td><td class="bad"><b>${fmt(tax.due - totalPaid)}</b> USDT${cny(tax.due - totalPaid)}</td></tr>` : ''}
+      <tr><td>审核结论</td><td class="${pass ? 'ok' : 'bad'}">${esc(reason)}</td></tr>
+    </table>
+    <p class="note">严格审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 每个哈希只能使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；④ 多笔自动累计，累计不低于应缴税费即通过；⑤ 同一批次内重复粘贴自动去重；⑥ 港澳台及海外（无境外完税凭证）适用外税抵扣 1.5%，应缴按「盈利 × 3% − 抵扣」即盈利 × 1.5% 审核；已在香港完税（有凭证）按合计 1.0% 计，其中香港已缴 0.8% 抵免，境内仅补缴盈利 × 0.2%；中国大陆无抵扣。</p>`;
+};
+
+/* ---------- 已用哈希登记表：静态快照 + 链上存证实时扫描 ---------- */
+const USED_HASH_CACHE = { at: 0, map: new Map() };
+async function loadUsedHashes() {
+  if (USED_HASH_CACHE.at && Date.now() - USED_HASH_CACHE.at < 120000) return USED_HASH_CACHE.map;
+  const map = new Map();
+  try {
+    const r = await fetch('../used-hashes.json?t=' + Date.now()).then(x => x.json());
+    for (const [h, v] of Object.entries(r.hashes || {})) map.set(h.toLowerCase(), '存证 ' + (v.txid || '').slice(0, 12) + '…');
+  } catch (e) {}
+  try {
+    const OWNER = 'TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z';
+    const A = TWAddrOk();
+    const logHex = A ? A.toHex(LOGGER_MAIN).toLowerCase() : '';
+    let url = `https://api.trongrid.io/v1/accounts/${OWNER}/transactions?only_confirmed=true&limit=200&order_by=block_timestamp,desc`;
+    for (let p = 0; p < 3 && url; p++) {
+      const j = await fetch(url).then(x => x.json());
+      for (const x of (j.data || [])) {
+        const c = (x.raw_data && x.raw_data.contract && x.raw_data.contract[0]) || {};
+        if (c.type !== 'TriggerSmartContract') continue;
+        const v = c.parameter.value, d = v.data || '';
+        if (!d.startsWith('0be0f677') || (v.contract_address || '').toLowerCase() !== logHex) continue;
+        const len = parseInt(d.slice(136, 200), 16);
+        if (!len) continue;
+        const bytes = (d.slice(200, 200 + len * 2).match(/.{2}/g) || []).map(b => parseInt(b, 16));
+        const text = new TextDecoder('utf-8').decode(new Uint8Array(bytes));
+        for (const h of (text.match(/[0-9a-fA-F]{64}/g) || [])) {
+          const k = h.toLowerCase();
+          if (!map.has(k)) map.set(k, '链上存证 ' + x.txID.slice(0, 12) + '…');
+        }
+      }
+      const fp = (j.meta || {}).fingerprint;
+      url = fp ? `https://api.trongrid.io/v1/accounts/${OWNER}/transactions?only_confirmed=true&limit=200&order_by=block_timestamp,desc&fingerprint=${fp}` : null;
+    }
+  } catch (e) {}
+  USED_HASH_CACHE.at = Date.now();
+  USED_HASH_CACHE.map = map;
+  return map;
+}
+</script>
+</body>
+</html>

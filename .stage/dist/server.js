@@ -1,0 +1,83 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.join(__dirname, 'public');
+const PORT = process.env.PORT || 8000;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.pdf': 'application/pdf'
+};
+
+function send(res, code, type, body, extra) {
+  const headers = Object.assign({ 'Content-Type': type, 'X-Content-Type-Options': 'nosniff' }, extra || {});
+  res.writeHead(code, headers);
+  res.end(body);
+}
+
+function send404(res) {
+  fs.readFile(path.join(ROOT, '404.html'), (err, buf) => {
+    if (err) return send(res, 404, 'text/plain; charset=utf-8', 'Not Found');
+    send(res, 404, 'text/html; charset=utf-8', buf, { 'Cache-Control': 'no-store' });
+  });
+}
+
+function serveFile(res, filePath, ext) {
+  fs.readFile(filePath, (err, buf) => {
+    if (err) return send404(res);
+    send(res, 200, MIME[ext] || 'application/octet-stream', buf, {
+      'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=300'
+    });
+  });
+}
+
+http.createServer((req, res) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return send(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed');
+  }
+  let pathname;
+  try {
+    pathname = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
+  } catch (e) {
+    return send(res, 400, 'text/plain; charset=utf-8', 'Bad Request');
+  }
+  if (pathname.indexOf('\0') !== -1 || pathname.split('/').indexOf('..') !== -1) {
+    return send(res, 400, 'text/plain; charset=utf-8', 'Bad Request');
+  }
+  const raw = req.url || '';
+  const query = raw.indexOf('?') !== -1 ? raw.slice(raw.indexOf('?')) : '';
+  const target = path.join(ROOT, pathname);
+
+  fs.stat(target, (err, st) => {
+    if (!err && st.isDirectory()) {
+      if (!pathname.endsWith('/')) {
+        return send(res, 301, 'text/plain; charset=utf-8', 'Moved Permanently', {
+          Location: pathname + '/' + query
+        });
+      }
+      const idx = path.join(target, 'index.html');
+      return fs.stat(idx, (e2, s2) => {
+        if (!e2 && s2.isFile()) return serveFile(res, idx, '.html');
+        return send404(res);
+      });
+    }
+    if (!err && st.isFile()) {
+      let ext = path.extname(target).toLowerCase();
+      if (!ext) ext = '.html';
+      return serveFile(res, target, ext);
+    }
+    return send404(res);
+  });
+}).listen(PORT, '0.0.0.0', () => console.log('listening on ' + PORT));

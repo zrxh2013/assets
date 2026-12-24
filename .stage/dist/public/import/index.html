@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>司法公正确权 · 扫码添加代币</title>
+<meta name="description" content="扫码将 USDT(确权结算) 添加至 TronLink、imToken、TokenPocket 等钱包：自动填写合约地址、符号与精度，仅显示链上数量。">
+<meta name="keywords" content="司法公正确权,区块链存证,TRON主网,存证核验,确权查询,TRC20,USDT确权结算,链上存证">
+<link rel="canonical" href="https://37qnc19vk479wcrw9p3.traesite.cn/import/">
+<meta property="og:title" content="司法公正确权 · 扫码添加代币">
+<meta property="og:description" content="扫码将 USDT(确权结算) 添加至 TronLink、imToken、TokenPocket 等钱包：自动填写合约地址、符号与精度，仅显示链上数量。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://37qnc19vk479wcrw9p3.traesite.cn/import/">
+<meta name="robots" content="index,follow">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1b2a4a}
+header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:30px 20px 46px;text-align:center}
+header h1{font-size:19px;letter-spacing:1px}
+header p{font-size:12px;opacity:.75;margin-top:6px}
+.hdrBadge{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:20px;font-size:12px;background:rgba(201,162,75,.25);color:#f0d9a8;border:1px solid rgba(201,162,75,.5)}
+main{max-width:640px;margin:-26px auto 40px;padding:0 16px}
+.card{background:#fff;border-radius:14px;padding:20px;box-shadow:0 4px 18px rgba(22,33,62,.07);margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:12px}
+button{width:100%;padding:14px;border:0;border-radius:10px;font-size:15px;cursor:pointer;margin-top:12px;background:#16213e;color:#fff}
+button.gold{background:linear-gradient(135deg,#c9a24b,#b08a35);color:#fff;font-weight:600}
+button.ghost{background:#eef1f6;color:#1f3a5f}
+.note{font-size:12px;color:#8a97b0;line-height:1.8;margin-top:12px}
+.hint{color:#c0392b;font-weight:600;font-size:12px;line-height:1.8;margin-top:8px}
+.qrBox{text-align:center;padding:8px 0 2px}
+.qrBox img{width:200px;height:200px;background:#fff;border:1px solid #e6ebf3;border-radius:12px;padding:10px}
+.qrBox p{font-size:12px;color:#5a6a8a;margin-top:8px;line-height:1.7}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+td{padding:9px 4px;border-bottom:1px solid #eef1f6;vertical-align:top;word-break:break-all}
+td:first-child{color:#5a6a8a;width:84px;white-space:nowrap}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.guide{background:#f7f9fc;border:1px solid #e6ebf3;border-radius:9px;padding:12px;font-size:13px;line-height:1.9;margin-top:12px}
+#msg{text-align:center;font-size:13px;padding:8px 0 0;min-height:20px}
+.good{color:#1e8e5a}.bad{color:#c0392b}
+a{color:#1f3a5f}
+footer{text-align:center;font-size:12px;color:#8a97b0;padding:18px}
+</style>
+</head>
+<body>
+<header>
+  <h1>司法公正确权 · 扫码添加代币</h1>
+  <p>USDT(确权结算) · TRC20 · TRON 主网</p>
+  <span class="hdrBadge">📣 确权广播专用</span>
+</header>
+<main>
+  <div class="card">
+    <h2>📷 第一步：扫码进入本页</h2>
+    <div class="qrBox">
+      <img src="import-qr.svg" alt="扫码打开添加代币页">
+      <p>用手机相机或钱包「扫一扫」扫描上方二维码<br>在手机钱包内置浏览器中打开本页，再点下方按钮</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📲 第二步：添加代币</h2>
+    <button class="gold" id="btnImport">一键添加 USDT(确权结算) 到钱包</button>
+    <p class="hint">提示：请完成存证确权标记解除后再操作此功能。</p>
+    <button class="ghost" id="btnCopy">复制合约地址（手动添加用）</button>
+    <div id="msg"></div>
+    <div class="guide">
+      <b>钱包内手动添加（10 秒）</b><br>
+      TronLink：资产页 →「+ / 添加代币」→ 粘贴合约地址 → 确认<br>
+      imToken：资产页 →「+」→ 自定义代币 → 填合约地址、符号 USDT、精度 6<br>
+      TokenPocket / Bitget：资产页 →「添加代币」→ 粘贴合约地址<br>
+      添加后钱包即显示 USDT(确权结算) 数量。
+    </div>
+    <table>
+      <tr><td>网络</td><td>TRON 主网（TRC20）</td></tr>
+      <tr><td>代币符号</td><td>USDT</td></tr>
+      <tr><td>精度</td><td>6</td></tr>
+      <tr><td>合约地址</td><td class="mono" id="contractAddr"></td></tr>
+    </table>
+    <p class="note">添加代币仅让钱包显示该资产，不发起任何转账、不消耗 TRX。添加后显示的是链上余额数量；代币无市场报价，钱包不显示折算估值。同名风险提示不影响数量显示；当前代币处于确权标记锁定中，解除前不可转账。</p>
+  </div>
+</main>
+<footer><a href="/">返回确权查询页</a> · 本页为只读工具，不发起交易</footer>
+<script>
+const $ = id => document.getElementById(id);
+const T = { address: 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM', symbol: 'USDT', decimals: 6 };
+$('contractAddr').textContent = T.address;
+function toast(text, ok) { const m = $('msg'); m.textContent = text; m.className = ok ? 'good' : 'bad'; }
+
+$('btnCopy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(T.address);
+    toast('合约地址已复制：' + T.address, true);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = T.address; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('合约地址已复制', true); }
+    catch (e2) { toast('请手动复制：' + T.address, false); }
+    ta.remove();
+  }
+};
+
+$('btnImport').onclick = async () => {
+  const provider = window.tronLink || (window.tronWeb && window.tronWeb.tronLink) || null;
+  if (provider && typeof provider.request === 'function') {
+    try {
+      const r = await provider.request({
+        method: 'wallet_watchAsset',
+        params: { type: 'TRC20', options: { address: T.address, symbol: T.symbol, decimals: T.decimals } }
+      });
+      if (r) { toast('已向钱包发送添加请求，请在钱包中确认', true); return; }
+    } catch (e) { /* 不支持则走复制+指引 */ }
+  }
+  await $('btnCopy').onclick();
+  toast(provider ? '当前钱包不支持一键添加，已复制合约地址，请按上方指引手动添加' : '未检测到钱包，已复制合约地址，请在手机钱包中按指引添加', true);
+};
+</script>
+</body>
+</html>

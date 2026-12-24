@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>页面跳转中 · 司法公正确权</title>
+<meta name="robots" content="noindex">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1b2a4a;text-align:center;padding:60px 20px}
+h1{font-size:17px;margin-bottom:10px}
+p{font-size:13px;color:#5a6a8a;line-height:1.9}
+a{color:#1f3a5f}
+.box{background:#fff;border-radius:14px;padding:24px;max-width:420px;margin:0 auto;box-shadow:0 4px 18px rgba(22,33,62,.07)}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>正在检查地址…</h1>
+  <p id="tip">若链接缺少结尾斜杠，将自动补全。</p>
+  <p id="links"></p>
+</div>
+<script>
+var pages = ['entry', 'apply', 'tax-apply', 'receipt', 'verify', 'transfer', 'import'];
+var p = location.pathname.replace(/\/+$/, '');
+var seg = p.split('/').pop();
+if (pages.indexOf(seg) > -1) {
+  location.replace(p + '/' + location.search + location.hash);
+} else {
+  document.getElementById('tip').textContent = '页面不存在，请从下方入口进入。';
+}
+document.getElementById('links').innerHTML = pages.map(function (x) {
+  return '<a href="/' + x + '/">/' + x + '/</a>';
+}).join(' · ') + ' · <a href="/">首页</a>';
+</script>
+</body>
+</html>
