@@ -241,6 +241,8 @@ function validInput() {
 async function queryWallet() {
   const address = validInput();
   if (!address) return;
+  currentQuery = address;
+  if (!listening) startListening();
   const button = $('queryBtn');
   button.disabled = true;
   button.textContent = '正在读取链上数据…';
@@ -347,7 +349,7 @@ const TOKEN_BASE58 = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';
 const SEEN_KEY = 'quequan-watch-seen-v1';
 const FEED_LIMIT = 30;
 const POLL_MS = 30000;
-let listenTimer = null, listening = false, lastCheckAt = 0, lastScanError = '', feed = [];
+let listenTimer = null, listening = false, lastCheckAt = 0, lastScanError = '', feed = [], currentQuery = '';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -432,6 +434,7 @@ function renderListen() {
   $('listenState').textContent = listening ? '监听中' : '已停止';
   $('listenBtn').textContent = listening ? '停止监听' : '开启监听';
   const parts = ['每 30 秒检查一次'];
+  if (!items.length && !currentQuery) parts.push('暂无观察地址，添加或查询地址后自动监听');
   if (lastCheckAt) parts.push('上次检查：' + timeText(lastCheckAt));
   if (lastScanError) parts.push('最近一次检查失败：' + lastScanError);
   $('listenMeta').textContent = parts.join(' · ');
@@ -442,8 +445,13 @@ function renderListen() {
 }
 
 async function pollOnce() {
-  const targets = Array.from(new Set(items.map(x => x.address)));
-  if (!targets.length) { lastCheckAt = Date.now(); renderListen(); return; }
+  const targets = Array.from(new Set(items.map(x => x.address).concat(currentQuery ? [currentQuery] : [])));
+  if (!targets.length) {
+    lastCheckAt = Date.now();
+    lastScanError = '';
+    renderListen();
+    return;
+  }
   lastScanError = '';
   for (const address of targets) {
     try {
@@ -499,10 +507,11 @@ $('notifyBtn').onclick = async () => {
   renderFeed();
   renderListen();
   if (items.length) await refreshAll();
-  if (items.length) startListening();
+  startListening();
   const initialAddress = new URLSearchParams(location.search).get('address');
   if (!initialAddress || !ADDRESS_RE.test(initialAddress)) return;
   $('address').value = initialAddress;
+  currentQuery = initialAddress;
   const saved = items.find(x => x.address === initialAddress);
   if (saved && !saved.error && saved.balance !== null) {
     $('queryResult').innerHTML = resultHtml(initialAddress, saved);
