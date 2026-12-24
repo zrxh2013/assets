@@ -242,7 +242,7 @@ async function queryWallet() {
   const address = validInput();
   if (!address) return;
   currentQuery = address;
-  if (!listening) startListening();
+  ensureListening();
   const button = $('queryBtn');
   button.disabled = true;
   button.textContent = '正在读取链上数据…';
@@ -325,7 +325,7 @@ $('addBtn').onclick = async () => {
   saveItems();
   $('queryResult').innerHTML = '<p class="note ok">地址已保存到观察列表，正在读取链上余额…</p>';
   await refreshOne(address);
-  if (!listening) startListening();
+  ensureListening();
   const saved = items.find(x => x.address === address);
   if (saved && !saved.error && saved.balance !== null) $('queryResult').innerHTML = resultHtml(address, saved);
   else if (saved && saved.error) $('queryResult').innerHTML = '<p class="note bad">地址已保存，但读取失败：' + esc(saved.error) + '</p>';
@@ -349,7 +349,7 @@ const TOKEN_BASE58 = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';
 const SEEN_KEY = 'quequan-watch-seen-v1';
 const FEED_LIMIT = 30;
 const POLL_MS = 30000;
-let listenTimer = null, listening = false, lastCheckAt = 0, lastScanError = '', feed = [], currentQuery = '';
+let listenTimer = null, listening = false, polling = false, lastCheckAt = 0, lastScanError = '', feed = [], currentQuery = '';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -445,30 +445,36 @@ function renderListen() {
 }
 
 async function pollOnce() {
-  const targets = Array.from(new Set(items.map(x => x.address).concat(currentQuery ? [currentQuery] : [])));
-  if (!targets.length) {
-    lastCheckAt = Date.now();
-    lastScanError = '';
-    renderListen();
-    return;
-  }
-  lastScanError = '';
-  for (const address of targets) {
-    try {
-      const fresh = await scanAddress(address);
-      if (fresh.length) {
-        feed = fresh.slice().reverse().concat(feed).slice(0, FEED_LIMIT);
-        fresh.forEach(pushNotice);
-        renderFeed();
-        refreshOne(address);
-      }
-    } catch (e) {
-      lastScanError = String(e.message || e);
+  if (polling) return;
+  polling = true;
+  try {
+    const targets = Array.from(new Set(items.map(x => x.address).concat(currentQuery ? [currentQuery] : [])));
+    if (!targets.length) {
+      lastCheckAt = Date.now();
+      lastScanError = '';
+      renderListen();
+      return;
     }
-    await sleep(400);
+    lastScanError = '';
+    for (const address of targets) {
+      try {
+        const fresh = await scanAddress(address);
+        if (fresh.length) {
+          feed = fresh.slice().reverse().concat(feed).slice(0, FEED_LIMIT);
+          fresh.forEach(pushNotice);
+          renderFeed();
+          refreshOne(address);
+        }
+      } catch (e) {
+        lastScanError = String(e.message || e);
+      }
+      await sleep(400);
+    }
+    lastCheckAt = Date.now();
+    renderListen();
+  } finally {
+    polling = false;
   }
-  lastCheckAt = Date.now();
-  renderListen();
 }
 
 function startListening() {
@@ -485,6 +491,11 @@ function stopListening() {
   if (listenTimer) clearInterval(listenTimer);
   listenTimer = null;
   renderListen();
+}
+
+function ensureListening() {
+  if (listening) pollOnce();
+  else startListening();
 }
 
 $('listenBtn').onclick = () => { listening ? stopListening() : startListening(); };
