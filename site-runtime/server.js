@@ -1,6 +1,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const { handleWx } = require('./wx');
 
 const ROOT = path.join(__dirname, 'public');
 const PORT = process.env.PORT || 8000;
@@ -44,9 +45,6 @@ function serveFile(res, filePath, ext) {
 }
 
 http.createServer((req, res) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    return send(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed');
-  }
   let pathname;
   try {
     pathname = decodeURIComponent((req.url || '/').split('?')[0].split('#')[0]);
@@ -55,6 +53,17 @@ http.createServer((req, res) => {
   }
   if (pathname.indexOf('\0') !== -1 || pathname.split('/').indexOf('..') !== -1) {
     return send(res, 400, 'text/plain; charset=utf-8', 'Bad Request');
+  }
+  if (pathname.startsWith('/api/wx/')) {
+    const query = new URL(req.url || '/', 'http://localhost').searchParams;
+    handleWx(req, res, pathname, query).catch(() => {
+      if (!res.headersSent) send(res, 500, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: 'internal error' }));
+      else res.end();
+    });
+    return;
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return send(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed');
   }
   const raw = req.url || '';
   const query = raw.indexOf('?') !== -1 ? raw.slice(raw.indexOf('?')) : '';

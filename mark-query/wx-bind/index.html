@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>司法公正确权 · 微信入账通知绑定</title>
+<meta name="description" content="将 TRON 钱包地址与微信服务号绑定，接收 USDT（确权结算）入账订阅通知。">
+<link rel="canonical" href="https://37qnc19vk479wcrw9p3.traesite.cn/wx-bind/">
+<meta name="robots" content="index,follow">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#eef2f8,#f4f6fa 260px);color:#1b2a4a;line-height:1.6;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid #c9a24b;outline-offset:2px}
+header{background:radial-gradient(120% 170% at 88% -25%,rgba(201,162,75,.22),transparent 55%),linear-gradient(135deg,#141d33,#1f3a5f);color:#fff;padding:38px 20px 56px;text-align:center}
+header img{width:62px;height:62px;background:#fff;border-radius:15px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+header h1{font-size:20px;margin-top:12px;letter-spacing:1px;font-weight:600}
+header p{font-size:12px;opacity:.72;margin-top:6px}
+main{max-width:760px;margin:-30px auto 40px;padding:0 16px}
+.card{background:#fff;border:1px solid rgba(22,33,62,.04);border-radius:14px;padding:20px;box-shadow:0 4px 18px rgba(22,33,62,.07);margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px;color:#16213e}
+.num{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#16213e,#2a4a72);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+label{display:block;font-size:13px;color:#5a6a8a;margin:12px 0 6px}
+input{width:100%;padding:12px;border:1px solid #d8deea;border-radius:9px;font-size:14px;background:#fbfcfe;color:#1b2a4a}
+input:focus{outline:none;border-color:#c9a24b;box-shadow:0 0 0 3px rgba(201,162,75,.15)}
+button{width:100%;padding:13px;border:0;border-radius:9px;font-size:15px;font-weight:600;cursor:pointer;margin-top:14px;background:#16213e;color:#fff;transition:background .18s ease}
+button:hover{background:#1f3a5f}
+button.ghost{background:#eef1f7;color:#16213e}
+.note{font-size:12px;color:#8a97b0;line-height:1.8;margin-top:12px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 12px;border-radius:20px;background:#eef1f7;color:#5a6a8a}
+.tag.ok{background:#e6f5ec;color:#1e8e5a}
+.tag.wait{background:#fdf3e2;color:#a5761f}
+.steps{counter-reset:s;margin-top:6px}
+.step{position:relative;padding:12px 0 12px 34px;border-bottom:1px solid #eef1f6;font-size:14px}
+.step:last-child{border-bottom:0}
+.step::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:12px;width:22px;height:22px;border-radius:50%;background:#eef1f7;color:#16213e;font-size:12px;display:flex;align-items:center;justify-content:center}
+.step b{display:block;margin-bottom:4px}
+.step span{font-size:12.5px;color:#5a6a8a;line-height:1.8}
+.cmd{margin-top:12px;padding:13px;border:1px dashed #c9a24b;border-radius:10px;background:#fffdf6;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all}
+.status{font-size:13px;color:#5a6a8a;line-height:1.9;margin-top:8px}
+footer{text-align:center;font-size:12px;color:#93a1b8;padding:18px 16px 26px;line-height:1.9;border-top:1px solid #e6ecf4;max-width:760px;margin:0 auto}
+@media(max-width:480px){header h1{font-size:19px}input{font-size:16px}.card{padding:17px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="../badge-quequan.svg" alt="司法公正确权" onerror="this.style.display='none'">
+  <h1>微信入账通知绑定</h1>
+  <p>USDT（确权结算） · 服务号订阅通知</p>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="num">1</span>接入状态 <span id="stateTag" class="tag wait">检查中</span></h2>
+    <div id="status" class="status">正在读取服务号接入状态…</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>绑定步骤</h2>
+    <div class="steps">
+      <div class="step"><b>关注服务号</b><span>在微信中搜索并关注平台服务号，或扫描服务号二维码。</span></div>
+      <div class="step"><b>发送钱包地址</b><span>在服务号对话框直接发送你的 TRON 地址（T 开头 34 位），收到「绑定成功」即完成。</span></div>
+      <div class="step"><b>允许订阅通知</b><span>按服务号提示点击订阅；每次订阅通常允许推送一条通知。</span></div>
+      <div class="step"><b>接收入账通知</b><span>该地址收到 USDT（确权结算）后，服务号推送到账金额、付款地址与交易哈希。</span></div>
+    </div>
+    <label for="address">生成绑定指令</label>
+    <input id="address" placeholder="输入 T 开头 34 位地址" autocomplete="off" spellcheck="false">
+    <div id="cmd" class="cmd">输入有效地址后，这里显示需要发送到服务号的内容。</div>
+    <button id="copyBtn" class="ghost" type="button">复制绑定指令</button>
+    <p class="note">解绑方式：在服务号对话框发送「解绑 空格 地址」。平台不收集私钥、助记词或短信验证码。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>说明</h2>
+    <p class="note" style="margin-top:0">
+      订阅通知由微信官方通道下发，需要已认证服务号、模板审核通过，且用户本人订阅。
+      未关注、未订阅或解绑后不会推送。链上读取与绑定服务分离，页面本身不发起任何交易。
+    </p>
+  </section>
+</main>
+<footer>本页为绑定指引 · 不保管资产 · 不发起链上交易<br><a href="../watch/">返回观察钱包</a></footer>
+<script>
+const $ = id => document.getElementById(id);
+const ADDRESS_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+
+function renderCmd() {
+  const address = $('address').value.trim();
+  $('cmd').textContent = ADDRESS_RE.test(address)
+    ? address
+    : '输入有效地址后，这里显示需要发送到服务号的内容。';
+}
+$('address').addEventListener('input', renderCmd);
+
+$('copyBtn').onclick = async () => {
+  const address = $('address').value.trim();
+  if (!ADDRESS_RE.test(address)) {
+    $('cmd').textContent = '请先输入有效的 TRON 地址。';
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(address);
+    $('copyBtn').textContent = '已复制，请到服务号对话框发送';
+  } catch (e) {
+    $('copyBtn').textContent = '复制失败，请手动长按复制';
+  }
+  setTimeout(() => { $('copyBtn').textContent = '复制绑定指令'; }, 2500);
+};
+
+(async () => {
+  try {
+    const response = await fetch('../api/wx/status', { cache: 'no-store' });
+    const data = await response.json();
+    $('stateTag').className = 'tag ' + (data.configured && data.templateReady ? 'ok' : 'wait');
+    $('stateTag').textContent = data.configured && data.templateReady ? '已接入' : '待配置';
+    $('status').innerHTML =
+      '服务号凭证：' + (data.configured ? '已配置' : '未配置') + '<br>' +
+      '订阅通知模板：' + (data.templateReady ? '已配置' : '待审核配置') + '<br>' +
+      '已绑定地址数：' + data.boundAddresses + '<br>' +
+      '绑定数据持久化：' + (data.persistentStorage ? '已启用' : '未启用（重启可能丢失，需配置 WX_DATA_FILE）');
+  } catch (e) {
+    $('stateTag').textContent = '读取失败';
+    $('status').textContent = '无法读取接入状态，请稍后重试。';
+  }
+})();
+</script>
+</body>
+</html>
