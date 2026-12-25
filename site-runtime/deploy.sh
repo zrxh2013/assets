@@ -20,6 +20,37 @@ for f in "$WORK/execution-config.json" "$WORK/dist/run.sh" "$WORK/public/index.h
 done
 echo "已组装发布目录：$WORK"
 
+# 注入微信服务号凭证：从 wx.env 读取，只注入非空项，不打印具体值
+ENV_FILE=${ENV_FILE:-$WS/site-runtime/wx.env}
+if [ -f "$ENV_FILE" ]; then
+  python3 - "$WORK/execution-config.json" "$ENV_FILE" <<'PY'
+import json, sys
+cfg_path, env_path = sys.argv[1], sys.argv[2]
+values = {}
+for line in open(env_path, encoding='utf-8'):
+    line = line.strip()
+    if not line or line.startswith('#') or '=' not in line:
+        continue
+    key, val = line.split('=', 1)
+    values[key.strip()] = val.strip()
+keys = ['WX_APPID', 'WX_SECRET', 'WX_TOKEN', 'WX_TEMPLATE_ID', 'WX_INTERNAL_KEY', 'WX_DATA_FILE']
+cfg = json.load(open(cfg_path, encoding='utf-8'))
+runtime_env = cfg.setdefault('runtime', {}).setdefault('environment', {})
+filled = []
+for key in keys:
+    if values.get(key):
+        runtime_env[key] = values[key]
+        filled.append(key)
+json.dump(cfg, open(cfg_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
+missing = [k for k in keys[:4] if not values.get(k)]
+print('已注入凭证项：' + (', '.join(filled) if filled else '无'))
+if missing:
+    print('仍缺少（相关功能不可用）：' + ', '.join(missing))
+PY
+else
+  echo "未找到 $ENV_FILE，按未配置凭证部署"
+fi
+
 CREATE=$(sh "$CLI" deployments create \
   --site-id "$SITE_ID" \
   --type function-web \
