@@ -82,7 +82,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
   <div class="card">
     <h2><span class="num">2</span>税费核对</h2>
     <div class="row">
-      <div><input id="memberQ" placeholder="已在香港完税会员：输入姓名"></div>
+      <div><input id="memberQ" placeholder="确权人：输入姓名"></div>
       <div><button id="btnMember" class="ghost">自动识别</button></div>
     </div>
     <div id="memberInfo"></div>
@@ -137,6 +137,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
 </main>
 <footer>本页为申请工具 · 不上传文件 · 不自动发起链上交易</footer>
 <script src="../TronWeb.js"></script>
+<script src="../share-links.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const drop = $('drop'), fileInput = $('file'), preview = $('preview');
@@ -332,15 +333,7 @@ const cny = n => fxRate ? ` <span style="color:#8a97b0;font-size:12px">≈ ¥${(
 loadFx(); setInterval(loadFx, 300000);
 
 /* 已在香港完税会员白名单：按姓名识别，自动带出链上确权资产与持币地址 */
-const MEMBERS = [
-  { name: '刘秀英', addr: 'TQZaRsRYWoXCVubK9LC91bkBwK2EGGw6Nk', asset: 1774997.5, i: 88, k: 'tnmlc8orhr4u' },
-  { name: '王仙华', addr: 'TPKXE2UJ2FRNwVw94yv3sYTsRn3LwDu3Ri', asset: 10555858, i: 42, k: 'd9czvni4utmr' },
-  { name: '吴雪云', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 1324528.6, i: 10, k: 'n61nsayw1yfi' },
-  { name: '陈柯琳', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 415409.9, i: 22, k: 'vxtmeg1obi34' },
-  { name: '杨金祥', addr: 'TFYNzKTeR1A52CBzYkKxfxbjEPMG4R15N9', asset: 247250, i: 24, k: '4kt2fsrf6xgl' },
-  { name: '祝勤佳', addr: 'THYW5PC9tSo6cJWwtXWeQivkjy1JLhKVXd', asset: 658969.72, i: 19, k: 'pvrqujrtmh6r' },
-  { name: '郭祥梅', addr: 'TP7qG79SjYBkkUQnxTjse2dj5ngJVhx1QP', asset: 1802855, i: 61, k: '7wioo1ueesps' }
-];
+const MEMBERS = window.SHARE_MEMBERS || [];
 
 function findMember(q) {
   const s = String(q || '').trim();
@@ -363,9 +356,12 @@ function applyMember(m) {
   $('total').value = m.asset;
   $('addr').value = m.addr;
   $('memberQ').value = m.name;
-  $('region').value = 'hk';
+  $('region').value = m.tier === 'hk' ? 'hk' : 'cn';
   lockMember(true);
-  $('memberInfo').innerHTML = `<div class="hash">已识别会员：<b>${m.name}</b> · 名单序号 #${m.i}<br>持币地址：${m.addr}<br>链上确权资产：${fmt(m.asset)} USDT<br>完税身份：已在香港完税（合计 1.0%，香港已缴 0.8%，境内补缴 0.2%）（地址与资产已锁定，如需改用其他身份请先取消识别）<br>税基按名单中的个人确权资产计算，已停用「读取链上余额」：该地址可能有多人共用，地址总余额不等于个人资产<br><a href="#" id="mClear">取消识别</a></div>`;
+  const tierText = m.tier === 'hk'
+    ? '完税身份：已在香港完税（合计 1.0%，香港已缴 0.8%，境内补缴 0.2%）'
+    : '适用税档：中国大陆（盈利 × 3%）';
+  $('memberInfo').innerHTML = `<div class="hash">已识别确权人：<b>${m.name}</b> · 名单序号 #${m.no}<br>持币地址：${m.addr}<br>链上确权资产：${fmt(m.asset)} USDT<br>${tierText}（地址与资产已锁定，如需改用其他身份请先取消识别）<br>税基按名单中的个人确权资产计算，已停用「读取链上余额」：该地址可能有多人共用，地址总余额不等于个人资产<br><a href="#" id="mClear">取消识别</a></div>`;
   $('mClear').onclick = e => {
     e.preventDefault();
     tax.member = null;
