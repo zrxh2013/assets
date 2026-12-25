@@ -65,7 +65,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <div style="text-align:center;color:#8a97b0;font-size:12px;margin:16px 0">—— 或 ——</div>
     <label>方式 B：粘贴交税交易哈希（TRON 主网 txid，支持多笔累计）</label>
     <textarea id="taxTx" rows="2" placeholder="每行一个 64 位交易哈希，或用逗号分隔；必须为本人确权地址缴纳"></textarea>
-    <div class="noticeBox"><b>【税费缴纳与核验须知】</b><br>① <b>本人确权地址</b>缴纳：不受任何限制，多笔自动累计，累计达到应缴税费即通过核验。<br>② <b>第三方地址</b>代缴：所有款项必须来自<b>同一个付款地址</b>（不可多地址缴纳），可多笔累计，累计金额必须与应缴税费<b>百分百精准一致（精确到小数点）</b>，少缴需补足，多缴不予通过。<br>③ 本人确权地址与第三方地址不可混用。<br>④ 已通过第三方地址缴税但不符合上述标准的，可在下方「退回申请」提交哈希与付款地址，验证正确将<b>全额原路退回</b>（由平台确权广播地址发出）。</div>
+    <div class="noticeBox"><b>【税费缴纳与核验须知】</b><br>① <b>本人确权地址</b>缴纳：不受任何限制，多笔自动累计，累计达到应缴税费即通过核验。<br>② <b>第三方地址</b>代缴：所有款项必须来自<b>同一个付款地址</b>（不可多地址缴纳），可多笔累计，累计金额必须与应缴税费<b>百分百精准一致（精确到小数点）</b>，少缴需补足，多缴视为非本人操作不予通过。<br>③ 本人确权地址与第三方地址不可混用。<br>④ 已通过第三方地址缴税但不符合上述标准的，可在下方「退回申请」提交哈希与付款地址，验证正确将<b>全额原路退回</b>（由平台确权广播地址发出）。</div>
     <p class="note" style="margin-top:8px">严格审核：付款方须为本人确权地址；每个哈希仅可使用一次，已用于存证的哈希会被拒绝。</p>
     <button id="btnTax" class="ghost">链上自动审核交税哈希（多笔累计 · 精准校验）</button>
     <div id="taxResult"></div>
@@ -555,7 +555,7 @@ $('btnTax').onclick = async () => {
     else { pass = true; reason = '本人确权地址缴纳，累计实缴已足额，共 ' + selfN + ' 笔计入'; }
   } else {
     if (totalPaid + EPS < tax.due) { pass = false; reason = '第三方累计实缴低于应缴，还差 ' + fmt(tax.due - totalPaid) + ' USDT；累计金额必须与应缴百分百一致'; }
-    else if (totalPaid - EPS > tax.due) { pass = false; reason = '第三方累计实缴超出应缴 ' + fmt(totalPaid - tax.due) + ' USDT；金额必须与应缴百分百精准一致，请勿多缴'; }
+    else if (totalPaid - EPS > tax.due) { pass = false; reason = '第三方累计实缴超出应缴 ' + fmt(totalPaid - tax.due) + ' USDT；金额必须与应缴百分百精准一致，多缴视为非本人操作不予通过'; }
     else { pass = true; reason = '第三方单一地址缴纳，累计金额与应缴百分百一致，共 ' + thirdN + ' 笔计入'; }
   }
   tax.audit = {
@@ -573,11 +573,11 @@ $('btnTax').onclick = async () => {
       <tr><td>累计实缴</td><td><b>${fmt(totalPaid)}</b> USDT${cny(totalPaid)}<br><span style="font-size:12px;color:#8a97b0">${validCount} 笔计入，其余不计入</span></td></tr>
       ${tax.due !== null ? `<tr><td>应缴税费</td><td>${fmt(tax.due)} USDT${cny(tax.due)}</td></tr>` : ''}
       ${tax.due !== null && totalPaid + EPS < tax.due ? `<tr><td>还需补足</td><td class="bad"><b>${fmt(tax.due - totalPaid)}</b> USDT${cny(tax.due - totalPaid)}</td></tr>` : ''}
-      ${tax.due !== null && totalPaid - EPS > tax.due ? `<tr><td>超出应缴</td><td class="bad"><b>${fmt(totalPaid - tax.due)}</b> USDT（多缴不予通过）</td></tr>` : ''}
+      ${tax.due !== null && totalPaid - EPS > tax.due ? `<tr><td>超出应缴</td><td class="bad"><b>${fmt(totalPaid - tax.due)}</b> USDT（多缴视为非本人操作不予通过）</td></tr>` : ''}
       <tr><td>本人确权地址</td><td class="mono">${selfAddr}</td></tr>
       <tr><td>审核结论</td><td class="${pass ? 'ok' : 'bad'}">${esc(reason)}</td></tr>
     </table>
-    <p class="note">审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 本人确权地址缴纳不受任何限制，多笔自动累计，累计达到应缴即通过；④ 第三方地址代缴须全部来自同一付款地址（不可多地址），可多笔累计，累计金额必须与应缴百分百精准一致，少缴需补足，多缴不予通过；⑤ 本人确权地址与第三方地址不可混用；⑥ 每个哈希仅可使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；⑦ 同一批次内重复粘贴自动去重；⑧ 港澳台及海外（无境外完税凭证）按盈利 × 1.5% 审核；已在香港完税（有凭证）按合计 1.0% 计，境内仅补缴盈利 × 0.2%；中国大陆按盈利 × 3% 审核。</p>`;
+    <p class="note">审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 本人确权地址缴纳不受任何限制，多笔自动累计，累计达到应缴即通过；④ 第三方地址代缴须全部来自同一付款地址（不可多地址），可多笔累计，累计金额必须与应缴百分百精准一致，少缴需补足，多缴视为非本人操作不予通过；⑤ 本人确权地址与第三方地址不可混用；⑥ 每个哈希仅可使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；⑦ 同一批次内重复粘贴自动去重；⑧ 港澳台及海外（无境外完税凭证）按盈利 × 1.5% 审核；已在香港完税（有凭证）按合计 1.0% 计，境内仅补缴盈利 × 0.2%；中国大陆按盈利 × 3% 审核。</p>`;
 };
 
 /* ---------- 第三方已缴 · 退回验证 ---------- */
