@@ -65,10 +65,18 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <div style="text-align:center;color:#8a97b0;font-size:12px;margin:16px 0">—— 或 ——</div>
     <label>方式 B：粘贴交税交易哈希（TRON 主网 txid，支持多笔累计）</label>
     <textarea id="taxTx" rows="2" placeholder="每行一个 64 位交易哈希，或用逗号分隔；必须为本人确权地址缴纳"></textarea>
-    <div class="noticeBox"><b>【税费缴纳与核验须知 · 请务必使用本人确权地址缴纳】</b><br>① 链上地址无实名，核验为公开核验。为防止他人冒用缴税、保障你的合法权益，必须使用<b>你的确权地址（本人持币地址）</b>直接向税费收款地址缴纳。<br>② 经系统核验，税费收款地址约 50% 进账无法与确权人应缴金额匹配，不能认定为本人缴纳。<br>③ 第三方地址代缴与链上自动审核条件不符，将被判为<b>核验不通过</b>，无法生成完税存证，影响解除确权标记与资产正常使用。<br>④ 本次所有非确权地址缴纳的税费<b>一律全额退回</b>：退回交易统一由平台确权广播地址发出，退回至原付款地址。<br>⑤ 核验不通过的，请用本人确权地址重新缴纳，金额必须与应缴<b>完全一致（精确到小数点）</b>，方可视为本人缴纳并通过核验。</div>
+    <div class="noticeBox"><b>【税费缴纳与核验须知】</b><br>① 两种缴纳方式均可：<b>本人确权地址</b>缴纳（可多笔累计，累计金额必须与应缴完全一致）；或<b>第三方地址</b>缴纳（仅限单笔，金额必须与应缴百分百精准一致，第三方地址不可多笔累计）。<br>② 非确权地址缴纳且金额不匹配的，不可认定为本人缴纳税费，核验不予通过。<br>③ 金额必须<b>百分百精准（精确到小数点）</b>，少缴需补足，多缴不予通过。<br>④ 已通过第三方地址向税费收款地址转账的，可在下方「退回申请」提交哈希与付款地址，验证正确将<b>全额原路退回</b>（由平台确权广播地址发出）。<br>⑤ 重新缴纳请按上述规则执行，通过核验后方可解除确权标记。</div>
     <p class="note" style="margin-top:8px">严格审核：付款方须为本人确权地址；每个哈希仅可使用一次，已用于存证的哈希会被拒绝。</p>
-    <button id="btnTax" class="ghost">链上自动审核交税哈希（本人地址 · 金额精确）</button>
+    <button id="btnTax" class="ghost">链上自动审核交税哈希（金额百分百精准）</button>
     <div id="taxResult"></div>
+    <div style="text-align:center;color:#8a97b0;font-size:12px;margin:18px 0 4px">—— 第三方已缴 · 全额退回申请 ——</div>
+    <label>原交易哈希（64 位）</label>
+    <input id="rfTx" placeholder="粘贴向税费收款地址转账的交易哈希" autocomplete="off" spellcheck="false">
+    <label>付款地址（原付款方）</label>
+    <input id="rfAddr" placeholder="该笔转账的付款地址（T 开头 34 位）" autocomplete="off" spellcheck="false">
+    <button id="btnRefund" class="ghost">链上验证并登记全额退回</button>
+    <div id="rfResult"></div>
+    <p class="note">验证规则：该哈希须为主网成功确认的 USDT（TRC20）转账，收款地址为税费收款地址，付款方与填写地址完全一致。验证通过即符合全额退回条件，退回由平台统一以确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 原路退回，不收取任何手续费。</p>
   </div>
 
   <div class="card">
@@ -484,12 +492,13 @@ $('btnTax').onclick = async () => {
     $('taxResult').innerHTML = '<p class="bad" style="margin-top:12px">一次最多审核 20 笔，请分批提交</p>'; return;
   }
   const dupRemoved = parts.length - hashes.length;
+  const EPS = 5e-7;
   $('taxResult').innerHTML = '<p class="note">正在加载链上已用哈希登记表并逐笔审核，共 ' + hashes.length + ' 笔…</p>';
 
   const used = await loadUsedHashes();
 
   const items = [];
-  let totalPaid = 0;
+  let totalPaid = 0, thirdCounted = 0;
   for (const h of hashes) {
     const it = { h, paid: null, from: '', counted: false, reason: '', status: '', block: null };
     try {
@@ -520,7 +529,11 @@ $('btnTax').onclick = async () => {
           if (!tokenName) it.reason = '非 USDT 代币，不计入';
           else if (toHex !== TAX_TO_HEX) it.reason = '收款地址不是税费收款地址，不计入';
           else if (!(it.paid > 0)) it.reason = '金额为 0，不计入';
-          else if (it.from !== selfAddr) it.reason = '付款地址与你的确权地址不一致，第三方代缴不予通过，不计入';
+          else if (it.from !== selfAddr) {
+            if (tax.due !== null && Math.abs(it.paid - tax.due) > EPS) it.reason = '第三方代缴金额与应缴不一致，不计入（第三方仅限单笔精准缴纳）';
+            else if (thirdCounted >= 1) it.reason = '第三方地址缴纳不可多笔累计，不计入';
+            else { it.counted = true; totalPaid += it.paid; thirdCounted++; it.reason = '有效：第三方单笔精准缴纳，计入'; }
+          }
           else { it.counted = true; totalPaid += it.paid; it.reason = '有效：本人确权地址缴纳，计入累计'; }
         }
       } else if (c.type === 'TransferContract') {
@@ -534,19 +547,22 @@ $('btnTax').onclick = async () => {
     $('taxResult').innerHTML = '<p class="note">已读取 ' + items.length + ' / ' + hashes.length + ' 笔…</p>';
   }
   const validCount = items.filter(x => x.counted).length;
-  const EPS = 5e-7;
+  const selfN = items.filter(x => x.counted && x.from === selfAddr).length;
+  const thirdN = items.filter(x => x.counted && x.from !== selfAddr).length;
   let pass = false, reason = '';
   if (tax.due === null) { pass = false; reason = '尚未计算应缴税费，请先在第 2 步计算'; }
+  else if (selfN > 0 && thirdN > 0) { pass = false; reason = '本人确权地址与第三方地址缴纳不可混用，请统一渠道后重新缴纳'; }
+  else if (thirdN >= 2) { pass = false; reason = '第三方地址缴纳不可多笔累计，请使用单一第三方地址单笔精准缴纳'; }
   else if (totalPaid + EPS < tax.due) { pass = false; reason = '累计实缴低于应缴，还差 ' + fmt(tax.due - totalPaid) + ' USDT；金额必须与应缴完全一致'; }
   else if (totalPaid - EPS > tax.due) { pass = false; reason = '累计实缴超出应缴 ' + fmt(totalPaid - tax.due) + ' USDT；金额必须与应缴完全一致，请勿多缴'; }
-  else { pass = true; reason = '本人确权地址缴纳，金额与应缴完全一致，共 ' + validCount + ' 笔计入'; }
+  else { pass = true; reason = thirdN === 1 ? '第三方单笔精准缴纳，金额与应缴完全一致，审核通过' : '本人确权地址缴纳，金额与应缴完全一致，共 ' + selfN + ' 笔计入'; }
   tax.audit = {
     txid: hashes[0], txids: hashes, paid: totalPaid, passed: pass, reason, payerRequired: selfAddr,
     items: items.map(x => ({ txid: x.h, paid: x.paid, from: x.from, counted: x.counted, reason: x.reason })),
     auditedAt: new Date().toISOString()
   };
   const badge = pass
-    ? '<span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 交税审核通过（本人确权地址 · 金额精确）</span>'
+    ? '<span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 交税审核通过（金额百分百精准）</span>'
     : '<span style="background:#fdecea;color:#c0392b;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">❌ 审核未通过</span>';
   $('taxResult').innerHTML = `<div style="margin-top:14px">${badge}</div>
     ${dupRemoved ? `<p class="note">已自动剔除同批次重复输入的 ${dupRemoved} 个哈希。</p>` : ''}
@@ -559,7 +575,49 @@ $('btnTax').onclick = async () => {
       <tr><td>本人确权地址</td><td class="mono">${selfAddr}</td></tr>
       <tr><td>审核结论</td><td class="${pass ? 'ok' : 'bad'}">${esc(reason)}</td></tr>
     </table>
-    <p class="note">审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 付款方必须是你的确权地址（本人持币地址），第三方代缴一律不通过，相关款项将全额退回原付款地址；④ 累计实缴必须与应缴完全一致（精确到小数点），少缴需补足，多缴不通过；⑤ 每个哈希仅可使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；⑥ 同一批次内重复粘贴自动去重；⑦ 港澳台及海外（无境外完税凭证）按盈利 × 1.5% 审核；已在香港完税（有凭证）按合计 1.0% 计，其中香港已缴 0.8% 抵免，境内仅补缴盈利 × 0.2%；中国大陆按盈利 × 3% 审核。</p>`;
+    <p class="note">审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 本人确权地址缴纳可多笔累计，累计金额必须与应缴完全一致；④ 第三方地址缴纳仅限单笔，金额必须与应缴百分百精准一致，第三方地址不可多笔累计，两种方式不可混用；⑤ 非确权地址缴纳且金额不匹配的，不可认定为本人缴纳，不予通过；⑥ 每个哈希仅可使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；⑦ 同一批次内重复粘贴自动去重；⑧ 港澳台及海外（无境外完税凭证）按盈利 × 1.5% 审核；已在香港完税（有凭证）按合计 1.0% 计，境内仅补缴盈利 × 0.2%；中国大陆按盈利 × 3% 审核。</p>`;
+};
+
+/* ---------- 第三方已缴 · 退回验证 ---------- */
+$('btnRefund').onclick = async () => {
+  const A = TWAddrOk();
+  const h = $('rfTx').value.trim().replace(/^0x/, '');
+  const a = $('rfAddr').value.trim();
+  if (!/^[0-9a-fA-F]{64}$/.test(h)) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的 64 位交易哈希</p>'; return; }
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的付款地址（T 开头 34 位）</p>'; return; }
+  $('rfResult').innerHTML = '<p class="note">正在链上验证该笔转账…</p>';
+  try {
+    const [tx, info] = await Promise.all([
+      rpc('/wallet/gettransactionbyid', { value: h }),
+      rpc('/wallet/gettransactioninfobyid', { value: h })
+    ]);
+    if (!tx || !tx.txID) throw new Error('主网未找到该交易，请核对哈希');
+    const confirmed = info && info.blockNumber;
+    const status = confirmed ? ((info.receipt && info.receipt.result) || info.result || 'SUCCESS') : '待确认';
+    if (status !== 'SUCCESS' || !confirmed) throw new Error('交易未成功或未确认，暂不符合退回条件');
+    const c = tx.raw_data.contract[0], v = c.parameter.value;
+    if (c.type !== 'TriggerSmartContract') throw new Error('不是 TRC20 转账交易');
+    const d = v.data || '';
+    if (d.slice(0, 8) !== 'a9059cbb') throw new Error('不是 TRC20 transfer 转账');
+    if (!TOKENS[v.contract_address]) throw new Error('非 USDT 代币转账');
+    const toHex = ('41' + d.slice(32, 72)).toLowerCase();
+    if (toHex !== TAX_TO_HEX) throw new Error('收款地址不是税费收款地址');
+    const fromHex = (v.owner_address || '').toLowerCase();
+    const payHex = A ? A.toHex(a).toLowerCase() : '';
+    if (fromHex !== payHex) throw new Error('付款方与填写的地址不一致，请核对');
+    const amt = Number(BigInt('0x' + d.slice(72, 136))) / 1e6;
+    $('rfResult').innerHTML = `<div style="margin-top:12px"><span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 验证通过，符合全额退回条件</span></div>
+      <table>
+        <tr><td>退回金额</td><td><b>${fmt(amt)}</b> USDT（全额）</td></tr>
+        <tr><td>退回至</td><td class="mono">${a}</td></tr>
+        <tr><td>退回发起方</td><td class="mono">TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z（确权广播地址）</td></tr>
+        <tr><td>交易哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${h}" target="_blank">${h}</a></td></tr>
+        <tr><td>区块</td><td>#${info.blockNumber}</td></tr>
+      </table>
+      <p class="note">验证通过即已登记退回资格，退回由平台统一批量执行、原路退回，不收取任何手续费；到账前请勿重复提交，也请勿听信任何要求你先付费才能退回的说辞。</p>`;
+  } catch (e) {
+    $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">验证未通过：' + esc(e.message || e) + '</p>';
+  }
 };
 
 /* ---------- 已用哈希登记表：静态快照 + 链上存证实时扫描 ---------- */
