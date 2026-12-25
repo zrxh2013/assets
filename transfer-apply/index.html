@@ -287,5 +287,21 @@ $('download').onclick = () => {
   a.click();
 };
 </script>
+<script src="../share-links.js"></script>
+<script>
+/* 专属链接：/transfer/?k=短码 → 识别确权人并自动填申请人地址 */
+(() => {
+  const k = new URLSearchParams(location.search).get('k');
+  if (!k) return;
+  const m = (window.SHARE_MEMBERS || []).find(x => x.k === k);
+  const el = document.getElementById('applicant');
+  if (!m) { if (el) el.placeholder = '专属链接无效，请手动输入地址'; return; }
+  if (el) el.value = m.addr;
+  const tip = document.createElement('div');
+  tip.style.cssText = 'margin-top:6px;font-size:12.5px;color:#5a6a8a;line-height:1.8;background:#f6f8fb;border:1px solid #e3e9f2;border-radius:8px;padding:9px 12px';
+  tip.innerHTML = '已识别确权人：<b>' + m.name + '</b> · 名单序号 #' + m.no + '，申请人地址已自动填入';
+  if (el && el.parentNode) el.parentNode.appendChild(tip);
+})();
+</script>
 </body>
 </html>

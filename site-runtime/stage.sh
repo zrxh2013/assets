@@ -12,7 +12,7 @@ mkdir -p "$OUT/public"
 cp "$RT/server.js" "$RT/wx.js" "$RT/build.sh" "$RT/run.sh" "$RT/package.json" "$RT/execution-config.json" "$OUT/"
 chmod 755 "$OUT/build.sh" "$OUT/run.sh"
 
-cp "$MQ/index.html" "$MQ/app.js" "$MQ/404.html" "$MQ/TronWeb.js" \
+cp "$MQ/index.html" "$MQ/app.js" "$MQ/404.html" "$MQ/TronWeb.js" "$MQ/share-links.js" \
    "$MQ/robots.txt" "$MQ/sitemap.xml" "$MQ/used-hashes.json" "$MQ/badge-quequan.svg" "$OUT/public/"
 cp -R "$MQ/apply" "$MQ/import" "$MQ/receipt" "$MQ/tax-apply" "$MQ/entry" "$MQ/query" "$MQ/watch" "$MQ/wx" "$MQ/wx-bind" "$OUT/public/"
 mkdir -p "$OUT/public/verify" "$OUT/public/transfer"

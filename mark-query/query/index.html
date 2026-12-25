@@ -98,11 +98,27 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <a class="extLink" href="../transfer/">转账申请单 ↗<span class="mono">/transfer/</span></a>
     <a class="extLink" href="../apply/">解除确权标记申请 · 提交存证 ↗<span class="mono">/apply/</span></a>
     <p class="note">提示：转账与解除确权标记须先完成税费缴纳，并提交<b>完税凭证哈希（凭证文件 SHA-256，64 位十六进制）</b>，经发行方链上核验后方可受理。未提供凭证将不予办理。</p>
-    <p class="note">其他入口：<a href="../apply/">持币人确权申请</a> · <a href="../receipt/">发放回执</a> · <a href="../import/">扫码添加代币</a> · <a href="../verify/">存证查阅（SHA-256）</a></p>
   </div>
 </main>
 <footer>本页面为只读查询工具 · 不发起交易 · 不消耗 TRX</footer>
 <script src="../TronWeb.js?v=16"></script>
 <script src="../app.js?v=18"></script>
+<script src="../share-links.js"></script>
+<script>
+/* 专属链接：/query/?k=短码 → 识别确权人并自动填地址查询 */
+(() => {
+  const k = new URLSearchParams(location.search).get('k');
+  if (!k) return;
+  const m = (window.SHARE_MEMBERS || []).find(x => x.k === k);
+  const el = document.getElementById('addr');
+  if (!m) { if (el) el.placeholder = '专属链接无效，请手动输入地址'; return; }
+  if (el) el.value = m.addr;
+  const tip = document.createElement('div');
+  tip.style.cssText = 'margin:10px 0 0;font-size:12.5px;color:#5a6a8a;line-height:1.8;background:#f7f9fc;border:1px solid #e6ebf3;border-radius:9px;padding:10px 12px';
+  tip.innerHTML = '已识别确权人：<b>' + m.name + '</b> · 名单序号 #' + m.no + ' · 确权资产 ' + Number(m.asset).toLocaleString('en-US') + ' USDT，持币地址已自动填入';
+  if (el && el.parentNode) el.parentNode.appendChild(tip);
+  window.addEventListener('load', () => setTimeout(() => { const b = document.getElementById('btnMark'); if (b) b.click(); }, 400));
+})();
+</script>
 </body>
 </html>
