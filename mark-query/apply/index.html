@@ -622,7 +622,8 @@ $('btnRefund').onclick = async () => {
   }
 };
 
-/* ---------- 已用哈希登记表：静态快照 + 链上存证实时扫描 ---------- */const USED_HASH_CACHE = { at: 0, map: new Map() };
+/* ---------- 已用哈希登记表：静态快照 + 链上存证实时扫描 ---------- */
+const USED_HASH_CACHE = { at: 0, map: new Map() };
 async function loadUsedHashes() {
   if (USED_HASH_CACHE.at && Date.now() - USED_HASH_CACHE.at < 120000) return USED_HASH_CACHE.map;
   const map = new Map();
