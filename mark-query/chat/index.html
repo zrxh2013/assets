@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>司法公正确权 · 临时群聊</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1b2a4a;height:100vh;display:flex;flex-direction:column}
+header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px;flex:none}
+header img{width:34px;height:34px;background:#fff;border-radius:9px;padding:3px}
+header b{font-size:15px}
+header span{font-size:11px;opacity:.7;display:block;margin-top:2px}
+#log{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:78%;padding:9px 12px;border-radius:12px;font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-all}
+.msg.bot{align-self:flex-start;background:#fff;border:1px solid #e3e9f2;border-bottom-left-radius:4px}
+.msg.bot.pm{background:#fffaf0;border-color:#ead9b0}
+.msg.me{align-self:flex-end;background:#16213e;color:#fff;border-bottom-right-radius:4px}
+.msg.me .who,.msg.bot .who{font-size:11px;opacity:.6;margin-bottom:3px}
+.msg.me .who{color:#c9d4ea}
+.msg .a{color:#1f3a5f;text-decoration:underline;word-break:break-all}
+.msg.bot.pm .a{color:#8a6d2f}
+.bar{flex:none;display:flex;gap:8px;padding:10px 12px;background:#fff;border-top:1px solid #e6ebf3}
+.bar input{flex:1;padding:11px 12px;border:1px solid #d8deea;border-radius:10px;font-size:14px}
+.bar input:focus{outline:none;border-color:#c9a24b;box-shadow:0 0 0 3px rgba(201,162,75,.15)}
+.bar button{padding:11px 18px;border:0;border-radius:10px;background:#16213e;color:#fff;font-size:14px;cursor:pointer}
+.guide{background:#fffaf0;border:1px solid #ead9b0;border-radius:12px;padding:12px 14px;font-size:12.5px;line-height:1.9;color:#5a4a2a;margin-bottom:2px}
+</style>
+</head>
+<body>
+<header>
+  <img src="../badge-quequan.svg" alt="" onerror="this.style.display='none'">
+  <div><b>确权服务群</b><span>临时群聊 · 机器人自动私发专属链接</span></div>
+</header>
+<div id="log"></div>
+<div class="bar">
+  <input id="text" placeholder="发送消息，或：备注 姓名" maxlength="500" autocomplete="off">
+  <button id="send">发送</button>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let uid = localStorage.getItem('chat_uid');
+if (!uid) { uid = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('chat_uid', uid); }
+let nick = localStorage.getItem('chat_nick') || '访客';
+let last = 0, poll = null, claimed = false;
+
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const linkify = s => esc(s).replace(/(https?:\/\/[^\s<>"']+)/g, '<a class="a" href="$1" target="_blank" rel="noopener">$1</a>');
+
+function add(m) {
+  const el = document.createElement('div');
+  const mine = m.from === 'user' && m.uid === uid;
+  el.className = 'msg ' + (m.from === 'bot' ? (m.to !== 'group' ? 'bot pm' : 'bot') : 'me');
+  const who = m.from === 'bot' ? (m.to !== 'group' ? '确权助手（私聊）' : '确权助手') : (mine ? '我' : esc(m.name || '访客'));
+  el.innerHTML = '<div class="who">' + who + '</div>' + linkify(m.text);
+  $('log').appendChild(el);
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+async function refresh(first) {
+  try {
+    const r = await fetch('../api/chat/messages?uid=' + encodeURIComponent(uid) + '&since=' + last, { cache: 'no-store' });
+    const d = await r.json();
+    if (d.ok && d.msgs.length) {
+      let sys = false;
+      for (const m of d.msgs) {
+        if (m.from === 'user' && m.uid === uid) continue;
+        add(m); last = Math.max(last, m.ts);
+        if (m.from === 'bot' && /专属链接/.test(m.text)) sys = true;
+      }
+      if (sys && !claimed) {
+        claimed = true;
+        add({ from: 'bot', to: 'group', name: '', text: '已收到专属链接的请点击链接进入本人专属入口，四个功能已自动绑定身份。' });
+      }
+    }
+  } catch (e) {}
+  if (first) {
+    if (!$('log').children.length) {
+      const g = document.createElement('div');
+      g.className = 'guide';
+      g.innerHTML = '📢 欢迎进群。请发送：<b>备注 你的姓名</b>（同名确权人请加名单序号，如：备注 张三 12）。机器人核对名单后会<b>私聊</b>发送你的一人一条专属链接，群内不展示。链接含个人确权信息，请勿转发他人。';
+      $('log').appendChild(g);
+    }
+    poll = setInterval(refresh, 2500);
+  }
+}
+
+async function send() {
+  const t = $('text').value.trim();
+  if (!t) return;
+  $('text').value = '';
+  add({ from: 'user', uid, name: nick, to: 'group', text: t, ts: Date.now() });
+  try {
+    const r = await fetch('../api/chat/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ uid, name: nick, text: t }) });
+    const d = await r.json();
+    if (!d.ok) add({ from: 'bot', to: uid, name: '', text: '发送失败：' + (d.error || '未知错误') });
+  } catch (e) {
+    add({ from: 'bot', to: uid, name: '', text: '网络异常，请稍后重试。' });
+  }
+  refresh(false);
+}
+$('send').onclick = send;
+$('text').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+refresh(true);
+</script>
+</body>
+</html>

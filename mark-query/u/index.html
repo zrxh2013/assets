@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>司法公正确权 · 专属入口</title>
+<meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6fa;color:#1b2a4a;min-height:100vh}
+header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:34px 20px 50px;text-align:center}
+header img{width:60px;height:60px;background:#fff;border-radius:14px;padding:6px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+header h1{font-size:20px;margin-top:12px;letter-spacing:1px}
+header p{font-size:12px;opacity:.75;margin-top:6px}
+main{max-width:680px;margin:-28px auto 40px;padding:0 16px}
+.card{background:#fff;border:1px solid #e9edf5;border-radius:14px;padding:20px;box-shadow:0 4px 18px rgba(22,33,62,.07);margin-bottom:16px}
+.idcard{display:none;text-align:center}
+.avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#16213e,#c9a24b);color:#fff;font-size:24px;display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px}
+.idcard h2{font-size:18px}
+.idcard .meta{font-size:13px;color:#5a6a8a;margin-top:6px;line-height:1.8}
+.amounts{display:flex;gap:12px;margin-top:14px}
+.amounts>div{flex:1;background:#f7f9fc;border-radius:10px;padding:12px}
+.amounts b{display:block;font-size:16px;margin-top:4px;font-variant-numeric:tabular-nums}
+.amounts span{font-size:12px;color:#8a97b0}
+.badge{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:20px;font-size:12px;background:rgba(201,162,75,.18);color:#8a6d2f;border:1px solid rgba(201,162,75,.5)}
+.badge.err{background:#fdecea;color:#c0392b;border-color:#f5c6c0}
+.links{display:grid;gap:10px;margin-top:6px}
+.links a{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid #e3e9f2;border-radius:11px;text-decoration:none;color:#1b2a4a;background:#fbfcfe;transition:border-color .15s, box-shadow .15s}
+.links a:hover{border-color:#c9a24b;box-shadow:0 2px 10px rgba(201,162,75,.15)}
+.links .ic{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.links b{font-size:14px}
+.links span{display:block;font-size:12px;color:#8a97b0;margin-top:2px}
+.note{font-size:12px;color:#8a97b0;line-height:1.8;margin-top:12px}
+footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <img src="../badge-quequan.svg" alt="logo" onerror="this.style.display='none'">
+  <h1>司法公正确权 · 专属入口</h1>
+  <p>凭本人专属链接进入 · 一人一条 · 请勿转发他人</p>
+</header>
+<main>
+  <div class="card idcard" id="idcard">
+    <div class="avatar" id="avatar">?</div>
+    <h2 id="mName"></h2>
+    <div class="meta" id="mMeta"></div>
+    <div class="amounts">
+      <div><span>确权资产</span><b id="mAsset"></b></div>
+      <div><span>应缴税费</span><b id="mDue"></b></div>
+    </div>
+    <span class="badge" id="mTier"></span>
+  </div>
+  <div class="card">
+    <div class="links" id="links" style="display:none">
+      <a href="../query/" id="lq"><span class="ic">🔍</span><div><b>确权查询</b><span>查询持币地址余额、确权标记与链上交易</span></div></a>
+      <a href="../tax-apply/" id="lt"><span class="ic">🧾</span><div><b>税费申报</b><span>提交缴税交易哈希，链上自动审核</span></div></a>
+      <a href="../apply/" id="la"><span class="ic">📄</span><div><b>确权申请</b><span>上传完税凭证，生成解除标记存证</span></div></a>
+      <a href="../transfer/" id="lx"><span class="ic">🔁</span><div><b>转账申请</b><span>确权权益转让申请单生成</span></div></a>
+    </div>
+    <p class="note" id="hint"></p>
+    <div class="links" style="display:none" id="chatLink"><a href="../chat/"><span class="ic">💬</span><div><b>临时群聊</b><span>进群备注姓名，机器人私发专属链接</span></div></a></div>
+  </div>
+</main>
+<footer>只读识别 · 不上传任何信息 · 链接内含个人确权信息，请勿外传</footer>
+<script>
+(() => {
+  const k = new URLSearchParams(location.search).get('k');
+  const hint = document.getElementById('hint');
+  const open = (id, base) => {
+    const el = document.getElementById(id);
+    if (el) el.href = base + '?k=' + encodeURIComponent(k);
+  };
+  if (!k) {
+    hint.innerHTML = '未携带专属凭证。请通过本人专属链接进入，或在 <a href="../chat/">临时群聊</a> 备注姓名由机器人私发。';
+    document.getElementById('chatLink').style.display = 'block';
+    return;
+  }
+  fetch('../share-links.js').then(r => r.text()).then(src => {
+    const m = src.match(new RegExp("k:'" + k.replace(/[^a-z0-9]/g,'') + "',\\s*name:'([^']+)',\\s*no:'([^']+)',\\s*addr:'([^']*)',\\s*asset:([0-9.]+),\\s*tier:'(hk|cn)'"));
+    if (!m) {
+      hint.innerHTML = '<span style="color:#c0392b">专属凭证无效或已失效。</span>请通过本人专属链接进入，或在 <a href="../chat/">临时群聊</a> 备注姓名重新领取。';
+      document.getElementById('chatLink').style.display = 'block';
+      return;
+    }
+    const [, name, no, , asset, tier] = m;
+    const due = tier === 'hk' ? asset * 0.15 * 0.01 : asset * 0.15 * 0.03;
+    const fmt = n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 6 });
+    document.getElementById('idcard').style.display = 'block';
+    document.getElementById('avatar').textContent = name.slice(0, 1);
+    document.getElementById('mName').textContent = name;
+    document.getElementById('mMeta').innerHTML = '名单序号 #' + no + ' · 持币地址已绑定本链接';
+    document.getElementById('mAsset').textContent = fmt(asset);
+    document.getElementById('mDue').textContent = Number(due.toFixed(3)).toLocaleString('en-US');
+    const tb = document.getElementById('mTier');
+    tb.textContent = tier === 'hk' ? '香港完税档 · 合计 1.0%' : '中国大陆档 · 3%';
+    document.getElementById('links').style.display = 'grid';
+    ['lq','lt','la','lx'].forEach(id => open(id, '../' + ({lq:'query/',lt:'tax-apply/',la:'apply/',lx:'transfer/'})[id]));
+    hint.textContent = '以下功能已自动绑定你的身份，无需再填写地址。缴费后请在「税费申报」提交交易哈希。';
+  }).catch(() => { hint.textContent = '加载失败，请刷新重试。'; });
+})();
+</script>
+</body>
+</html>

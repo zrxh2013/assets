@@ -2,6 +2,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { handleWx } = require('./wx');
+const { handleChat } = require('./chatbot');
 
 const ROOT = path.join(__dirname, 'public');
 const PORT = process.env.PORT || 8000;
@@ -60,6 +61,15 @@ http.createServer((req, res) => {
       if (!res.headersSent) send(res, 500, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: 'internal error' }));
       else res.end();
     });
+    return;
+  }
+  if (pathname.startsWith('/api/chat/')) {
+    const query = new URL(req.url || '/', 'http://localhost').searchParams;
+    const base = (req.headers['x-forwarded-proto'] || 'http') + '://' + (req.headers['x-forwarded-host'] || req.headers.host || 'localhost');
+    try { handleChat(req, res, pathname, query, base); }
+    catch (e) {
+      if (!res.headersSent) send(res, 500, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: 'internal error' }));
+    }
     return;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
