@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>司法公正确权 · 微信推送</title>
+<meta name="description" content="USDT（确权结算）入账微信推送：绑定 TRON 钱包地址，地址收到代币时通过服务号订阅通知推送金额、付款地址与交易哈希。">
+<meta name="keywords" content="司法公正确权,微信推送,入账通知,TRC20,USDT确权结算,订阅通知">
+<link rel="canonical" href="https://37qnc19vk479wcrw9p3.traesite.cn/wx/">
+<meta property="og:title" content="司法公正确权 · 微信推送">
+<meta property="og:description" content="绑定 TRON 地址，收到 USDT（确权结算）时通过微信服务号推送入账通知。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://37qnc19vk479wcrw9p3.traesite.cn/wx/">
+<meta name="robots" content="index,follow">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#eef2f8,#f4f6fa 260px);color:#1b2a4a;line-height:1.6;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(201,162,75,.25)}
+:focus-visible{outline:2px solid #c9a24b;outline-offset:2px}
+header{background:radial-gradient(120% 170% at 88% -25%,rgba(201,162,75,.22),transparent 55%),linear-gradient(135deg,#141d33,#1f3a5f);color:#fff;padding:38px 20px 56px;text-align:center}
+header img{width:62px;height:62px;background:#fff;border-radius:15px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+header h1{font-size:20px;margin-top:12px;letter-spacing:1px;font-weight:600}
+header p{font-size:12px;opacity:.72;margin-top:6px;letter-spacing:.4px}
+.hdrBadge{display:inline-block;margin-top:12px;padding:5px 15px;border-radius:20px;font-size:12px;letter-spacing:.4px;background:rgba(201,162,75,.18);color:#f0d9a8;border:1px solid rgba(201,162,75,.45)}
+main{max-width:760px;margin:-30px auto 40px;padding:0 16px}
+.card{background:#fff;border:1px solid rgba(22,33,62,.04);border-radius:14px;padding:20px;box-shadow:0 4px 18px rgba(22,33,62,.07);margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:12px;display:flex;align-items:center;gap:8px;color:#16213e;letter-spacing:.3px}
+.num{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#16213e,#2a4a72);color:#fff;font-size:12px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 12px;border-radius:20px;background:#eef1f7;color:#5a6a8a;white-space:nowrap}
+.tag.ok{background:#e6f5ec;color:#1e8e5a}
+.tag.ok::before{content:'';width:6px;height:6px;border-radius:50%;background:#1e8e5a}
+.tag.wait{background:#fdf3e2;color:#a5761f}
+label{display:block;font-size:13px;color:#5a6a8a;margin:12px 0 6px}
+input{width:100%;padding:12px;border:1px solid #d8deea;border-radius:9px;font-size:14px;background:#fbfcfe;color:#1b2a4a;transition:border-color .18s ease,box-shadow .18s ease}
+input:focus{outline:none;border-color:#c9a24b;box-shadow:0 0 0 3px rgba(201,162,75,.15)}
+input::placeholder{color:#9aa7bd}
+button{width:100%;padding:13px;border:0;border-radius:9px;font-size:15px;font-weight:600;letter-spacing:.4px;cursor:pointer;margin-top:14px;background:#16213e;color:#fff;transition:background .18s ease,transform .12s ease}
+button:hover{background:#1f3a5f}
+button:active{transform:translateY(1px)}
+button.ghost{background:#eef1f7;color:#16213e}
+button.ghost:hover{background:#e2e8f2}
+.steps{counter-reset:s}
+.step{position:relative;padding:13px 0 13px 36px;border-bottom:1px solid #eef1f6}
+.step:last-child{border-bottom:0;padding-bottom:2px}
+.step::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:13px;width:23px;height:23px;border-radius:50%;background:#eef1f7;color:#16213e;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.step b{display:block;margin-bottom:4px;font-size:14px;color:#16213e}
+.step span{font-size:12.5px;color:#5a6a8a;line-height:1.85}
+.cmd{margin-top:10px;padding:13px;border:1px dashed #d8c9a0;border-radius:10px;background:#fffdf6;font-family:ui-monospace,Menlo,monospace;font-size:13px;word-break:break-all;line-height:1.7;color:#4a5a78}
+.cmd.ready{border-style:solid;border-color:#c9a24b;color:#16213e}
+.note{font-size:12px;color:#8a97b0;line-height:1.85;margin-top:12px}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.status{font-size:13px;color:#5a6a8a;line-height:2;margin-top:10px}
+.status b{color:#16213e;font-weight:600}
+.preview{border:1px solid #e6ecf4;border-radius:12px;overflow:hidden;margin-top:12px}
+.pvTop{display:flex;align-items:center;gap:8px;padding:10px 13px;background:#f7f9fc;border-bottom:1px solid #eef1f6;font-size:12px;color:#5a6a8a}
+.pvDot{width:8px;height:8px;border-radius:50%;background:#07c160}
+.pvBody{padding:13px}
+.pvTitle{font-size:14px;font-weight:600;color:#16213e}
+.pvTime{font-size:11px;color:#93a1b8;margin-top:3px}
+.pvRow{display:flex;justify-content:space-between;gap:12px;font-size:12.5px;padding:7px 0;border-bottom:1px dashed #eef1f6;color:#5a6a8a}
+.pvRow:last-child{border-bottom:0}
+.pvRow span:last-child{color:#16213e;font-weight:500;text-align:right;word-break:break-all}
+details{border-top:1px solid #eef1f6;padding:12px 0}
+details:first-of-type{border-top:0}
+summary{font-size:13.5px;cursor:pointer;color:#16213e;font-weight:500;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'＋';color:#c9a24b;margin-right:8px;font-weight:600}
+details[open] summary::before{content:'－'}
+details p{font-size:12.5px;color:#5a6a8a;line-height:1.9;margin-top:8px;padding-left:18px}
+footer{text-align:center;font-size:12px;color:#93a1b8;padding:18px 16px 26px;line-height:1.9;border-top:1px solid #e6ecf4;max-width:760px;margin:0 auto}
+footer a{color:#1f3a5f}
+@media(max-width:480px){header{padding:30px 16px 50px}header h1{font-size:19px}input{font-size:16px}.card{padding:17px}}
+</style>
+</head>
+<body>
+<header>
+  <img src="../badge-quequan.svg" alt="司法公正确权" onerror="this.style.display='none'">
+  <h1>司法公正确权 · 微信推送</h1>
+  <p>入账通知 · 服务号订阅消息</p>
+  <span class="hdrBadge">USDT（确权结算） · TRON 主网</span>
+</header>
+<main>
+  <section class="card">
+    <h2><span class="num">1</span>服务状态 <span id="stateTag" class="tag wait">检查中</span></h2>
+    <div id="status" class="status">正在读取推送服务状态…</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span>绑定步骤</h2>
+    <div class="steps">
+      <div class="step"><b>关注服务号</b><span>在微信中搜索并关注平台服务号，未关注无法接收任何推送。</span></div>
+      <div class="step"><b>发送钱包地址</b><span>在服务号对话框发送你的 TRON 地址（T 开头 34 位），收到「绑定成功」即完成。</span></div>
+      <div class="step"><b>允许订阅通知</b><span>按服务号提示点击订阅授权。微信订阅通知通常一次授权对应一次下发。</span></div>
+      <div class="step"><b>查收入账提醒</b><span>该地址收到 USDT（确权结算）后，服务号推送金额、付款地址与交易哈希。</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span>生成绑定指令</h2>
+    <label for="address">你的 TRON 钱包地址</label>
+    <input id="address" placeholder="T 开头 34 位地址" autocomplete="off" spellcheck="false">
+    <div id="cmd" class="cmd">输入有效地址后，这里显示需要发送到服务号的内容。</div>
+    <button id="copyBtn" class="ghost" type="button">复制绑定指令</button>
+    <p class="note">解绑：在服务号对话框发送「解绑 空格 地址」。平台不收集私钥、助记词或短信验证码。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span>通知内容示例</h2>
+    <div class="preview">
+      <div class="pvTop"><span class="pvDot"></span>司法公正确权</div>
+      <div class="pvBody">
+        <div class="pvTitle">确权结算入账通知</div>
+        <div class="pvTime">示例数据，仅用于说明通知格式</div>
+        <div class="pvRow" style="margin-top:10px"><span>到账金额</span><span>1,000.000000 USDT</span></div>
+        <div class="pvRow"><span>付款地址</span><span class="mono">TQQQcKC7Fq…P6R2Z</span></div>
+        <div class="pvRow"><span>到账时间</span><span>2026-12-25 10:00:00</span></div>
+        <div class="pvRow"><span>交易哈希</span><span class="mono">66ee15ecb9…5cc2fb4</span></div>
+      </div>
+    </div>
+    <p class="note">示例为固定演示内容，不含任何真实确权人姓名、地址或资产数据。</p>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">5</span>常见问题</h2>
+    <details>
+      <summary>绑定成功却收不到通知</summary>
+      <p>先确认是否已点击订阅授权；其次确认地址是否为首字母大小写完全一致；再确认是否已解绑。订阅通知受微信下发规则限制，授权次数用完后需要重新订阅。</p>
+    </details>
+    <details>
+      <summary>为什么必须关注服务号</summary>
+      <p>微信只允许服务号向关注用户下发订阅通知，无法凭钱包地址直接推送到未关注的微信账号。</p>
+    </details>
+    <details>
+      <summary>通知里能看到别人信息吗</summary>
+      <p>不会。只有你绑定的地址产生入账时，才会向你推送该笔交易的金额、付款地址与哈希。</p>
+    </details>
+    <details>
+      <summary>换地址怎么办</summary>
+      <p>直接发送新地址即可覆盖绑定；旧地址如需停用，发送「解绑 空格 旧地址」。</p>
+    </details>
+  </section>
+</main>
+<footer>本页仅为推送绑定指引 · 不保管资产 · 不发起链上交易<br><a href="../watch/">返回观察钱包</a> · <a href="../query/">确权查询</a></footer>
+<script>
+const $ = id => document.getElementById(id);
+const ADDRESS_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+
+function renderCmd() {
+  const address = $('address').value.trim();
+  const valid = ADDRESS_RE.test(address);
+  $('cmd').className = 'cmd' + (valid ? ' ready' : '');
+  $('cmd').textContent = valid ? address : '输入有效地址后，这里显示需要发送到服务号的内容。';
+}
+$('address').addEventListener('input', renderCmd);
+
+$('copyBtn').onclick = async () => {
+  const address = $('address').value.trim();
+  if (!ADDRESS_RE.test(address)) {
+    $('cmd').className = 'cmd';
+    $('cmd').textContent = '请先输入有效的 TRON 地址（T 开头，共 34 位）。';
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(address);
+    $('copyBtn').textContent = '已复制，请到服务号发送';
+  } catch (e) {
+    $('copyBtn').textContent = '复制失败，请长按手动复制';
+  }
+  setTimeout(() => { $('copyBtn').textContent = '复制绑定指令'; }, 2500);
+};
+
+(async () => {
+  try {
+    const response = await fetch('../api/wx/status', { cache: 'no-store' });
+    const data = await response.json();
+    const ready = Boolean(data.configured && data.templateReady);
+    $('stateTag').className = 'tag ' + (ready ? 'ok' : 'wait');
+    $('stateTag').textContent = ready ? '推送已开启' : '待配置';
+    $('status').innerHTML =
+      '服务号凭证：<b>' + (data.configured ? '已配置' : '未配置') + '</b><br>' +
+      '订阅通知模板：<b>' + (data.templateReady ? '已配置' : '待审核或未配置') + '</b><br>' +
+      '已绑定地址数：<b>' + data.boundAddresses + '</b><br>' +
+      '绑定数据存储：<b>' + (data.persistentStorage ? '已持久化' : '临时存储，重启可能丢失') + '</b>';
+  } catch (e) {
+    $('stateTag').className = 'tag wait';
+    $('stateTag').textContent = '读取失败';
+    $('status').textContent = '暂时无法读取推送服务状态，请稍后刷新重试。';
+  }
+})();
+</script>
+</body>
+</html>

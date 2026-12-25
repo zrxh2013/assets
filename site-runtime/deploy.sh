@@ -4,7 +4,9 @@
 set -eu
 
 WS=${WS:-/workspace}
-CLI=${CLI:-/data/user/plugins/trae-remote-official/deployment/0.0.58/skills/deployment/scripts/trae-deploy}
+# 插件路径随版本变化，自动取最新一份
+DEFAULT_CLI=$(ls -d /data/user/plugins/trae-remote-official/deployment/*/skills/deployment/scripts/trae-deploy 2>/dev/null | sort -V | tail -n 1)
+CLI=${CLI:-${DEFAULT_CLI:-/data/user/plugins/trae-remote-official/deployment/0.0.59/skills/deployment/scripts/trae-deploy}}
 SITE_ID=${SITE_ID:-37qnc19vk479wcrw9p3}
 TAGS=${TAGS:-134}
 

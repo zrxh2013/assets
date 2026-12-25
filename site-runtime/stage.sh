@@ -14,7 +14,7 @@ chmod 755 "$OUT/build.sh" "$OUT/run.sh"
 
 cp "$MQ/index.html" "$MQ/app.js" "$MQ/404.html" "$MQ/TronWeb.js" \
    "$MQ/robots.txt" "$MQ/sitemap.xml" "$MQ/used-hashes.json" "$MQ/badge-quequan.svg" "$OUT/public/"
-cp -R "$MQ/apply" "$MQ/import" "$MQ/receipt" "$MQ/tax-apply" "$MQ/entry" "$MQ/query" "$MQ/watch" "$MQ/wx-bind" "$OUT/public/"
+cp -R "$MQ/apply" "$MQ/import" "$MQ/receipt" "$MQ/tax-apply" "$MQ/entry" "$MQ/query" "$MQ/watch" "$MQ/wx" "$MQ/wx-bind" "$OUT/public/"
 mkdir -p "$OUT/public/verify" "$OUT/public/transfer"
 cp "$WS/index.html" "$OUT/public/verify/index.html"
 cp "$WS/transfer-apply/index.html" "$WS/transfer-apply/badge-quequan.svg" "$OUT/public/transfer/"
