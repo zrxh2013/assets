@@ -76,7 +76,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <input id="rfAddr" placeholder="该笔转账的付款地址（T 开头 34 位）" autocomplete="off" spellcheck="false">
     <button id="btnRefund" class="ghost">链上验证并登记全额退回</button>
     <div id="rfResult"></div>
-    <p class="note">适用对象：缴款后未通过审核的（金额不匹配、重复缴纳等）。验证规则：该哈希须为主网成功确认的 USDT（TRC20）转账，收款地址为税费收款地址，付款方与填写地址完全一致。验证通过即符合全额退回条件，退回由平台统一以确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 原路退回，不收取任何手续费。</p>
+    <p class="note">适用对象：缴款后未通过审核的（金额不匹配、重复缴纳等）。验证规则：该哈希须为主网成功确认的 TRC20 代币转账（USDT / USDT 确权结算 / USD Token），收款地址为税费收款地址，付款方与填写地址完全一致。验证通过即符合全额退回条件，退回由平台统一以确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 原路退回，不收取任何手续费。</p>
   </div>
 
   <div class="card">
@@ -298,7 +298,8 @@ const TOKEN_MAIN = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';
 const TOKEN_HEX = '41cd22294d14ebfe16ba25077773248095eccb5934';
 const TOKENS = {
   '41cd22294d14ebfe16ba25077773248095eccb5934': 'USDT(确权结算) · TUfrSxMd…',
-  '41a614f803b6fd780986a42c78ec9c7f77e6ded13c': 'USDT · TR7NHqje…（主网 TRC20）'
+  '41a614f803b6fd780986a42c78ec9c7f77e6ded13c': 'USDT · TR7NHqje…（主网 TRC20）',
+  '415c6e91faef75ff507e64d0914ac1cf71c5bc9258': 'USD Token · TJPwdG9h…'
 };
 let tax = { total: null, profit: null, deduct: null, due: null, region: null, audit: null };
 const fmt = n => (Math.round(n * 1e6) / 1e6).toLocaleString();
@@ -523,7 +524,7 @@ $('btnTax').onclick = async () => {
           const amtStart = sel === 'a9059cbb' ? 72 : 136;
           const toHex = ('41' + d.slice(toStart + 24, toStart + 64)).toLowerCase();
           it.paid = Number(BigInt('0x' + d.slice(amtStart, amtStart + 64))) / 1e6;
-          if (!tokenName) it.reason = '非 USDT 代币，不计入';
+          if (!tokenName) it.reason = '非认可代币（须为 USDT / USDT 确权结算 / USD Token），不计入';
           else if (toHex !== TAX_TO_HEX) it.reason = '收款地址不是税费收款地址，不计入';
           else if (!(it.paid > 0)) it.reason = '金额为 0，不计入';
           else if (tax.due !== null && Math.abs(it.paid - tax.due) > EPS) it.reason = '金额与应缴税费不一致（误差须≤0.005 USDT），不计入，可走退款申请';
@@ -531,7 +532,7 @@ $('btnTax').onclick = async () => {
         }
       } else if (c.type === 'TransferContract') {
         it.paid = (v.amount || 0) / 1e6;
-        it.reason = 'TRX 转账，交税须为 USDT（TRC20），不计入';
+        it.reason = 'TRX 转账，交税须为认可的 TRC20 代币，不计入';
       } else {
         it.reason = '交易类型不在审核范围（' + c.type + '），不计入';
       }
@@ -563,7 +564,7 @@ $('btnTax').onclick = async () => {
       <tr><td>存证确权地址</td><td class="mono">${selfAddr}</td></tr>
       <tr><td>审核结论</td><td class="${pass ? 'ok' : 'bad'}">${esc(reason)}</td></tr>
     </table>
-    <p class="note">审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 任意地址缴纳均可，不限制付款方；④ 缴纳金额须与应缴税费一致，误差不超过 0.005 USDT；⑤ 多笔累计不低于应缴即通过，超出应缴的部分审核不通过，可申请退款；⑥ 每个哈希仅可使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；⑦ 同一批次内重复粘贴自动去重；⑧ 港澳台及海外（无境外完税凭证）按盈利 × 1.5% 审核；已在香港完税（有凭证）按合计 1.0% 计，境内仅补缴盈利 × 0.2%；中国大陆按盈利 × 3% 审核。</p>`;
+    <p class="note">审核规则：① 交易须在主网已成功确认；② 须为下列任一 TRC20 代币转账且收款地址为税费地址 ${TAX_TO}：USDT(确权结算) TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM、USDT TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t、USD Token TJPwdG9hwxSULp5bv496KXwtuHys7MpBU1；③ 任意地址缴纳均可，不限制付款方；④ 缴纳金额须与应缴税费一致，误差不超过 0.005 USDT；⑤ 多笔累计不低于应缴即通过，超出应缴的部分审核不通过，可申请退款；⑥ 每个哈希仅可使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；⑦ 同一批次内重复粘贴自动去重；⑧ 港澳台及海外（无境外完税凭证）按盈利 × 1.5% 审核；已在香港完税（有凭证）按合计 1.0% 计，境内仅补缴盈利 × 0.2%；中国大陆按盈利 × 3% 审核。</p>`;
 };
 
 /* ---------- 第三方已缴 · 退回验证 ---------- */
@@ -588,7 +589,7 @@ $('btnRefund').onclick = async () => {
     if (c.type !== 'TriggerSmartContract') throw new Error('不是 TRC20 转账交易');
     const d = v.data || '';
     if (d.slice(0, 8) !== 'a9059cbb') throw new Error('不是 TRC20 transfer 转账');
-    if (!TOKENS[v.contract_address]) throw new Error('非 USDT 代币转账');
+    if (!TOKENS[v.contract_address]) throw new Error('非认可代币转账（须为 USDT / USDT 确权结算 / USD Token）');
     const toHex = ('41' + d.slice(32, 72)).toLowerCase();
     if (toHex !== TAX_TO_HEX) throw new Error('收款地址不是税费收款地址');
     const fromHex = (v.owner_address || '').toLowerCase();
