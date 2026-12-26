@@ -10,6 +10,7 @@ const fs = require('fs');
 
 const TRONSCAN_API = 'https://apilist.tronscanapi.com/api/transaction-info';
 const TRONSCAN_URL = 'https://tronscan.org/#/transaction';
+const OFFICIAL_USDT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
 
 const FONT_REGULAR = '/usr/share/fonts/opentype/noto-cjk-otf/NotoSansCJKsc-Regular.otf';
 const FONT_BOLD = '/usr/share/fonts/opentype/noto-cjk-otf/NotoSansCJKsc-Bold.otf';
@@ -87,7 +88,11 @@ function extractTransferDetails(data) {
     energyFee: cost.energy_fee || 0,
     energyUsage: cost.energy_usage || 0,
     netUsage: cost.net_usage || 0,
-    memo: typeof data.memo === 'string' ? data.memo : ''
+    memo: typeof data.memo === 'string' ? data.memo : '',
+    riskTransaction: data.riskTransaction === true,
+    tokenLevel: tokenInfo.level || '',
+    tokenVip: tokenInfo.vip === true,
+    method: data.trigger_info?.method || ''
   };
 
   if (isTRC20) {
@@ -111,6 +116,12 @@ function extractTransferDetails(data) {
     details.from = data.ownerAddress || '';
     details.to = data.toAddress || '';
   }
+
+  // 判断是否为仿冒官方 USDT 的代币
+  details.isFakeUSDT = details.symbol.toUpperCase() === 'USDT' &&
+    details.contractAddress !== '' &&
+    details.contractAddress !== OFFICIAL_USDT;
+  details.riskWarning = details.riskTransaction || details.isFakeUSDT;
 
   return details;
 }
@@ -146,6 +157,21 @@ function generatePDF(data, details, outputPath) {
     y += 74;
   }
 
+  // 风险代币/风险交易警示框
+  if (details.riskWarning) {
+    const boxH = 96;
+    doc.rect(50, y, pageWidth, boxH).fillAndStroke('#fff4e5', '#e67e22');
+    doc.font('Noto-Bold').fontSize(14).fillColor('#b95000')
+      .text('⚠ 风险代币提示', 62, y + 10, { width: pageWidth - 24 });
+    const reason = details.isFakeUSDT
+      ? `该代币名称显示为「${details.tokenName}」，由合约 ${details.contractAddress} 发行，并非 Tether 官方 USDT（${OFFICIAL_USDT}）。`
+      : 'TronScan 已将该交易标记为风险交易。';
+    doc.font('Noto').fontSize(9).fillColor('#b95000')
+      .text(`${reason}${details.riskTransaction ? ' TronScan 将本交易标记为风险交易。' : ''}本凭证仅记录链上事件，不代表收到官方 USDT 或其他真实资产。`,
+        62, y + 32, { width: pageWidth - 24, lineGap: 2 });
+    y += boxH + 12;
+  }
+
   // 分割线
   doc.moveTo(50, y).lineTo(550, y).strokeColor('#ddd').stroke();
   y += 15;
@@ -160,7 +186,8 @@ function generatePDF(data, details, outputPath) {
     ['交易时间', formatDate(data.timestamp)],
     ['确认数', String(data.confirmations || 0)],
     ['交易类型', details.txType],
-    ['交易状态', isSuccess ? '✅ 成功' : '❌ 失败 (' + (data.contractRet || '未知') + ')']
+    ['交易状态', isSuccess ? '✅ 成功' : '❌ 失败 (' + (data.contractRet || '未知') + ')'],
+    ['风险标记', details.riskTransaction ? '⚠ TronScan 标记为风险交易' : '无']
   ];
 
   baseInfo.forEach(([label, value]) => {
