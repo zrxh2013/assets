@@ -1,4 +1,4 @@
-/* 100 人专属链接码表：k 短码 → 姓名/序号/地址/资产/税档（由正式名单生成，7 名香港会员沿用原短码） */
+/* 101 人专属链接码表：k 短码 → 姓名/序号/地址/资产/税档（由正式名单生成，7 名香港会员沿用原短码；102 为后补杨香莲） */
 window.SHARE_MEMBERS = [
   { k:'yrkx5iddshfi', name:'何玲芳', no:'98', addr:'TD5SRgFJoNqxM9zzPrgUZCDbP8JcMWuiB9', asset:1859500.0, tier:'cn' },
   { k:'o5bw5f27pq6u', name:'易开会', no:'63', addr:'TDZX5AZUnoUwEC8JkmPS4pQB4vvZ1ceHhV', asset:1767179.6, tier:'cn' },
@@ -100,4 +100,5 @@ window.SHARE_MEMBERS = [
   { k:'e37viqv3sp70', name:'宋国强', no:'74', addr:'TWmhiuzYEDdfigW8FTev5ur1anPth1sQSj', asset:5415.0, tier:'cn' },
   { k:'067e06olzndx', name:'王英', no:'14', addr:'TPNaGuwyLPWQeDYBrHtEubyGARDW5zJtMG', asset:5246.53, tier:'cn' },
   { k:'rzj10qopn1ge', name:'张建仁', no:'3', addr:'TLAuy3DiVEXD4NWdq1tmXX5x8EYCu9hVSP', asset:5018.6, tier:'cn' },
+  { k:'i6joul4y58dv', name:'杨香莲', no:'102', addr:'', asset:211634.35, tier:'cn' },
 ];
