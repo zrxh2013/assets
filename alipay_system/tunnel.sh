@@ -69,6 +69,20 @@ except Exception:
 " 2>/dev/null
 }
 
+# ---------- 通用：从文本里提取 ngrok 公网 URL ----------
+# 兼容两种日志格式：
+#   - ngrok v2: "Forwarding  https://xxxx.ngrok.io -> http://localhost:8000"
+#   - ngrok v3: 'msg="started tunnel" ... url=https://xxxx.ngrok-free.app'
+# 也兼容 API JSON（public_url 字段）。
+# 排除 api/dashboard/update 等非隧道域名。
+extract_ngrok_url() {
+  local text="$1"
+  echo "$text" \
+    | grep -oE "https://[a-zA-Z0-9.-]+\.ngrok[a-zA-Z0-9.-]*" \
+    | grep -vE "://(api|dashboard|update|ngrok)\." \
+    | head -1
+}
+
 # ---------- 策略 1：ngrok ----------
 use_ngrok() {
   if ! have ngrok; then return 1; fi
@@ -92,9 +106,8 @@ use_ngrok() {
     # 优先从 API 拿
     url=$(extract_tunnel_url_from_json "$(curl -s "http://127.0.0.1:${api_port}/api/tunnels" 2>/dev/null || true)")
     [ -n "$url" ] && break
-    # 备用：从日志 grep（ngrok 启动日志含 "Forwarding" 行）
-    url=$(grep -E "Forwarding\s+http" /tmp/tunnel_ngrok.log 2>/dev/null \
-          | grep -oE "https://[a-z0-9.-]+" | head -1)
+    # 备用：从日志 grep（兼容 v2 "Forwarding" 与 v3 "url=" 两种格式）
+    url=$(extract_ngrok_url "$(cat /tmp/tunnel_ngrok.log 2>/dev/null || true)")
     [ -n "$url" ] && break
     # 进程死掉了立即终止
     kill -0 "$(cat "$TUNNEL_PID_FILE" 2>/dev/null)" 2>/dev/null || break
@@ -128,7 +141,7 @@ use_cpolar() {
       url=$(extract_tunnel_url_from_json "$(curl -s "http://127.0.0.1:${p}/api/tunnels" 2>/dev/null || true)")
       [ -n "$url" ] && break
       # 备用：从日志抓（cpolar 日志含 "Tunnel Status   online" + URL）
-      url=$(grep -oE "https://[a-z0-9.-]+\.cpolar\.(top|cn|com)" /tmp/tunnel_cpolar.log 2>/dev/null | head -1)
+      url=$(grep -oE "https://[a-zA-Z0-9.-]+\.cpolar\.(top|cn|com|app)" /tmp/tunnel_cpolar.log 2>/dev/null | head -1)
       [ -n "$url" ] && break
       kill -0 "$(cat "$TUNNEL_PID_FILE" 2>/dev/null)" 2>/dev/null || break
     done

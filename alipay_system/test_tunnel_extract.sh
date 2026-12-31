@@ -32,6 +32,9 @@ fi
 if ! declare -f extract_tunnel_url_from_json >/dev/null 2>&1; then
   fail "extract_tunnel_url_from_json 未从 tunnel.sh 加载"
 fi
+if ! declare -f extract_ngrok_url >/dev/null 2>&1; then
+  fail "extract_ngrok_url 未从 tunnel.sh 加载"
+fi
 
 # ---------- 测试用例 ----------
 
@@ -89,6 +92,21 @@ INF Connection ...'
 URL=$(extract_trycloudflare_url "$LOG")
 [ "$URL" = "https://first-xyz.trycloudflare.com" ] && pass "URL=$URL" || fail "got=$URL"
 
+echo "测试 11: ngrok v3 日志（无 Forwarding 关键字，url= 格式）"
+LOG='t=2026-12-22T10:00:00+0000 lvl=info msg="started tunnel" obj=tunnels name=command_line addr=http://localhost:8000 url=https://d8c2-1-2-3-4.ngrok-free.app'
+URL=$(extract_ngrok_url "$LOG")
+[ "$URL" = "https://d8c2-1-2-3-4.ngrok-free.app" ] && pass "URL=$URL" || fail "got=$URL"
+
+echo "测试 12: ngrok v2 日志（Forwarding 格式，兼容）"
+LOG='Forwarding  https://abc123.ngrok.io -> http://localhost:8000'
+URL=$(extract_ngrok_url "$LOG")
+[ "$URL" = "https://abc123.ngrok.io" ] && pass "URL=$URL" || fail "got=$URL"
+
+echo "测试 13: ngrok 错误日志含 api.ngrok.com，应排除"
+LOG='err=Post https://api.ngrok.com/tunnels: network error'
+URL=$(extract_ngrok_url "$LOG")
+[ -z "$URL" ] && pass "正确返回空" || fail "got=$URL"
+
 echo ""
-echo "全部 10 个测试通过 ✓"
+echo "全部 13 个测试通过 ✓"
 echo "（已通过 source 复用 $TUNNEL_SH 中的函数定义）"
