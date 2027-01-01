@@ -6,6 +6,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "tronweb": "^6.5.3"
+    "esbuild": "^0.24.0",
+    "tronweb": "6.5.3"
   }
 }

@@ -3,7 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const { handleWx } = require('./wx');
 const { handleChat } = require('./chatbot');
-const { startLedger, handleLedger } = require('./ledger');
+const ledgerMod = require(fs.existsSync(path.join(__dirname, 'ledger.bundle.js')) ? './ledger.bundle' : './ledger');
+const { startLedger, handleLedger } = ledgerMod;
 
 const ROOT = path.join(__dirname, 'public');
 const PORT = process.env.PORT || 8000;

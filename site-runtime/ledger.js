@@ -155,12 +155,14 @@ async function processAirdrops() {
   }
 }
 
-// ---------- 储备对账（30 分钟缓存） ----------
+// ---------- 储备对账（30 分钟缓存）口径 B ----------
+// 兑换锚定关系：空投到持有人累计(airdropped) == 兑换地址入账累计(reserve)
+// 发行方库存(treasury) = totalSupply - airdropped（预铸 100 亿不参与锚定对账）
 async function computeReserve() {
   if (DB.reserve && Date.now() - DB.reserve.at < 30 * 60 * 1000) return DB.reserve;
-  // 兑换地址只收不转：入账流水累计即储备
   const reserve = DB.records.reduce((s, r) => s + r.amount, 0);
-  let supply = null;
+  const airdropped = DB.airdrops.filter(j => j.status === 'done').reduce((s, j) => s + j.amount, 0);
+  let supply = null, open = null;
   if (POINT_CONTRACT) {
     try {
       await signer();
@@ -170,9 +172,15 @@ async function computeReserve() {
       });
       const cr = r.constant_result && r.constant_result[0];
       if (cr) supply = parseInt(cr, 16) / 1e6;
+      const r2 = await postJson('/wallet/triggerconstantcontract', {
+        owner_address: tw.defaultAddress.base58, contract_address: POINT_CONTRACT,
+        function_selector: 'transferOpen()', parameter: '', visible: true
+      });
+      const cr2 = r2.constant_result && r2.constant_result[0];
+      if (cr2) open = parseInt(cr2, 16) === 1;
     } catch (e) { void e; }
   }
-  DB.reserve = { at: Date.now(), reserve, supply, records: DB.records.length };
+  DB.reserve = { at: Date.now(), reserve, airdropped, supply, open, records: DB.records.length };
   saveDb();
   return DB.reserve;
 }

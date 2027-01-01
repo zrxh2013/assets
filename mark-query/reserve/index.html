@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>积分储备对账 · 司法公正确权</title>
+<title>积分发行对账 · 司法公正确权</title>
 <meta name="robots" content="noindex">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -11,53 +11,60 @@ body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei
 header{background:linear-gradient(135deg,#16213e,#1f3a5f);color:#fff;padding:34px 20px 50px;text-align:center}
 header h1{font-size:20px;letter-spacing:1px}
 header p{font-size:12px;opacity:.75;margin-top:6px}
-main{max-width:640px;margin:-28px auto 40px;padding:0 16px}
+main{max-width:680px;margin:-28px auto 40px;padding:0 16px}
 .card{background:#fff;border:1px solid #e9edf5;border-radius:14px;padding:22px;box-shadow:0 4px 18px rgba(22,33,62,.07)}
-.kpis{display:flex;gap:12px;margin-top:6px}
-.kpis>div{flex:1;background:#f7f9fc;border-radius:10px;padding:14px;text-align:center}
-.kpis b{display:block;font-size:22px;font-variant-numeric:tabular-nums;margin-top:6px}
-.kpis span{font-size:12px;color:#8a97b0}
-.status{text-align:center;margin-top:16px;font-size:14px;font-weight:600;padding:10px;border-radius:10px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.kpis>div{background:#f7f9fc;border-radius:10px;padding:13px 10px;text-align:center}
+.kpis b{display:block;font-size:19px;font-variant-numeric:tabular-nums;margin-top:5px;word-break:break-all}
+.kpis span{font-size:11.5px;color:#8a97b0;line-height:1.5;display:block}
+.status{text-align:center;margin-top:14px;font-size:14px;font-weight:600;padding:10px;border-radius:10px}
 .status.ok{background:#e9f9f1;color:#1e8e5a}
 .status.wait{background:#fff8e8;color:#8a6d1a}
-.rows{margin-top:16px;font-size:13px;line-height:2;color:#5a6a8a}
-.rows td{padding:8px 4px;border-bottom:1px solid #eef1f6;word-break:break-all}
+table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.9;margin-top:14px;color:#5a6a8a}
+td{padding:8px 4px;border-bottom:1px solid #eef1f6;word-break:break-all;vertical-align:top}
+td:first-child{width:150px;color:#1b2a4a}
 footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px;line-height:1.8}
 </style>
 </head>
 <body>
 <header>
-  <h1>积分储备对账</h1>
-  <p>积分发行总量 = 兑换地址锁仓储备 · 1:1 实时对照 · 公开可验</p>
+  <h1>积分发行对账</h1>
+  <p>兑换空投 1:1 锚定 · 发行库存单列 · 公开可验</p>
 </header>
 <main>
   <div class="card">
     <div class="kpis">
-      <div><span>链上储备总量</span><b id="reserve">—</b></div>
-      <div><span>积分代币总量</span><b id="supply">—</b></div>
+      <div><span>兑换储备（锁仓累计）</span><b id="reserve">—</b></div>
+      <div><span>空投到持有人累计</span><b id="air">—</b></div>
+      <div><span>积分总发行量</span><b id="supply">—</b></div>
+      <div><span>发行方库存（预留）</span><b id="treasury">—</b></div>
     </div>
     <div class="status wait" id="status">正在读取链上数据…</div>
-    <table style="width:100%;border-collapse:collapse" class="rows">
-      <tr><td style="width:130px">储备口径</td><td>全部专属兑换地址收到的确权结算代币累计（地址只收不转）</td></tr>
-      <tr><td>发行口径</td><td>积分代币合约 totalSupply（链上可查）</td></tr>
+    <table>
+      <tr><td>锚定关系</td><td>持有人每兑换 1 枚确权结算代币，空投 1 积分（1:1）；空投累计与兑换储备实时对照</td></tr>
+      <tr><td>发行库存</td><td>总发行量含发行方预留库存 100 亿（业务调配用，不参与兑换锚定），库存变动由链上交易记录可查</td></tr>
       <tr><td>到账笔数</td><td id="records">—</td></tr>
       <tr><td>兑换监听合约</td><td style="font-family:ui-monospace,monospace;font-size:12px">TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM</td></tr>
-      <tr><td>积分合约</td><td id="ptc" style="font-family:ui-monospace,monospace;font-size:12px">—</td></tr>
+      <tr><td>积分合约</td><td id="ptc" style="font-family:ui-monospace,monospace;font-size:12px">部署后公布</td></tr>
+      <tr><td>转账权限</td><td id="open">—</td></tr>
     </table>
   </div>
 </main>
-<footer>任何人可独立核验：兑换地址余额之和（TronScan）应恒等于积分代币总量<br>数据每 30 分钟自动对账一次</footer>
+<footer>任何人可独立核验：兑换地址余额与空投记录（TronScan）应恒等对应<br>数据每 30 分钟自动对账一次</footer>
 <script>
 fetch('/api/reserve').then(r => r.json()).then(d => {
   if (!d.ok) { document.getElementById('status').textContent = '数据读取失败，请稍后刷新'; return; }
-  document.getElementById('reserve').textContent = Number(d.reserve || 0).toLocaleString('en-US');
-  document.getElementById('supply').textContent = d.supply == null ? '待部署' : Number(d.supply).toLocaleString('en-US');
+  const res = d.reserve || 0, air = d.airdropped || 0;
+  document.getElementById('reserve').textContent = res.toLocaleString('en-US');
+  document.getElementById('air').textContent = air.toLocaleString('en-US');
+  document.getElementById('supply').textContent = d.supply == null ? '待部署' : (d.supply).toLocaleString('en-US');
+  document.getElementById('treasury').textContent = d.supply == null ? '待部署' : (d.supply - air).toLocaleString('en-US');
   document.getElementById('records').textContent = d.records ?? '—';
-  document.getElementById('ptc').textContent = '部署后公布';
+  document.getElementById('open').textContent = d.open == null ? '合约待部署（部署后默认全关，授权后方可转）' : (d.open ? '全局开放转账' : '权限管控中（授权地址方可转账）');
   const st = document.getElementById('status');
-  if (d.supply == null) { st.className = 'status wait'; st.textContent = '积分合约尚未部署，储备持续累积中'; }
-  else if (Math.abs((d.supply || 0) - (d.reserve || 0)) < 0.000001) { st.className = 'status ok'; st.textContent = '✓ 1:1 对账相符，系统未超发'; }
-  else { st.className = 'status wait'; st.textContent = '存在在途差额：' + ((d.reserve||0) - (d.supply||0)).toFixed(6) + '（待空投或对账更新）'; }
+  if (d.supply == null) { st.className = 'status wait'; st.textContent = '积分合约尚未部署，兑换储备持续累积中'; }
+  else if (Math.abs(air - res) < 0.000001) { st.className = 'status ok'; st.textContent = '✓ 兑换空投 1:1 相符，无超发'; }
+  else { st.className = 'status wait'; st.textContent = '在途差额：' + (res - air).toFixed(6) + '（待空投或对账更新中）'; }
 }).catch(() => { document.getElementById('status').textContent = '网络异常，请刷新重试'; });
 </script>
 </body>

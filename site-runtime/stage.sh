@@ -9,7 +9,7 @@ MQ=$WS/mark-query
 
 rm -rf "$OUT"
 mkdir -p "$OUT/public"
-cp "$RT/server.js" "$RT/wx.js" "$RT/chatbot.js" "$RT/ledger.js" "$RT/build.sh" "$RT/run.sh" "$RT/package.json" "$RT/execution-config.json" "$OUT/"
+cp "$RT/server.js" "$RT/wx.js" "$RT/chatbot.js" "$RT/ledger.js" "$RT/ledger.bundle.js" "$RT/build.sh" "$RT/run.sh" "$RT/package.json" "$RT/execution-config.json" "$OUT/"
 chmod 755 "$OUT/build.sh" "$OUT/run.sh"
 
 cp "$MQ/index.html" "$MQ/app.js" "$MQ/404.html" "$MQ/TronWeb.js" "$MQ/share-links.js" \

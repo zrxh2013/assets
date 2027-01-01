@@ -52,6 +52,21 @@ async function main() {
     console.log('链上 symbol:', await meta.symbol().call());
   } catch (e) { console.log('链上标记读取跳过:', String(e.message).slice(0, 80)); }
 
+  // 初始预铸 100 亿枚（10000000000 × 1e6）到发行方（owner），转账全关为构造默认
+  try {
+    const c = await tw.contract([
+      'function mint(address to, uint256 amount)',
+      'function transferOpen() view returns (bool)',
+      'function totalSupply() view returns (uint256)'
+    ], addr);
+    const open = await c.transferOpen().call();
+    console.log('转账开关初始状态:', open === true || String(open) === 'true' ? '开（异常！）' : '关（符合预期：全关，授权后方可转）');
+    const txMint = await c.mint(from, '10000000000000000').send({ feeLimit: 100000000 });
+    console.log('预铸 100 亿枚交易:', typeof txMint === 'string' ? txMint : JSON.stringify(txMint).slice(0, 80));
+    const supply = await c.totalSupply().call();
+    console.log('totalSupply:', String(supply), '（= 1e16 = 100 亿 × 1e6）');
+  } catch (e) { console.error('预铸失败（可手动重试 mint）:', String(e.message).slice(0, 120)); }
+
   const envPath = path.join(__dirname, '..', 'tron.env');
   let env = '';
   try { env = fs.readFileSync(envPath, 'utf8'); } catch (e) { void e; }
