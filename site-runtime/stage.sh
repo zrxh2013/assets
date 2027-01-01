@@ -9,15 +9,16 @@ MQ=$WS/mark-query
 
 rm -rf "$OUT"
 mkdir -p "$OUT/public"
-cp "$RT/server.js" "$RT/wx.js" "$RT/chatbot.js" "$RT/build.sh" "$RT/run.sh" "$RT/package.json" "$RT/execution-config.json" "$OUT/"
+cp "$RT/server.js" "$RT/wx.js" "$RT/chatbot.js" "$RT/ledger.js" "$RT/build.sh" "$RT/run.sh" "$RT/package.json" "$RT/execution-config.json" "$OUT/"
 chmod 755 "$OUT/build.sh" "$OUT/run.sh"
 
 cp "$MQ/index.html" "$MQ/app.js" "$MQ/404.html" "$MQ/TronWeb.js" "$MQ/share-links.js" \
    "$MQ/robots.txt" "$MQ/sitemap.xml" "$MQ/used-hashes.json" "$MQ/badge-quequan.svg" "$OUT/public/"
 cp -R "$MQ/apply" "$MQ/import" "$MQ/receipt" "$MQ/tax-apply" "$MQ/entry" "$MQ/query" "$MQ/watch" "$MQ/wx" "$MQ/wx-bind" "$MQ/u" "$MQ/chat" "$OUT/public/"
-mkdir -p "$OUT/public/verify" "$OUT/public/transfer"
+mkdir -p "$OUT/public/verify" "$OUT/public/transfer" "$OUT/data"
 cp "$WS/index.html" "$OUT/public/verify/index.html"
 cp "$WS/transfer-apply/index.html" "$WS/transfer-apply/badge-quequan.svg" "$OUT/public/transfer/"
+cp "$RT/data/redeem-addresses.json" "$OUT/data/redeem-addresses.json"
 
 cd "$OUT"
 sh build.sh

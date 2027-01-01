@@ -24,6 +24,20 @@ main{max-width:680px;margin:-28px auto 40px;padding:0 16px}
 .amounts span{font-size:12px;color:#8a97b0}
 .badge{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:20px;font-size:12px;background:rgba(201,162,75,.18);color:#8a6d2f;border:1px solid rgba(201,162,75,.5)}
 .badge.err{background:#fdecea;color:#c0392b;border-color:#f5c6c0}
+.ledgerCard{display:none;margin-top:16px;border-top:1px dashed #e3e9f2;padding-top:16px}
+.ledgerCard h3{font-size:14px;display:flex;align-items:center;gap:8px}
+.ledgerCard .sub{font-size:12px;color:#8a97b0;margin-top:4px;line-height:1.8}
+.depBox{margin-top:10px;background:#f7f9fc;border:1px solid #e3e9f2;border-radius:10px;padding:11px 12px;display:flex;align-items:center;gap:8px}
+.depBox code{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all;flex:1;color:#1b2a4a}
+.depBox button{flex:none;padding:7px 14px;border:0;border-radius:8px;background:#16213e;color:#fff;font-size:12px;cursor:pointer}
+.balLine{margin-top:12px;display:flex;align-items:baseline;gap:8px}
+.balLine b{font-size:22px;font-variant-numeric:tabular-nums;color:#1b2a4a}
+.balLine span{font-size:12px;color:#8a97b0}
+.rtable{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}
+.rtable td{padding:8px 4px;border-bottom:1px solid #eef1f6;word-break:break-all;color:#3a4a66}
+.rtable td:last-child{text-align:right;font-variant-numeric:tabular-nums;color:#1e8e5a;font-weight:600}
+.rtable a{color:#1f3a5f;text-decoration:none}
+.empty{font-size:12px;color:#8a97b0;margin-top:10px}
 .links{display:grid;gap:10px;margin-top:6px}
 .links a{display:flex;align-items:center;gap:12px;padding:13px 14px;border:1px solid #e3e9f2;border-radius:11px;text-decoration:none;color:#1b2a4a;background:#fbfcfe;transition:border-color .15s, box-shadow .15s}
 .links a:hover{border-color:#c9a24b;box-shadow:0 2px 10px rgba(201,162,75,.15)}
@@ -50,6 +64,15 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
       <div><span>应缴税费</span><b id="mDue"></b></div>
     </div>
     <span class="badge" id="mTier"></span>
+    <div class="ledgerCard" id="ledgerCard">
+      <h3>💰 USDT 积分账户</h3>
+      <p class="sub">把你持有的<b>确权结算代币</b>转入下方你的专属兑换地址，链上确认后自动按 1:1 兑换为 USDT 积分（约 1 分钟到账）。积分与链上到账逐笔对应、可查证。</p>
+      <div class="depBox"><code id="depAddr"></code><button id="depCopy" type="button">复制</button></div>
+      <div class="balLine"><span>当前积分余额</span><b id="bal">0</b><span>USDT 积分</span></div>
+      <table class="rtable" id="rtable"></table>
+      <p class="empty" id="rempty" style="display:none">暂无到账记录。转账确认后约 1 分钟自动显示。</p>
+      <p class="sub" style="margin-top:8px">只转入确权结算代币（合约 …JjYM）；转入其他资产将无法兑换。每个地址只对应你本人，请勿向该地址重复大额转币前先行核对。</p>
+    </div>
   </div>
   <div class="card">
     <div class="links" id="links" style="display:none">
@@ -97,6 +120,26 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     document.getElementById('links').style.display = 'grid';
     ['lq','lt','la','lx'].forEach(id => open(id, '../' + ({lq:'query/',lt:'tax-apply/',la:'apply/',lx:'transfer/'})[id]));
     hint.textContent = '以下功能已自动绑定你的身份，无需再填写地址。缴费后请在「税费申报」提交交易哈希。';
+    // USDT 积分账户
+    const lc = document.getElementById('ledgerCard');
+    fetch('../api/ledger?k=' + encodeURIComponent(k)).then(r => r.json()).then(d => {
+      if (!d.ok) return;
+      lc.style.display = 'block';
+      document.getElementById('depAddr').textContent = d.deposit;
+      document.getElementById('bal').textContent = Number(d.balance).toLocaleString('en-US', { maximumFractionDigits: 6 });
+      document.getElementById('depCopy').onclick = () => {
+        navigator.clipboard.writeText(d.deposit).then(() => {
+          const b = document.getElementById('depCopy');
+          b.textContent = '已复制'; setTimeout(() => b.textContent = '复制', 1600);
+        });
+      };
+      const tb = document.getElementById('rtable');
+      if (!d.records.length) { document.getElementById('rempty').style.display = 'block'; return; }
+      tb.innerHTML = d.records.map(r => {
+        const t = new Date(r.ts).toLocaleString('zh-CN', { hour12: false });
+        return '<tr><td>' + t + '<br><a href="https://tronscan.org/#/transaction/' + r.txid + '" target="_blank" rel="noopener">' + r.txid.slice(0, 16) + '…</a></td><td>+' + Number(r.amount).toLocaleString('en-US', { maximumFractionDigits: 6 }) + '</td></tr>';
+      }).join('');
+    }).catch(() => {});
   }).catch(() => { hint.textContent = '加载失败，请刷新重试。'; });
 })();
 </script>

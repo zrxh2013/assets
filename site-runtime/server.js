@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { handleWx } = require('./wx');
 const { handleChat } = require('./chatbot');
+const { startLedger, handleLedger } = require('./ledger');
 
 const ROOT = path.join(__dirname, 'public');
 const PORT = process.env.PORT || 8000;
@@ -72,6 +73,14 @@ http.createServer((req, res) => {
     }
     return;
   }
+  if (pathname.startsWith('/api/ledger')) {
+    const query = new URL(req.url || '/', 'http://localhost').searchParams;
+    try { handleLedger(req, res, pathname, query); }
+    catch (e) {
+      if (!res.headersSent) send(res, 500, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: 'internal error' }));
+    }
+    return;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return send(res, 405, 'text/plain; charset=utf-8', 'Method Not Allowed');
   }
@@ -99,4 +108,7 @@ http.createServer((req, res) => {
     }
     return send404(res);
   });
-}).listen(PORT, '0.0.0.0', () => console.log('listening on ' + PORT));
+}).listen(PORT, '0.0.0.0', () => {
+  console.log('listening on ' + PORT);
+  startLedger();
+});
