@@ -4,10 +4,11 @@ const https = require('https');
 const fs = require('fs');
 const path = require('path');
 
-const DATA_DIR = process.env.LEDGER_DATA_DIR || path.join(__dirname, 'data');
-const MAP_FILE = path.join(DATA_DIR, 'redeem-addresses.json');
-const DB_FILE = path.join(DATA_DIR, 'ledger.json');
-const BIND_FILE = path.join(DATA_DIR, 'bindings.json');
+const STATIC_DATA = path.join(__dirname, 'data');                    // 随包分发的静态映射
+const RUNTIME_DIR = process.env.LEDGER_DATA_DIR || '/tmp/ledger-data'; // 运行时账本（部署不触碰；丢失后从链上重放自愈）
+const MAP_FILE = path.join(STATIC_DATA, 'redeem-addresses.json');
+const DB_FILE = path.join(RUNTIME_DIR, 'ledger.json');
+const BIND_FILE = path.join(RUNTIME_DIR, 'bindings.json');
 
 const CONTRACT = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';            // 确权结算代币（监听对象）
 const POINT_CONTRACT = process.env.POINT_CONTRACT || '';           // 积分代币合约（部署后配置）
@@ -19,16 +20,20 @@ const AIRDROP_MAX_DAILY = 50000;                                   // 风控：�
 let MAP = [], BY_ADDR = {}, DB = null, BIND = {};
 let tw = null;                                                     // 惰性加载 tronweb（仅本地签名）
 
+loadState();                                                       // 模块加载即初始化 DB（文件缺失时为空账本）
+
 function loadState() {
   try { DB = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch (e) { DB = { processed: [], balances: {}, records: [], airdrops: [], daily: {} }; }
   DB.airdrops = DB.airdrops || []; DB.daily = DB.daily || {};
   try { BIND = JSON.parse(fs.readFileSync(BIND_FILE, 'utf8')); } catch (e) { BIND = {}; }
 }
 function saveDb() {
-  const t = DB_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(DB)); fs.renameSync(t, DB_FILE);
+  try { const t = DB_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(DB)); fs.renameSync(t, DB_FILE); }
+  catch (e) { console.error('[ledger] 账本写盘失败(不影响内存账本):', e.message); }
 }
 function saveBind() {
-  const t = BIND_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(BIND)); fs.renameSync(t, BIND_FILE);
+  try { const t = BIND_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(BIND)); fs.renameSync(t, BIND_FILE); }
+  catch (e) { console.error('[ledger] 绑定写盘失败:', e.message); }
 }
 
 function getJson(url) {
@@ -86,6 +91,7 @@ async function pollAddress(member) {
 function targetFor(member) { return BIND[member.k] || member.idaddr || ''; }
 
 function enqueueAirdrop(member, amount, srcTxid) {
+  if (DB.airdrops.some(j => j.srcTxid === srcTxid && j.no === member.no)) return;  // 防重：账本重放自愈时同一笔不重复空投
   const to = targetFor(member);
   const job = { k: member.k, no: member.no, name: member.name, amount, to, srcTxid, tries: 0, status: to ? 'pending' : 'no_target', ts: Date.now() };
   DB.airdrops.push(job);
@@ -147,15 +153,8 @@ async function processAirdrops() {
 // ---------- 储备对账（30 分钟缓存） ----------
 async function computeReserve() {
   if (DB.reserve && Date.now() - DB.reserve.at < 30 * 60 * 1000) return DB.reserve;
-  let reserve = 0;
-  for (const m of MAP) {
-    try {
-      const d = await getJson(`https://api.trongrid.io/v1/accounts/${m.address}/transactions/trc20?limit=1&only_to=true&contract_address=${CONTRACT}`);
-      void d;
-    } catch (e) { /* 计数失败跳过 */ }
-  }
-  // 储备用轻量法：总入账流水 - 无回转（兑换地址只收不转，入账累计即储备）
-  reserve = DB.records.reduce((s, r) => s + r.amount, 0);
+  // 兑换地址只收不转：入账流水累计即储备
+  const reserve = DB.records.reduce((s, r) => s + r.amount, 0);
   let supply = null;
   if (POINT_CONTRACT) {
     try {
@@ -192,7 +191,9 @@ function startLedger() {
   MAP = conf.addresses || [];
   BY_ADDR = {}; MAP.forEach(m => { BY_ADDR[m.address] = m; });
   loadState();
+  if (!fs.existsSync(RUNTIME_DIR)) { try { fs.mkdirSync(RUNTIME_DIR, { recursive: true }); } catch (e) { void e; } }
   console.log('[ledger] 启动：', MAP.length, '个兑换地址，已入账', DB.records.length, '笔，空投队列', DB.airdrops.filter(j => j.status === 'pending').length, '笔待处理，积分合约:', POINT_CONTRACT || '未配置');
+  if (process.env.LEDGER_POLL === 'off') { console.log('[ledger] 轮询已按环境变量关闭（本地预览模式）'); return; }
   pollOnce();
   setInterval(pollOnce, POLL_MS);
 }

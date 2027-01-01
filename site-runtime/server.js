@@ -73,7 +73,7 @@ http.createServer((req, res) => {
     }
     return;
   }
-  if (pathname.startsWith('/api/ledger') || pathname.startsWith('/api/bind')) {
+  if (pathname.startsWith('/api/ledger') || pathname.startsWith('/api/bind') || pathname.startsWith('/api/reserve')) {
     const query = new URL(req.url || '/', 'http://localhost').searchParams;
     if (req.method === 'POST') {
       let buf = '';
