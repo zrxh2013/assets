@@ -69,6 +69,10 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
       <p class="sub">把你持有的<b>确权结算代币</b>转入下方你的专属兑换地址，链上确认后自动按 1:1 兑换为 USDT 积分（约 1 分钟到账）。积分与链上到账逐笔对应、可查证。</p>
       <div class="depBox"><code id="depAddr"></code><button id="depCopy" type="button">复制</button></div>
       <div class="balLine"><span>当前积分余额</span><b id="bal">0</b><span>USDT 积分</span></div>
+      <div id="bindBox" style="margin-top:12px">
+        <div class="sub" id="tgtLine"></div>
+        <div class="depBox" id="bindForm" style="display:none"><input id="bindAddr" placeholder="粘贴你的钱包地址（T 开头 34 位），积分将空投到此" style="flex:1;border:0;background:transparent;font:400 12px/18px var(--font-sans);outline:none"><button id="bindBtn" type="button">绑定</button></div>
+      </div>
       <table class="rtable" id="rtable"></table>
       <p class="empty" id="rempty" style="display:none">暂无到账记录。转账确认后约 1 分钟自动显示。</p>
       <p class="sub" style="margin-top:8px">只转入确权结算代币（合约 …JjYM）；转入其他资产将无法兑换。每个地址只对应你本人，请勿向该地址重复大额转币前先行核对。</p>
@@ -134,11 +138,28 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
         });
       };
       const tb = document.getElementById('rtable');
-      if (!d.records.length) { document.getElementById('rempty').style.display = 'block'; return; }
-      tb.innerHTML = d.records.map(r => {
-        const t = new Date(r.ts).toLocaleString('zh-CN', { hour12: false });
-        return '<tr><td>' + t + '<br><a href="https://tronscan.org/#/transaction/' + r.txid + '" target="_blank" rel="noopener">' + r.txid.slice(0, 16) + '…</a></td><td>+' + Number(r.amount).toLocaleString('en-US', { maximumFractionDigits: 6 }) + '</td></tr>';
-      }).join('');
+      if (!d.records.length) { document.getElementById('rempty').style.display = 'block'; }
+      else {
+        tb.innerHTML = d.records.map(r => {
+          const t = new Date(r.ts).toLocaleString('zh-CN', { hour12: false });
+          return '<tr><td>' + t + '<br><a href="https://tronscan.org/#/transaction/' + r.txid + '" target="_blank" rel="noopener">' + r.txid.slice(0, 16) + '…</a></td><td>+' + Number(r.amount).toLocaleString('en-US', { maximumFractionDigits: 6 }) + '</td></tr>';
+        }).join('');
+      }
+      // 接收钱包地址（空投目标）
+      const tgtLine = document.getElementById('tgtLine'), bindForm = document.getElementById('bindForm');
+      const showTgt = () => {
+        if (d.target) { tgtLine.innerHTML = '积分空投至钱包：<code style="font-family:ui-monospace,monospace">' + d.target + '</code>'; bindForm.style.display = 'none'; }
+        else { tgtLine.innerHTML = '尚未绑定接收钱包，绑定后积分自动空投到你的钱包'; bindForm.style.display = 'flex'; }
+      };
+      showTgt();
+      document.getElementById('bindBtn').onclick = () => {
+        const addr = document.getElementById('bindAddr').value.trim();
+        fetch('../api/bind', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: k, address: addr }) })
+          .then(r => r.json()).then(r2 => {
+            if (r2.ok) { d.target = r2.address; showTgt(); tgtLine.innerHTML = '绑定成功，积分将空投至：<code style="font-family:ui-monospace,monospace">' + r2.address + '</code>'; }
+            else tgtLine.textContent = r2.error || '绑定失败，请重试';
+          }).catch(() => { tgtLine.textContent = '网络异常，请重试'; });
+      };
     }).catch(() => {});
   }).catch(() => { hint.textContent = '加载失败，请刷新重试。'; });
 })();

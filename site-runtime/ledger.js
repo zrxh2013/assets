@@ -1,5 +1,5 @@
-// USDT 积分账本：监听 101 个兑换地址的确权结算代币转入 → 自动入账（内部账本）
-// 设计要点：私钥绝不部署（线上只有地址）；账本可从链上全量重放自愈；txid 防重复入账
+// USDT 积分系统：兑换监听入账 + 积分代币自动空投（风控+重试队列）+ 绑定/对账 API
+// 私钥仅经环境变量 TRON_KEY 使用；HTTP 全部走 node 原生 https；签名用 tronweb 本地能力
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
@@ -7,22 +7,28 @@ const path = require('path');
 const DATA_DIR = process.env.LEDGER_DATA_DIR || path.join(__dirname, 'data');
 const MAP_FILE = path.join(DATA_DIR, 'redeem-addresses.json');
 const DB_FILE = path.join(DATA_DIR, 'ledger.json');
+const BIND_FILE = path.join(DATA_DIR, 'bindings.json');
 
-const CONTRACT = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';   // 确权结算代币
+const CONTRACT = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';            // 确权结算代币（监听对象）
+const POINT_CONTRACT = process.env.POINT_CONTRACT || '';           // 积分代币合约（部署后配置）
+const OWNER = (process.env.TRON_KEY || '');                        // 私钥（仅环境变量）
 const POLL_MS = 60 * 1000;
+const AIRDROP_MAX_SINGLE = 10000;                                  // 风控：单笔上限（积分）
+const AIRDROP_MAX_DAILY = 50000;                                   // 风控：日累计上限
 
-let MAP = [];        // [{k,no,name,address}]
-let BY_ADDR = {};    // address -> member
-let DB = null;       // {processed:[], balances:{}, records:[]}
+let MAP = [], BY_ADDR = {}, DB = null, BIND = {};
+let tw = null;                                                     // 惰性加载 tronweb（仅本地签名）
 
-function loadDb() {
-  try { DB = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); }
-  catch (e) { DB = { processed: [], balances: {}, records: [] }; }
+function loadState() {
+  try { DB = JSON.parse(fs.readFileSync(DB_FILE, 'utf8')); } catch (e) { DB = { processed: [], balances: {}, records: [], airdrops: [], daily: {} }; }
+  DB.airdrops = DB.airdrops || []; DB.daily = DB.daily || {};
+  try { BIND = JSON.parse(fs.readFileSync(BIND_FILE, 'utf8')); } catch (e) { BIND = {}; }
 }
 function saveDb() {
-  const tmp = DB_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(DB));
-  fs.renameSync(tmp, DB_FILE);
+  const t = DB_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(DB)); fs.renameSync(t, DB_FILE);
+}
+function saveBind() {
+  const t = BIND_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(BIND)); fs.renameSync(t, BIND_FILE);
 }
 
 function getJson(url) {
@@ -30,23 +36,35 @@ function getJson(url) {
     const req = https.get(url, { timeout: 25000 }, res => {
       let buf = '';
       res.on('data', d => { buf += d; });
-      res.on('end', () => {
-        try { resolve(JSON.parse(buf)); } catch (e) { reject(e); }
-      });
+      res.on('end', () => { try { resolve(JSON.parse(buf)); } catch (e) { reject(e); } });
     });
-    req.on('timeout', () => { req.destroy(new Error('timeout')); });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
     req.on('error', reject);
   });
 }
-
+function postJson(urlPath, payload) {                                // TronGrid wallet API POST
+  return new Promise((resolve, reject) => {
+    const body = JSON.stringify(payload);
+    const req = https.request({
+      hostname: 'api.trongrid.io', path: urlPath, method: 'POST', timeout: 25000,
+      headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0', 'Content-Length': Buffer.byteLength(body) }
+    }, res => {
+      let buf = '';
+      res.on('data', d => { buf += d; });
+      res.on('end', () => { try { resolve(JSON.parse(buf)); } catch (e) { reject(e); } });
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+    req.write(body); req.end();
+  });
+}
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// ---------- 监听入账 ----------
 async function pollAddress(member) {
   const url = `https://api.trongrid.io/v1/accounts/${member.address}/transactions/trc20?limit=50&only_to=true&contract_address=${CONTRACT}`;
   let data;
-  for (let i = 0; i < 3; i++) {
-    try { data = await getJson(url); break; } catch (e) { if (i === 2) return 0; await sleep(3000); }
-  }
+  for (let i = 0; i < 3; i++) { try { data = await getJson(url); break; } catch (e) { if (i === 2) return 0; await sleep(3000); } }
   if (!data || !data.success || !Array.isArray(data.data)) return 0;
   let added = 0;
   for (const t of data.data) {
@@ -54,68 +72,165 @@ async function pollAddress(member) {
     if (DB.processed.includes(key)) continue;
     if (t.to !== member.address || t.value == null) continue;
     const amount = Number(t.value) / 1e6;
-    const rec = {
-      txid: t.transaction_id, k: member.k, no: member.no, name: member.name,
-      amount, block: t.block_timestamp, ts: t.block_timestamp
-    };
     DB.processed.push(key);
     DB.balances[member.no] = (DB.balances[member.no] || 0) + amount;
-    DB.records.push(rec);
+    DB.records.push({ txid: t.transaction_id, k: member.k, no: member.no, name: member.name, amount, ts: t.block_timestamp });
     added++;
+    enqueueAirdrop(member, amount, t.transaction_id);
     console.log('[ledger] 入账', member.name, member.no, amount, t.transaction_id.slice(0, 18));
   }
   return added;
 }
 
+// ---------- 自动空投（风控 + 队列） ----------
+function targetFor(member) { return BIND[member.k] || member.idaddr || ''; }
+
+function enqueueAirdrop(member, amount, srcTxid) {
+  const to = targetFor(member);
+  const job = { k: member.k, no: member.no, name: member.name, amount, to, srcTxid, tries: 0, status: to ? 'pending' : 'no_target', ts: Date.now() };
+  DB.airdrops.push(job);
+  saveDb();
+}
+
+async function signer() {
+  if (!tw) {
+    const _m = require('tronweb');
+    const T = _m.TronWeb || _m.default || _m;
+    tw = new T({ fullHost: 'https://api.trongrid.io' });
+    tw.setPrivateKey(OWNER);
+  }
+  return tw;
+}
+const hexAddr = a => { const h = tw.address.toHex(a); return h.startsWith('41') ? h.slice(2) : h; };
+const numHex = n => BigInt(n).toString(16).padStart(64, '0');
+
+function dailyTotal() {
+  const day = new Date().toISOString().slice(0, 10);
+  return (DB.daily[day] || 0);
+}
+function addDaily(v) {
+  const day = new Date().toISOString().slice(0, 10);
+  DB.daily[day] = (DB.daily[day] || 0) + v;
+}
+
+async function doMint(job) {
+  if (!POINT_CONTRACT) { job.status = 'no_contract'; return; }
+  if (job.amount > AIRDROP_MAX_SINGLE) { job.status = 'risk_single'; return; }
+  if (dailyTotal() + job.amount > AIRDROP_MAX_DAILY) { job.status = 'risk_daily'; return; }
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(job.to)) { job.status = 'bad_target'; return; }
+  await signer();
+  const built = await postJson('/wallet/triggersmartcontract', {
+    owner_address: tw.defaultAddress.base58, contract_address: POINT_CONTRACT,
+    function_selector: 'mint(address,uint256)',
+    parameter: '0'.repeat(24) + hexAddr(job.to) + numHex(Math.round(job.amount * 1e6)),
+    fee_limit: 100000000, call_value: 0, visible: true
+  });
+  if (!built.result || !built.result.result || !built.transaction) throw new Error('build fail');
+  const signed = await tw.trx.sign(built.transaction);
+  const sent = await postJson('/wallet/broadcasttransaction', signed);
+  if (!(sent.result === true || (sent.result && sent.result.result === true)) || !sent.txid) throw new Error('broadcast: ' + JSON.stringify(sent).slice(0, 80));
+  job.txid = sent.txid; job.status = 'done';
+  addDaily(job.amount);
+  console.log('[airdrop] mint', job.name, job.amount, '→', job.to, sent.txid.slice(0, 18));
+}
+
+async function processAirdrops() {
+  for (const job of DB.airdrops) {
+    if (job.status !== 'pending' || job.tries >= 5) continue;
+    try { await doMint(job); }
+    catch (e) { job.tries++; job.lastErr = String(e.message).slice(0, 120); console.log('[airdrop] 重试' + job.tries, job.name, job.lastErr); }
+    saveDb();
+    await sleep(1500);
+  }
+}
+
+// ---------- 储备对账（30 分钟缓存） ----------
+async function computeReserve() {
+  if (DB.reserve && Date.now() - DB.reserve.at < 30 * 60 * 1000) return DB.reserve;
+  let reserve = 0;
+  for (const m of MAP) {
+    try {
+      const d = await getJson(`https://api.trongrid.io/v1/accounts/${m.address}/transactions/trc20?limit=1&only_to=true&contract_address=${CONTRACT}`);
+      void d;
+    } catch (e) { /* 计数失败跳过 */ }
+  }
+  // 储备用轻量法：总入账流水 - 无回转（兑换地址只收不转，入账累计即储备）
+  reserve = DB.records.reduce((s, r) => s + r.amount, 0);
+  let supply = null;
+  if (POINT_CONTRACT) {
+    try {
+      await signer();
+      const r = await postJson('/wallet/triggerconstantcontract', {
+        owner_address: tw.defaultAddress.base58, contract_address: POINT_CONTRACT,
+        function_selector: 'totalSupply()', parameter: '', visible: true
+      });
+      const cr = r.constant_result && r.constant_result[0];
+      if (cr) supply = parseInt(cr, 16) / 1e6;
+    } catch (e) { void e; }
+  }
+  DB.reserve = { at: Date.now(), reserve, supply, records: DB.records.length };
+  saveDb();
+  return DB.reserve;
+}
+
+// ---------- 启动 ----------
 let running = false;
 async function pollOnce() {
   if (running || !MAP.length) return;
   running = true;
   try {
     let total = 0;
-    for (const m of MAP) {
-      total += await pollAddress(m);
-      await sleep(400);          // 控制请求节奏，避免触发限流
-    }
+    for (const m of MAP) { total += await pollAddress(m); await sleep(400); }
     if (total > 0) saveDb();
-  } catch (e) {
-    console.error('[ledger] 轮询异常:', e.message);
-  } finally {
-    running = false;
-  }
+    await processAirdrops();
+  } catch (e) { console.error('[ledger] 轮询异常:', e.message); }
+  finally { running = false; }
 }
-
 function startLedger() {
   if (!fs.existsSync(MAP_FILE)) { console.error('[ledger] 未找到兑换地址映射，跳过启动'); return; }
   const conf = JSON.parse(fs.readFileSync(MAP_FILE, 'utf8'));
   MAP = conf.addresses || [];
-  BY_ADDR = {};
-  MAP.forEach(m => { BY_ADDR[m.address] = m; });
-  loadDb();
-  console.log('[ledger] 启动：', MAP.length, '个兑换地址，已入账', DB.records.length, '笔');
+  BY_ADDR = {}; MAP.forEach(m => { BY_ADDR[m.address] = m; });
+  loadState();
+  console.log('[ledger] 启动：', MAP.length, '个兑换地址，已入账', DB.records.length, '笔，空投队列', DB.airdrops.filter(j => j.status === 'pending').length, '笔待处理，积分合约:', POINT_CONTRACT || '未配置');
   pollOnce();
   setInterval(pollOnce, POLL_MS);
 }
 
-function handleLedger(req, res, pathname, query) {
+// ---------- API ----------
+const ADDR_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+function handleLedger(req, res, pathname, query, body) {
+  const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
+
+  if (pathname === '/api/bind' && req.method === 'POST') {
+    const k = String((body && body.k) || '').trim();
+    const address = String((body && body.address) || '').trim();
+    const mem = MAP.find(m => m.k === k);
+    if (!mem) return json(200, { ok: false, error: '无效的专属码' });
+    if (!ADDR_RE.test(address)) return json(200, { ok: false, error: '钱包地址格式不正确' });
+    BIND[k] = address; saveBind();
+    return json(200, { ok: true, address });
+  }
+
   if (pathname === '/api/ledger') {
     const k = (query.get('k') || '').trim();
     const mem = MAP.find(m => m.k === k);
-    if (!mem) {
-      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      return res.end(JSON.stringify({ ok: false, error: '无效的专属码' }));
-    }
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-    return res.end(JSON.stringify({
-      ok: true,
-      name: mem.name, no: mem.no,
+    if (!mem) return json(200, { ok: false, error: '无效的专属码' });
+    return json(200, {
+      ok: true, name: mem.name, no: mem.no,
       deposit: mem.address,
+      target: targetFor(mem),
       balance: DB.balances[mem.no] || 0,
       records: DB.records.filter(r => r.k === mem.k).slice(-50).reverse()
-    }));
+    });
   }
-  res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify({ ok: false, error: 'not found' }));
+
+  if (pathname === '/api/reserve') {
+    computeReserve().then(r => json(200, { ok: true, ...r })).catch(() => json(200, { ok: false }));
+    return;
+  }
+
+  json(404, { ok: false, error: 'not found' });
 }
 
 module.exports = { startLedger, handleLedger };

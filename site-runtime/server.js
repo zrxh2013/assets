@@ -73,9 +73,20 @@ http.createServer((req, res) => {
     }
     return;
   }
-  if (pathname.startsWith('/api/ledger')) {
+  if (pathname.startsWith('/api/ledger') || pathname.startsWith('/api/bind')) {
     const query = new URL(req.url || '/', 'http://localhost').searchParams;
-    try { handleLedger(req, res, pathname, query); }
+    if (req.method === 'POST') {
+      let buf = '';
+      req.on('data', d => { buf += d; if (buf.length > 10000) req.destroy(); });
+      req.on('end', () => {
+        let body = {};
+        try { body = JSON.parse(buf || '{}'); } catch (e) { void e; }
+        try { handleLedger(req, res, pathname, query, body); }
+        catch (e) { if (!res.headersSent) send(res, 500, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: 'internal error' })); }
+      });
+      return;
+    }
+    try { handleLedger(req, res, pathname, query, null); }
     catch (e) {
       if (!res.headersSent) send(res, 500, 'application/json; charset=utf-8', JSON.stringify({ ok: false, error: 'internal error' }));
     }
