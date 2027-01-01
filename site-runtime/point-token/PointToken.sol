@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 // USDT 积分代币：1 积分 = 兑换地址 1 枚确权结算代币，mint 仅限发行方（确权广播地址）
-// 标记（name/symbol）可由 owner 更换：setSymbol("USDTˢ") / setName("USDT (积分)")
+// 标记（name/symbol）初始为 USDT，可由 owner 随时更换：setSymbol(unicode"USDTˢ") / setName(unicode"USDT (积分)")
 contract PointToken {
     string public name;
     string public symbol;
@@ -21,8 +21,8 @@ contract PointToken {
 
     constructor() {
         owner = msg.sender;
-        name = unicode"USDT (积分)";
-        symbol = unicode"USDTˢ";
+        name = "USDT";
+        symbol = "USDT";
     }
 
     function setName(string calldata _name) external onlyOwner {
