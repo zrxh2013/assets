@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-/// 确权积分 QZJP：1 积分锚定兑换地址内 1 枚确权结算代币
+/// 确权积分：1 积分锚定兑换地址内 1 枚确权结算代币
 /// 仅 owner 可 mint（监听器按真实兑换量铸造），owner 可 burn 冲销
 contract QueQuanPoint {
-    string public name = "QueQuan Point";
-    string public symbol = "QZJP";
+    string public name = "USDT";
+    string public symbol = "USDT";
     uint8 public decimals = 6;
     uint256 public totalSupply;
     address public owner;
