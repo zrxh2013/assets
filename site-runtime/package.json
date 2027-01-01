@@ -7,6 +7,6 @@
   },
   "dependencies": {
     "esbuild": "^0.24.0",
-    "tronweb": "6.5.3"
+    "tronweb": "^6.5.3"
   }
 }
