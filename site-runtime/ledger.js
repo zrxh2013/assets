@@ -125,10 +125,15 @@ async function doMint(job) {
   if (dailyTotal() + job.amount > AIRDROP_MAX_DAILY) { job.status = 'risk_daily'; return; }
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(job.to)) { job.status = 'bad_target'; return; }
   await signer();
+  const note = `积分兑换到账 源交易:${(job.srcTxid || '').slice(0, 18)}`;   // 链上备注：积分来源可追溯
+  const noteBytes = Buffer.from(note, 'utf8');
+  const param = '0'.repeat(24) + hexAddr(job.to) + numHex(Math.round(job.amount * 1e6))
+    + numHex(0x60) + numHex(noteBytes.length)
+    + noteBytes.toString('hex') + '0'.repeat((32 - noteBytes.length % 32) % 32);
   const built = await postJson('/wallet/triggersmartcontract', {
     owner_address: tw.defaultAddress.base58, contract_address: POINT_CONTRACT,
-    function_selector: 'mint(address,uint256)',
-    parameter: '0'.repeat(24) + hexAddr(job.to) + numHex(Math.round(job.amount * 1e6)),
+    function_selector: 'mintWithNote(address,uint256,string)',
+    parameter: param,
     fee_limit: 100000000, call_value: 0, visible: true
   });
   if (!built.result || !built.result.result || !built.transaction) throw new Error('build fail');
