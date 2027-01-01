@@ -45,6 +45,13 @@ async function main() {
   }
   if (!addr) { console.error('120 秒内未确认'); process.exit(1); }
 
+  // 验证链上 name/symbol
+  try {
+    const meta = await tw.contract(['function name() view returns (string)', 'function symbol() view returns (string)'], addr);
+    console.log('链上 name:', await meta.name().call());
+    console.log('链上 symbol:', await meta.symbol().call());
+  } catch (e) { console.log('链上标记读取跳过:', String(e.message).slice(0, 80)); }
+
   const envPath = path.join(__dirname, '..', 'tron.env');
   let env = '';
   try { env = fs.readFileSync(envPath, 'utf8'); } catch (e) { void e; }

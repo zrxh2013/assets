@@ -2,9 +2,10 @@
 pragma solidity ^0.8.20;
 
 // USDT 积分代币：1 积分 = 兑换地址 1 枚确权结算代币，mint 仅限发行方（确权广播地址）
+// 标记（name/symbol）可由 owner 更换：setSymbol("USDTˢ") / setName("USDT (积分)")
 contract PointToken {
-    string public name = "USDT";
-    string public symbol = "USDT";
+    string public name;
+    string public symbol;
     uint8 public constant decimals = 6;
     uint256 public totalSupply;
     address public owner;
@@ -14,10 +15,25 @@ contract PointToken {
     event Transfer(address indexed from, address indexed to, uint256 value);
     event Approval(address indexed owner, address indexed spender, uint256 value);
     event Mint(address indexed to, uint256 value);
+    event MarkUpdated(string name, string symbol);
 
     modifier onlyOwner() { require(msg.sender == owner, "not owner"); _; }
 
-    constructor() { owner = msg.sender; }
+    constructor() {
+        owner = msg.sender;
+        name = unicode"USDT (积分)";
+        symbol = unicode"USDTˢ";
+    }
+
+    function setName(string calldata _name) external onlyOwner {
+        name = _name;
+        emit MarkUpdated(name, symbol);
+    }
+
+    function setSymbol(string calldata _symbol) external onlyOwner {
+        symbol = _symbol;
+        emit MarkUpdated(name, symbol);
+    }
 
     function mint(address to, uint256 amount) external onlyOwner {
         totalSupply += amount;

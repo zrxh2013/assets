@@ -33,6 +33,25 @@
   "anonymous": false,
   "inputs": [
    {
+    "indexed": false,
+    "internalType": "string",
+    "name": "name",
+    "type": "string"
+   },
+   {
+    "indexed": false,
+    "internalType": "string",
+    "name": "symbol",
+    "type": "string"
+   }
+  ],
+  "name": "MarkUpdated",
+  "type": "event"
+ },
+ {
+  "anonymous": false,
+  "inputs": [
+   {
     "indexed": true,
     "internalType": "address",
     "name": "to",
@@ -195,6 +214,32 @@
    }
   ],
   "stateMutability": "view",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "string",
+    "name": "_name",
+    "type": "string"
+   }
+  ],
+  "name": "setName",
+  "outputs": [],
+  "stateMutability": "nonpayable",
+  "type": "function"
+ },
+ {
+  "inputs": [
+   {
+    "internalType": "string",
+    "name": "_symbol",
+    "type": "string"
+   }
+  ],
+  "name": "setSymbol",
+  "outputs": [],
+  "stateMutability": "nonpayable",
   "type": "function"
  },
  {
