@@ -107,6 +107,30 @@ LOG='err=Post https://api.ngrok.com/tunnels: network error'
 URL=$(extract_ngrok_url "$LOG")
 [ -z "$URL" ] && pass "正确返回空" || fail "got=$URL"
 
+echo "测试 14: ngrok v3 付费域名 .ngrok.app"
+LOG='url=https://myapp.ngrok.app region=us'
+URL=$(extract_ngrok_url "$LOG")
+[ "$URL" = "https://myapp.ngrok.app" ] && pass "URL=$URL" || fail "got=$URL"
+
+echo "测试 15: 日志里同时有 dashboard 链接 + 真实隧道，只取隧道"
+LOG='Visit https://dashboard.ngrok.com/get-started to get token
+t=... msg="started tunnel" url=https://real-tunnel.ngrok-free.app'
+URL=$(extract_ngrok_url "$LOG")
+[ "$URL" = "https://real-tunnel.ngrok-free.app" ] && pass "URL=$URL" || fail "got=$URL"
+
+echo "测试 16: v3 随机 API 端口从日志解析（4040 被占用场景）"
+LOG='t=... lvl=info msg="starting web service" obj=web addr=127.0.0.1:43217'
+PORT=$(echo "$LOG" | grep "starting web service" | grep -oE "127\.0\.0\.1:[0-9]+" | grep -oE "[0-9]+$" | head -1)
+[ "$PORT" = "43217" ] && pass "端口=$PORT" || fail "got=$PORT"
+
+echo "测试 17: ngrok 认证失败日志可被识别"
+LOG='t=... lvl=error err=ERR_NGROK_105 msg="authentication failed: Your authtoken is invalid"'
+if echo "$LOG" | grep -qE "ERR_NGROK_105|authentication failed|invalid authtoken|account is not authorized"; then
+  pass "识别到认证失败"
+else
+  fail "未识别认证失败"
+fi
+
 echo ""
-echo "全部 13 个测试通过 ✓"
+echo "全部 17 个测试通过 ✓"
 echo "（已通过 source 复用 $TUNNEL_SH 中的函数定义）"

@@ -96,19 +96,29 @@ use_ngrok() {
   echo $! > "$TUNNEL_PID_FILE"
   # ngrok API 重试 15 次（每次 1 秒），新版本 API 起得慢
   local url=""
+  # ngrok 默认 web 服务端口 4040；若被占用则从日志动态解析真实端口（见下）
   local api_port=4040
-  # ngrok 配置文件可能改了 API 端口，从配置读
-  local cfg_port
-  cfg_port=$(ngrok config check 2>/dev/null | grep -oE "api_port[^0-9]*[0-9]+" | grep -oE "[0-9]+$" || true)
-  [ -n "$cfg_port" ] && api_port="$cfg_port"
   for i in $(seq 1 15); do
     sleep 1
+    # ngrok v3 的 web 服务端口在 4040 被占用时会变成随机端口，
+    # 从日志 "starting web service ... addr=127.0.0.1:PORT" 解析真实端口
+    local log_api_port
+    log_api_port=$(grep "starting web service" /tmp/tunnel_ngrok.log 2>/dev/null \
+                   | grep -oE "127\.0\.0\.1:[0-9]+" | grep -oE "[0-9]+$" | head -1 || true)
+    [ -n "$log_api_port" ] && api_port="$log_api_port"
     # 优先从 API 拿
     url=$(extract_tunnel_url_from_json "$(curl -s "http://127.0.0.1:${api_port}/api/tunnels" 2>/dev/null || true)")
     [ -n "$url" ] && break
     # 备用：从日志 grep（兼容 v2 "Forwarding" 与 v3 "url=" 两种格式）
     url=$(extract_ngrok_url "$(cat /tmp/tunnel_ngrok.log 2>/dev/null || true)")
     [ -n "$url" ] && break
+    # 认证失败：提前终止，避免无谓等待 15 秒
+    if grep -qE "ERR_NGROK_105|authentication failed|invalid authtoken|account is not authorized" \
+        /tmp/tunnel_ngrok.log 2>/dev/null; then
+      warn "ngrok 认证失败（authtoken 无效或未配置）"
+      warn "  执行: ngrok config add-authtoken <你的token>"
+      return 1
+    fi
     # 进程死掉了立即终止
     kill -0 "$(cat "$TUNNEL_PID_FILE" 2>/dev/null)" 2>/dev/null || break
   done
