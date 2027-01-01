@@ -84038,13 +84038,11 @@ var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function pollAddress(member) {
   const url = `https://api.trongrid.io/v1/accounts/${member.address}/transactions/trc20?limit=50&only_to=true&contract_address=${CONTRACT}`;
   let data;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 1; i++) {
     try {
       data = await getJson(url);
-      break;
     } catch (e) {
-      if (i === 2) return 0;
-      await sleep(3e3);
+      return 0;
     }
   }
   if (!data || !data.success || !Array.isArray(data.data)) return 0;
@@ -84095,6 +84093,17 @@ function addDaily(v) {
   const day = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
   DB.daily[day] = (DB.daily[day] || 0) + v;
 }
+async function chainBalanceOf(addr) {
+  const r = await postJson("/wallet/triggerconstantcontract", {
+    owner_address: tw.defaultAddress.base58,
+    contract_address: POINT_CONTRACT,
+    function_selector: "balanceOf(address)",
+    parameter: "0".repeat(24) + hexAddr(addr),
+    visible: true
+  });
+  const cr = r.constant_result && r.constant_result[0];
+  return cr ? parseInt(cr, 16) / 1e6 : null;
+}
 async function doMint(job) {
   if (!POINT_CONTRACT) {
     job.status = "no_contract";
@@ -84113,9 +84122,21 @@ async function doMint(job) {
     return;
   }
   await signer();
+  try {
+    const owed = DB.balances[job.no] || 0;
+    const onchain = await chainBalanceOf(job.to);
+    if (onchain != null && onchain >= owed && owed > 0) {
+      job.status = "done";
+      job.skip = "chain-ok";
+      console.log("[airdrop] \u94FE\u4E0A\u5DF2\u8DB3\u989D(" + onchain + "\u2265" + owed + ")\uFF0C\u8DF3\u8FC7\u91CD\u94F8", job.name);
+      return;
+    }
+  } catch (e) {
+  }
   const note = `\u79EF\u5206\u5151\u6362\u5230\u8D26 \u6E90\u4EA4\u6613:${(job.srcTxid || "").slice(0, 18)}`;
   const noteBytes = Buffer.from(note, "utf8");
-  const param = "0".repeat(24) + hexAddr(job.to) + numHex(Math.round(job.amount * 1e6)) + numHex(96) + numHex(noteBytes.length) + noteBytes.toString("hex") + "0".repeat((32 - noteBytes.length % 32) % 32);
+  const padLen = 64 - noteBytes.length % 32 * 2;
+  const param = "0".repeat(24) + hexAddr(job.to) + numHex(Math.round(job.amount * 1e6)) + numHex(96) + numHex(noteBytes.length) + noteBytes.toString("hex") + "0".repeat(padLen);
   const built = await postJson("/wallet/triggersmartcontract", {
     owner_address: tw.defaultAddress.base58,
     contract_address: POINT_CONTRACT,
@@ -84130,14 +84151,32 @@ async function doMint(job) {
   const sent = await postJson("/wallet/broadcasttransaction", signed);
   if (!(sent.result === true || sent.result && sent.result.result === true) || !sent.txid) throw new Error("broadcast: " + JSON.stringify(sent).slice(0, 80));
   job.txid = sent.txid;
-  job.status = "done";
-  addDaily(job.amount);
-  console.log("[airdrop] mint", job.name, job.amount, "\u2192", job.to, sent.txid.slice(0, 18));
+  job.status = "sent";
+  console.log("[airdrop] mint \u5DF2\u5E7F\u64AD", job.name, job.amount, "\u2192", job.to, sent.txid.slice(0, 18));
+}
+async function checkSent(job) {
+  const r = await postJson("/wallet/gettransactioninfobyid", { value: job.txid, visible: false });
+  const res = (r.receipt || {}).result || "";
+  if (res === "SUCCESS") {
+    job.status = "done";
+    addDaily(job.amount);
+    console.log("[airdrop] \u56DE\u6267\u786E\u8BA4", job.name, job.amount, "\u2192", job.to, job.txid.slice(0, 18));
+  } else if (res === "REVERT" || res === "OUT_OF_ENERGY" || res === "FAILED") {
+    job.status = "pending";
+    job.lastErr = "chain:" + res;
+    console.log("[airdrop] \u94FE\u4E0A\u672A\u751F\u6548(" + res + ")\uFF0C\u91CD\u53D1", job.name);
+  }
 }
 async function processAirdrops() {
   for (const job of DB.airdrops) {
-    if (job.status !== "pending" || job.tries >= 5) continue;
     try {
+      if (job.status === "sent") {
+        await checkSent(job);
+        saveDb();
+        await sleep(1500);
+        continue;
+      }
+      if (job.status !== "pending" || job.tries >= 5) continue;
       await doMint(job);
     } catch (e) {
       job.tries++;
@@ -84149,7 +84188,8 @@ async function processAirdrops() {
   }
 }
 async function computeReserve() {
-  if (DB.reserve && Date.now() - DB.reserve.at < 30 * 60 * 1e3) return DB.reserve;
+  const doneNow = DB.airdrops.filter((j) => j.status === "done").reduce((s, j) => s + j.amount, 0);
+  if (DB.reserve && Date.now() - DB.reserve.at < 30 * 60 * 1e3 && DB.reserve.airdropped === doneNow) return DB.reserve;
   const reserve = DB.records.reduce((s, r) => s + r.amount, 0);
   const airdropped = DB.airdrops.filter((j) => j.status === "done").reduce((s, j) => s + j.amount, 0);
   let supply = null, open = null;
@@ -84176,6 +84216,9 @@ async function computeReserve() {
       if (cr2) open = parseInt(cr2, 16) === 1;
     } catch (e) {
     }
+    const prev = DB.reserve || {};
+    if (supply == null) supply = prev.supply != null ? prev.supply : null;
+    if (open == null) open = prev.open != null ? prev.open : null;
   }
   DB.reserve = { at: Date.now(), reserve, airdropped, supply, open, records: DB.records.length };
   saveDb();
@@ -84186,18 +84229,25 @@ async function pollOnce() {
   if (running || !MAP.length) return;
   running = true;
   try {
+    await processAirdrops();
     let total = 0;
     for (const m of MAP) {
       total += await pollAddress(m);
       await sleep(400);
     }
     if (total > 0) saveDb();
-    await processAirdrops();
   } catch (e) {
     console.error("[ledger] \u8F6E\u8BE2\u5F02\u5E38:", e.message);
   } finally {
     running = false;
   }
+}
+var lastKick = 0;
+function kickPoll() {
+  if (Date.now() - lastKick < 30 * 1e3) return;
+  lastKick = Date.now();
+  pollOnce().catch(() => {
+  });
 }
 function startLedger() {
   if (!fs.existsSync(MAP_FILE)) {
@@ -84231,6 +84281,7 @@ function handleLedger(req, res, pathname, query, body) {
     res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
     res.end(JSON.stringify(obj));
   };
+  kickPoll();
   if (pathname === "/api/bind" && req.method === "POST") {
     const k = String(body && body.k || "").trim();
     const address = String(body && body.address || "").trim();

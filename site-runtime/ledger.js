@@ -69,7 +69,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function pollAddress(member) {
   const url = `https://api.trongrid.io/v1/accounts/${member.address}/transactions/trc20?limit=50&only_to=true&contract_address=${CONTRACT}`;
   let data;
-  for (let i = 0; i < 3; i++) { try { data = await getJson(url); break; } catch (e) { if (i === 2) return 0; await sleep(3000); } }
+  for (let i = 0; i < 1; i++) { try { data = await getJson(url); } catch (e) { return 0; } }   // 失败即跳过，下轮再扫，避免拖死空投队列
   if (!data || !data.success || !Array.isArray(data.data)) return 0;
   let added = 0;
   for (const t of data.data) {
@@ -119,17 +119,37 @@ function addDaily(v) {
   DB.daily[day] = (DB.daily[day] || 0) + v;
 }
 
+async function chainBalanceOf(addr) {                 // 链上积分余额（防重放重复铸造用）
+  const r = await postJson('/wallet/triggerconstantcontract', {
+    owner_address: tw.defaultAddress.base58, contract_address: POINT_CONTRACT,
+    function_selector: 'balanceOf(address)', parameter: '0'.repeat(24) + hexAddr(addr), visible: true
+  });
+  const cr = r.constant_result && r.constant_result[0];
+  return cr ? parseInt(cr, 16) / 1e6 : null;
+}
+
 async function doMint(job) {
   if (!POINT_CONTRACT) { job.status = 'no_contract'; return; }
   if (job.amount > AIRDROP_MAX_SINGLE) { job.status = 'risk_single'; return; }
   if (dailyTotal() + job.amount > AIRDROP_MAX_DAILY) { job.status = 'risk_daily'; return; }
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(job.to)) { job.status = 'bad_target'; return; }
   await signer();
+  // 防重闸：实例重建重放会让已空投的兑换重新入队。该人应空投累计（内部账本）≤ 链上余额时不重复铸
+  try {
+    const owed = DB.balances[job.no] || 0;
+    const onchain = await chainBalanceOf(job.to);
+    if (onchain != null && onchain >= owed && owed > 0) {
+      job.status = 'done'; job.skip = 'chain-ok';
+      console.log('[airdrop] 链上已足额(' + onchain + '≥' + owed + ')，跳过重铸', job.name);
+      return;
+    }
+  } catch (e) { void e; }                            // 校验失败不阻塞正常流程
   const note = `积分兑换到账 源交易:${(job.srcTxid || '').slice(0, 18)}`;   // 链上备注：积分来源可追溯
   const noteBytes = Buffer.from(note, 'utf8');
+  const padLen = 64 - (noteBytes.length % 32) * 2;                  // hex 填充至 32 字节对齐（偶数长度）
   const param = '0'.repeat(24) + hexAddr(job.to) + numHex(Math.round(job.amount * 1e6))
     + numHex(0x60) + numHex(noteBytes.length)
-    + noteBytes.toString('hex') + '0'.repeat((32 - noteBytes.length % 32) % 32);
+    + noteBytes.toString('hex') + '0'.repeat(padLen);
   const built = await postJson('/wallet/triggersmartcontract', {
     owner_address: tw.defaultAddress.base58, contract_address: POINT_CONTRACT,
     function_selector: 'mintWithNote(address,uint256,string)',
@@ -140,15 +160,30 @@ async function doMint(job) {
   const signed = await tw.trx.sign(built.transaction);
   const sent = await postJson('/wallet/broadcasttransaction', signed);
   if (!(sent.result === true || (sent.result && sent.result.result === true)) || !sent.txid) throw new Error('broadcast: ' + JSON.stringify(sent).slice(0, 80));
-  job.txid = sent.txid; job.status = 'done';
-  addDaily(job.amount);
-  console.log('[airdrop] mint', job.name, job.amount, '→', job.to, sent.txid.slice(0, 18));
+  job.txid = sent.txid; job.status = 'sent';                        // 广播成功≠上链成功，待回执确认
+  console.log('[airdrop] mint 已广播', job.name, job.amount, '→', job.to, sent.txid.slice(0, 18));
+}
+
+// sent → done / pending：只有回执 SUCCESS 才入账；REVERT/OUT_OF_ENERGY 表示链上未生效可安全重发
+async function checkSent(job) {
+  const r = await postJson('/wallet/gettransactioninfobyid', { value: job.txid, visible: false });
+  const res = (r.receipt || {}).result || '';
+  if (res === 'SUCCESS') {
+    job.status = 'done'; addDaily(job.amount);
+    console.log('[airdrop] 回执确认', job.name, job.amount, '→', job.to, job.txid.slice(0, 18));
+  } else if (res === 'REVERT' || res === 'OUT_OF_ENERGY' || res === 'FAILED') {
+    job.status = 'pending'; job.lastErr = 'chain:' + res;
+    console.log('[airdrop] 链上未生效(' + res + ')，重发', job.name);
+  } // 查不到回执保持 sent，下轮继续查（绝不重发，防重复铸造）
 }
 
 async function processAirdrops() {
   for (const job of DB.airdrops) {
-    if (job.status !== 'pending' || job.tries >= 5) continue;
-    try { await doMint(job); }
+    try {
+      if (job.status === 'sent') { await checkSent(job); saveDb(); await sleep(1500); continue; }
+      if (job.status !== 'pending' || job.tries >= 5) continue;
+      await doMint(job);
+    }
     catch (e) { job.tries++; job.lastErr = String(e.message).slice(0, 120); console.log('[airdrop] 重试' + job.tries, job.name, job.lastErr); }
     saveDb();
     await sleep(1500);
@@ -159,7 +194,8 @@ async function processAirdrops() {
 // 兑换锚定关系：空投到持有人累计(airdropped) == 兑换地址入账累计(reserve)
 // 发行方库存(treasury) = totalSupply - airdropped（预铸 100 亿不参与锚定对账）
 async function computeReserve() {
-  if (DB.reserve && Date.now() - DB.reserve.at < 30 * 60 * 1000) return DB.reserve;
+  const doneNow = DB.airdrops.filter(j => j.status === 'done').reduce((s, j) => s + j.amount, 0);
+  if (DB.reserve && Date.now() - DB.reserve.at < 30 * 60 * 1000 && DB.reserve.airdropped === doneNow) return DB.reserve;  // 空投有新完成则立即刷新
   const reserve = DB.records.reduce((s, r) => s + r.amount, 0);
   const airdropped = DB.airdrops.filter(j => j.status === 'done').reduce((s, j) => s + j.amount, 0);
   let supply = null, open = null;
@@ -179,6 +215,9 @@ async function computeReserve() {
       const cr2 = r2.constant_result && r2.constant_result[0];
       if (cr2) open = parseInt(cr2, 16) === 1;
     } catch (e) { void e; }
+    const prev = DB.reserve || {};
+    if (supply == null) supply = prev.supply != null ? prev.supply : null;   // 回读失败沿用上次成功值
+    if (open == null) open = prev.open != null ? prev.open : null;
   }
   DB.reserve = { at: Date.now(), reserve, airdropped, supply, open, records: DB.records.length };
   saveDb();
@@ -191,12 +230,18 @@ async function pollOnce() {
   if (running || !MAP.length) return;
   running = true;
   try {
+    await processAirdrops();                    // 空投优先：不让慢速地址扫描饿死铸造队列
     let total = 0;
     for (const m of MAP) { total += await pollAddress(m); await sleep(400); }
     if (total > 0) saveDb();
-    await processAirdrops();
   } catch (e) { console.error('[ledger] 轮询异常:', e.message); }
   finally { running = false; }
+}
+let lastKick = 0;
+function kickPoll() {                            // 请求驱动：每次 API 访问节流触发一轮（适配实例按需拉起的环境）
+  if (Date.now() - lastKick < 30 * 1000) return;
+  lastKick = Date.now();
+  pollOnce().catch(() => {});
 }
 function startLedger() {
   if (!fs.existsSync(MAP_FILE)) { console.error('[ledger] 未找到兑换地址映射，跳过启动'); return; }
@@ -215,6 +260,7 @@ function startLedger() {
 const ADDR_RE = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
 function handleLedger(req, res, pathname, query, body) {
   const json = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(obj)); };
+  kickPoll();                                      // 每次访问推进空投队列与地址扫描（30 秒节流）
 
   if (pathname === '/api/bind' && req.method === 'POST') {
     const k = String((body && body.k) || '').trim();

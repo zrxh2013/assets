@@ -1,10 +1,13 @@
 【平台待办与资产处置清单】2027-01-01
 
-━━━ 一、等待充值（唯一卡点）━━━
-□ 确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 充值 200 TRX
-  用途：150 TRX 质押产能量（本金可赎）+ 50 TRX 部署/带宽余量
-  到账后执行：部署积分合约 → 自动预铸 100 亿 → 转账全关确认 → 注入配置 → 空投激活
-  当前余额：15.381 TRX（不足，未充值）
+━━━ 一、积分合约（已完成 2027-01-01）━━━
+☑ 确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 充值 218.381 TRX 已到账
+☑ 合约部署：TNzPnMjhQeMgTYSTjiaA29KAaNXV2yn39J（txid 1d61e90c…，消耗约 116 TRX）
+☑ 预铸 100 亿枚（txid 36f6c510…），转账全关确认（transferOpen=false）
+☑ 配置注入 dep_6b377d46a54e105b9415d2bf，空投引擎激活
+☑ 何玲芳 1 积分自动空投到账（txid bad87914…，链上备注「积分兑换到账 源交易:7eb311bb…」）
+□ 建议后续：质押 TRX 换能量（当前余额约 102 TRX，直接付能量费每笔空投约 15~25 TRX）
+□ 建议后续：TronScan 开源验证合约（用 /workspace/site-runtime/point-token/PointToken.sol，需合约所有者操作）
 
 ━━━ 二、临时地址资产处置（THJN1Xc19j1NjVKBFXhVWQKcVXnzom8qZ5）━━━
 □ 约 10,109.833 枚 USD Token（TJPwdG… 代币）待转回发行方地址
