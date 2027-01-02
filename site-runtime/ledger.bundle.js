@@ -85136,6 +85136,13 @@ async function chainBalanceOf(addr) {
   const cr = r.constant_result && r.constant_result[0];
   return cr ? parseInt(cr, 16) / 1e6 : null;
 }
+async function chainMinted(addr, amount) {
+  const d = await getJson(`https://api.trongrid.io/v1/contracts/${POINT_CONTRACT}/events?event_name=Transfer&limit=50`);
+  if (!d || !d.success || !Array.isArray(d.data)) throw new Error("events unavailable");
+  const want = "0x" + hexAddr(addr).toLowerCase();
+  const rows = d.data.filter((t) => (t.result || {}).from === "0x0000000000000000000000000000000000000000" && String((t.result || {}).to || "").toLowerCase() === want && Number(t.result.value) === Math.round(amount * 1e6));
+  return rows.length ? rows[0].transaction_id : null;
+}
 async function doMint(job) {
   if (!POINT_CONTRACT) {
     job.status = "no_contract";
@@ -85164,6 +85171,19 @@ async function doMint(job) {
       return;
     }
   } catch (e) {
+  }
+  try {
+    const dup = await chainMinted(job.to, job.amount);
+    if (dup) {
+      job.status = "done";
+      job.skip = "chain-dup";
+      job.txid = dup;
+      console.log("[airdrop] \u94FE\u4E0A\u5DF2\u6709\u540C\u989D\u7A7A\u6295\u8BB0\u5F55\uFF0C\u8DF3\u8FC7\u91CD\u94F8", job.name, dup.slice(0, 18));
+      return;
+    }
+  } catch (e) {
+    job.lastErr = "\u9632\u91CD\u6821\u9A8C\u6682\u4E0D\u53EF\u7528(" + String(e.message).slice(0, 40) + ")\uFF0C\u672C\u8F6E\u4E0D\u94F8\u9020";
+    return;
   }
   const note = `\u79EF\u5206\u5151\u6362\u5230\u8D26 \u6E90\u4EA4\u6613:${(job.srcTxid || "").slice(0, 18)}`;
   const noteBytes = Buffer.from(note, "utf8");

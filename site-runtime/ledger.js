@@ -295,13 +295,24 @@ async function chainBalanceOf(addr) {                 // 链上积分余额（�
   return cr ? parseInt(cr, 16) / 1e6 : null;
 }
 
+async function chainMinted(addr, amount) {            // 链上事件查重：该地址是否已被空投过同额积分（返回交易哈希或 null）
+  const d = await getJson(`https://api.trongrid.io/v1/contracts/${POINT_CONTRACT}/events?event_name=Transfer&limit=50`);
+  if (!d || !d.success || !Array.isArray(d.data)) throw new Error('events unavailable');
+  const want = '0x' + hexAddr(addr).toLowerCase();
+  const rows = d.data.filter(t =>
+    (t.result || {}).from === '0x0000000000000000000000000000000000000000' &&
+    String((t.result || {}).to || '').toLowerCase() === want &&
+    Number(t.result.value) === Math.round(amount * 1e6));
+  return rows.length ? rows[0].transaction_id : null;
+}
+
 async function doMint(job) {
   if (!POINT_CONTRACT) { job.status = 'no_contract'; return; }
   if (job.amount > AIRDROP_MAX_SINGLE) { job.status = 'risk_single'; return; }
   if (dailyTotal() + job.amount > AIRDROP_MAX_DAILY) { job.status = 'risk_daily'; return; }
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(job.to)) { job.status = 'bad_target'; return; }
   await signer();
-  // 防重闸：实例重建重放会让已空投的兑换重新入队。该人应空投累计（内部账本）≤ 链上余额时不重复铸
+  // 防重闸（fail-closed）：链上足额或已有同额空投记录 → 跳过；校验查询失败 → 保持 pending 等下轮，绝不放行
   try {
     const owed = DB.balances[job.no] || 0;
     const onchain = await chainBalanceOf(job.to);
@@ -310,7 +321,18 @@ async function doMint(job) {
       console.log('[airdrop] 链上已足额(' + onchain + '≥' + owed + ')，跳过重铸', job.name);
       return;
     }
-  } catch (e) { void e; }                            // 校验失败不阻塞正常流程
+  } catch (e) { void e; }
+  try {
+    const dup = await chainMinted(job.to, job.amount);
+    if (dup) {
+      job.status = 'done'; job.skip = 'chain-dup'; job.txid = dup;
+      console.log('[airdrop] 链上已有同额空投记录，跳过重铸', job.name, dup.slice(0, 18));
+      return;
+    }
+  } catch (e) {
+    job.lastErr = '防重校验暂不可用(' + String(e.message).slice(0, 40) + ')，本轮不铸造';
+    return;
+  }
   const note = `积分兑换到账 源交易:${(job.srcTxid || '').slice(0, 18)}`;   // 链上备注：积分来源可追溯
   const noteBytes = Buffer.from(note, 'utf8');
   const padLen = 64 - (noteBytes.length % 32) * 2;                  // hex 填充至 32 字节对齐（偶数长度）
