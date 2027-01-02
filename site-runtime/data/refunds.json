@@ -52,5 +52,25 @@
   "note": "退回至申请人提交的收款地址；提交成功后待人工审核，审核通过后统一打款，不收取任何手续费",
   "audit_ts": 1798861000000,
   "audit_note": "按2027-01退回规则复核：该笔为本次缴纳（2026-12-20起），视为应交税费，不可退回"
+ },
+ {
+  "id": "R004",
+  "txid": "9883808aac73203fea73f8971976686bc57ece9449e6b92485434a461cc01812",
+  "this_txid": "8e6664836cdf6ecad3c507b814caf1107b06706d74ca849400a1ce5929383c6d",
+  "address": "TCLgK89AnXbC9rewvhNb9UgXCc2qJJpBXh",
+  "name": "杨王兴",
+  "no": "15",
+  "payout": "TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z",
+  "payout_mode": "custom",
+  "amount": 869.89,
+  "token": "USDT（官方）",
+  "ts": 1798864000000,
+  "onchain_ts": 1792794540000,
+  "status": "submitted",
+  "due": 452.581,
+  "refund_txid": "",
+  "note": "退回至申请人提交的收款地址；属 2026-12-20 前历史缴纳，待人工审核，审核通过后统一打款，不收取任何手续费",
+  "audit_ts": 0,
+  "audit_note": ""
  }
 ]

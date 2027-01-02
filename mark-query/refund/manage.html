@@ -95,7 +95,7 @@ async function load() {
           <tr><td>编号 / 状态</td><td><b>${esc(r.id)}</b>　${STATUS[r.status] || esc(r.status)}</td></tr>
           <tr><td>申请人</td><td><b>${esc(r.name)}</b>（名单 #${esc(r.no || '-')}${r.payout_mode === 'original' ? ' · 原路退回' : ' · 提交收款地址'}）</td></tr>
           <tr><td>缴纳金额</td><td><b>${fmt(r.amount)}</b> ${esc((r.token || '').replace('（官方）', ''))} <span class="note">（应缴核验通过 · 重复缴 ${esc(r.note || '').indexOf('人工审核') >= 0 ? '判定通过' : '-'}）</span></td></tr>
-          <tr><td>缴纳哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${short(r.txid, 16, 10)}</a></td></tr>
+          <tr><td>缴纳哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${short(r.txid, 16, 10)}</a>${r.this_txid ? `<br>本次缴纳哈希：<a class="mono" href="https://tronscan.org/#/transaction/${esc(r.this_txid)}" target="_blank">${short(r.this_txid, 16, 10)}</a>` : ''}</td></tr>
           <tr><td>付款地址</td><td class="mono">${esc(r.address || '-')}</td></tr>
           <tr><td>退回至</td><td class="mono">${esc(r.payout || '-')}</td></tr>
           <tr><td>提交时间</td><td>${dt(r.ts)}${r.audit_ts ? ' · 审核时间 ' + dt(r.audit_ts) : ''}${r.audit_note ? ' · 备注 ' + esc(r.audit_note) : ''}</td></tr>

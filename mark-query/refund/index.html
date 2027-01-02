@@ -41,14 +41,16 @@
   </div>
 
   <div class="card">
-    <h2>提交退款申请（四要素核验）</h2>
+    <h2>提交退款申请（核验要素）</h2>
     <label>① 本人姓名（须与确权名单一致）</label>
     <input id="fName" placeholder="确权名单中的姓名" autocomplete="off" spellcheck="false">
-    <label>② 缴纳交易哈希（64 位，须为 2026-12-20 之前的历史缴纳）</label>
-    <input id="fTx" placeholder="粘贴向税费收款地址转账的交易哈希" autocomplete="off" spellcheck="false">
-    <label>③ 转账地址（该笔转账的付款方，交易所提币可填交易所显示的付款地址）</label>
+    <label>② 本次税费缴纳哈希（64 位，你本次重新缴纳并审核通过的那笔，用于确认本人已缴清）</label>
+    <input id="fThisTx" placeholder="本次税费缴纳（审核通过）的交易哈希" autocomplete="off" spellcheck="false">
+    <label>③ 申请退回的税费转账哈希（64 位，须为 2026-12-20 之前的历史缴纳）</label>
+    <input id="fTx" placeholder="当时向税费收款地址转账、未被用于完税的那笔交易哈希" autocomplete="off" spellcheck="false">
+    <label>④ 转账地址（退回那笔的付款方，交易所提币可填交易所显示的付款地址）</label>
     <input id="fAddr" placeholder="T 开头 34 位" autocomplete="off" spellcheck="false">
-    <label>④ 退回方式（二选一）</label>
+    <label>⑤ 退回方式（二选一）</label>
     <div style="border:1px solid #d9e1ec;border-radius:9px;padding:10px 12px;margin-bottom:4px">
       <div class="step"><span class="ic"><input type="radio" name="pmode" id="pmOrig" value="original"></span><span><b>原路退回</b> — 退回至该笔转账的付款地址<span class="note" style="display:block">仅适用于用本人钱包直接缴纳；<b>从交易所提币缴纳的请勿选择</b>，否则退款会进入交易所热钱包无法取回</span></span></div>
       <div class="step" style="border-top:1px dashed #e3e8f0;margin-top:6px;padding-top:10px"><span class="ic"><input type="radio" name="pmode" id="pmCustom" value="custom" checked></span><span><b>本人提交的收款地址</b> — 退回至下方你指定的钱包地址<span class="note" style="display:block">交易所提币缴纳、或希望换地址收款的请选此项</span></span></div>
@@ -60,11 +62,11 @@
     <button id="btnGo">核验税费收款地址记录并提交申请</button>
     <div id="result"></div>
     <p class="note">可退回范围与核验规则（全部通过才受理）：<br>
-    ① <b>仅受理 2026-12-20 之前的历史缴纳</b>：该哈希在税费收款地址链上记录中真实存在、转账成功，且缴纳时间在 2026-12-20 之前（当时因金额不符或核验未通过，未被用于完税）；<br>
-    ② 本人<b>本次重新缴纳已核验通过</b>（本次缴纳视为应交税费，不可退回）；<br>
+    ① 本次税费缴纳哈希须与确权名单中你本人的审核通过记录一致（证明本次已缴清）；<br>
+    ② 申请退回的哈希须为 <b>2026-12-20 之前的历史缴纳</b>：在税费收款地址（TH6j1hDzy8xFKu6cnVaHDmTChohP4bfCSQ）链上记录中真实存在、转账成功，且当时因金额不符或核验未通过、未被用于完税；<br>
     ③ 转账地址与该笔历史缴纳的链上付款方完全一致；<br>
-    ④ 姓名在确权名单内，且该哈希<b>未被任何人占用</b>（已用于完税的哈希不能退）。<br>
-    防重复：同一哈希全局仅可提交一次，系统强制拦截；受理后仍须平台人工审核，审核通过后由确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 统一打款至你提交的收款地址。</p>
+    ④ 该哈希未被任何人占用（已用于完税的哈希不能退）。<br>
+    本次（2026-12-20 起）缴纳视为应交税费，一律不可退回。防重复：同一哈希全局仅可提交一次（被拒绝后可重新提交）；受理后仍须平台人工审核，审核通过后由确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 统一打款至你提交的收款地址。</p>
   </div>
 
   <div class="card">
@@ -90,17 +92,19 @@ document.getElementById('pmOrig').onchange = document.getElementById('pmCustom')
 };
 $('btnGo').onclick = async () => {
   const name = $('fName').value.trim();
+  const thisTx = $('fThisTx').value.trim().replace(/^0x/, '');
   const txid = $('fTx').value.trim().replace(/^0x/, '');
   const address = $('fAddr').value.trim();
   const payout = mode() === 'original' ? address : $('fPayout').value.trim();
   if (!name) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请填写本人姓名</p>';
-  if (!/^[0-9a-fA-F]{64}$/.test(txid)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的 64 位交易哈希</p>';
+  if (!/^[0-9a-fA-F]{64}$/.test(thisTx)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请填写有效的本次税费缴纳哈希（64 位）</p>';
+  if (!/^[0-9a-fA-F]{64}$/.test(txid)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请填写有效的申请退回哈希（64 位）</p>';
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的转账地址</p>';
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(payout)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的退回收款地址（勿填交易所充值地址）</p>';
   if (mode() === 'custom' && payout === address) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">收款地址与付款地址相同，请直接选择「原路退回」</p>';
-  $('result').innerHTML = '<p class="note">正在核验税费收款地址历史记录（哈希 / 转账地址 / 金额 / 姓名 / 是否重复申请）…</p>';
+  $('result').innerHTML = '<p class="note">正在核验税费收款地址历史记录（本次缴纳哈希 / 退回哈希 / 转账地址 / 姓名 / 占用状态）…</p>';
   try {
-    const d = await fetch('/api/refund/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txid, address, name, payout, payout_mode: mode() }) }).then(x => x.json());
+    const d = await fetch('/api/refund/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txid, this_txid: thisTx, address, name, payout, payout_mode: mode() }) }).then(x => x.json());
     if (!d.ok) {
       $('result').innerHTML = `<div class="card" style="background:#fdf5f4;border:1px solid #f2d8d4"><p class="bad">核验未通过：${esc(d.error || '未知原因')}</p>
         ${d.error && d.error.indexOf('重复提交') >= 0 ? '<p class="note">该哈希已有人提交过申请，可在下方「查询我的申请」中按姓名或哈希查看状态。</p>' : ''}</div>`;
@@ -115,9 +119,10 @@ $('btnGo').onclick = async () => {
         <table>
           <tr><td>申请编号</td><td><b>${esc(d.id)}</b></td></tr>
           <tr><td>申请人</td><td><b>${esc(rp.name || name)}</b>（名单序号 #${esc(rp.no || '-')})</td></tr>
+          <tr><td>本次缴纳哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${esc(rp.this_txid || thisTx)}" target="_blank">${short(rp.this_txid || thisTx, 14, 10)}</a>（本人本次已缴清 ✓）</td></tr>
           <tr><td>链上入账记录</td><td class="mono">${t}<br>区块 #${esc(oc.block || '-')} · <a href="https://tronscan.org/#/transaction/${esc(txid)}" target="_blank">${short(txid, 14, 10)}</a></td></tr>
           <tr><td>入账明细</td><td>${fmt(oc.amount || d.amount)} ${esc(oc.token || d.token)} → 税费收款地址<br>付款方 <span class="mono">${esc(address)}</span></td></tr>
-          <tr><td>应缴税费</td><td><b>${fmt(rp.due)}</b> USDT · 已用审核哈希 ${rp.used_hashes || 0} 笔</td></tr>
+          <tr><td>应缴税费</td><td><b>${fmt(rp.due)}</b> USDT</td></tr>
           <tr><td>重复缴判定</td><td>${esc(rp.judgement || '-')}</td></tr>
           <tr><td>退回金额</td><td><b>${fmt(d.amount)}</b> ${esc(d.token)}（全额，零手续费）</td></tr>
           <tr><td>退回至</td><td class="mono">${esc(d.payout || payout)}</td></tr>

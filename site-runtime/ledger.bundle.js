@@ -84881,11 +84881,51 @@ async function verifyRefundTx(txid, address) {
     inflow = await taxInflow(true).catch(() => []);
     hit = inflow.find((t) => t.txid === txid);
   }
-  if (!hit) return { ok: false, error: "\u7A0E\u8D39\u6536\u6B3E\u5730\u5740\u5386\u53F2\u8BB0\u5F55\u4E2D\u672A\u627E\u5230\u8BE5\u54C8\u5E0C\u7684\u5165\u8D26\uFF0C\u8BF7\u6838\u5BF9\u54C8\u5E0C" };
+  if (!hit) {
+    const r3 = await verifyByTxInfo(txid);
+    if (r3 && r3.hit) hit = r3.hit;
+    else if (!hit) {
+      const why = r3 ? r3.why : "\u65E0\u54CD\u5E94";
+      const busy = !inflow.length || why.indexOf("\u65E0\u54CD\u5E94") >= 0;
+      return { ok: false, error: busy ? "\u94FE\u4E0A\u8282\u70B9\u6682\u65F6\u6CE2\u52A8\uFF0C\u672A\u80FD\u5B8C\u6210\u6838\u9A8C\uFF0C\u8BF7\u4E8E\u51E0\u5206\u949F\u540E\u91CD\u65B0\u63D0\u4EA4\uFF08\u672C\u6B21\u672A\u4EA7\u751F\u4EFB\u4F55\u767B\u8BB0\uFF09" : `\u7A0E\u8D39\u6536\u6B3E\u5730\u5740\u5386\u53F2\u8BB0\u5F55\u4E2D\u672A\u627E\u5230\u8BE5\u54C8\u5E0C\u7684\u5165\u8D26\uFF0C\u8BF7\u6838\u5BF9\u54C8\u5E0C\uFF08\u6D41\u6C34 ${inflow.length} \u7B14\uFF1B\u8BE6\u60C5 ${why}\uFF09` };
+    }
+  }
+  if (hit.to !== TAX_TO) return { ok: false, error: "\u8BE5\u7B14\u8F6C\u8D26\u7684\u6536\u6B3E\u5730\u5740\u4E0D\u662F\u7A0E\u8D39\u6536\u6B3E\u5730\u5740" };
   const tokenName = REFUND_TOKENS[hit.token_addr];
   if (!tokenName) return { ok: false, error: "\u975E USDT \u4EE3\u5E01\u8F6C\u8D26" };
   if (hit.from !== address) return { ok: false, error: "\u8F6C\u8D26\u5730\u5740\u4E0E\u8BE5\u7B14\u94FE\u4E0A\u4ED8\u6B3E\u65B9\u4E0D\u4E00\u81F4" };
   return { ok: true, amount: hit.amount, token: tokenName, token_addr: hit.token_addr, from: hit.from, ts: hit.ts };
+}
+async function verifyByTxInfo(txid) {
+  const info = await postJson("/wallet/gettransactioninfobyid", { id: txid, visible: true }).catch(() => null);
+  if (!info || !info.id || !info.blockNumber) return { hit: null, why: info ? "resp:" + JSON.stringify(info).slice(0, 60) : "\u65E0\u54CD\u5E94/\u975EJSON" };
+  const res = (info.receipt || {}).result || "SUCCESS";
+  if (res !== "SUCCESS") return { hit: null, why: "\u72B6\u6001" + res };
+  await signer();
+  const taxHex = ("41" + tw.address.toHex(TAX_TO).replace(/^41/, "")).toLowerCase();
+  let sawTransfer = 0;
+  for (const lg of info.log || []) {
+    const tops = lg.topics || [];
+    if (!tops[0] || !String(tops[0]).startsWith("ddf252ad")) continue;
+    sawTransfer++;
+    const toHex = ("41" + String(tops[2] || "").slice(-40)).toLowerCase();
+    if (toHex !== taxHex) continue;
+    const tokenHex = String(lg.address || "").toLowerCase();
+    let b58 = null;
+    try {
+      b58 = tw.address.fromHex(tokenHex.startsWith("41") ? tokenHex : "41" + tokenHex);
+    } catch (e) {
+    }
+    if (!b58 || !REFUND_TOKENS[b58]) continue;
+    const fromHex41 = "41" + String(tops[1] || "").slice(-40);
+    let from = "";
+    try {
+      from = tw.address.fromHex(fromHex41);
+    } catch (e) {
+    }
+    return { hit: { txid, token_addr: b58, amount: parseInt(String(lg.data || "0").slice(0, 64), 16) / 1e6, from, to: TAX_TO, ts: info.blockTimeStamp || 0 }, why: "" };
+  }
+  return { hit: null, why: `log${(info.log || []).length}\u6761/transfer${sawTransfer}\u6761\u65E0\u7A0E\u8D39\u5730\u5740\u5165\u8D26` };
 }
 var TAX_IN_CACHE = null;
 async function taxInflow(force) {
@@ -84914,17 +84954,19 @@ async function refundApply(body) {
   const txid = String(body && body.txid || "").trim().replace(/^0x/, "").toLowerCase();
   const address = String(body && body.address || "").trim();
   const name = String(body && body.name || "").trim();
+  const thisTxid = String(body && body.this_txid || "").trim().replace(/^0x/, "").toLowerCase();
   const payout = String(body && body.payout || "").trim();
   const payoutMode = (body && body.payout_mode) === "original" ? "original" : "custom";
   if (!name) return { ok: false, error: "\u8BF7\u586B\u5199\u672C\u4EBA\u59D3\u540D" };
+  if (!/^[0-9a-fA-F]{64}$/.test(thisTxid)) return { ok: false, error: "\u8BF7\u586B\u5199\u672C\u6B21\u7A0E\u8D39\u7F34\u7EB3\u54C8\u5E0C\uFF0864 \u4F4D\uFF0C\u5373\u4F60\u672C\u6B21\u91CD\u65B0\u7F34\u7EB3\u5E76\u5BA1\u6838\u901A\u8FC7\u7684\u90A3\u7B14\uFF09" };
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(payout)) return { ok: false, error: "\u9000\u56DE\u6536\u6B3E\u5730\u5740\u683C\u5F0F\u4E0D\u6B63\u786E\uFF08T \u5F00\u5934 34 \u4F4D\uFF09" };
   if (payoutMode === "original" && payout !== String(body && body.address || "").trim()) return { ok: false, error: "\u539F\u8DEF\u9000\u56DE\u5730\u5740\u987B\u4E0E\u8F6C\u8D26\u5730\u5740\u4E00\u81F4" };
   const reg = PAID_REG[name];
   if (!reg) return { ok: false, error: "\u59D3\u540D\u4E0D\u5728\u786E\u6743\u540D\u5355\u4E2D\uFF0C\u65E0\u6CD5\u529E\u7406\u9000\u56DE" };
-  if (!reg.hashes || !reg.hashes.length) return { ok: false, error: "\u987B\u672C\u4EBA\u672C\u6B21\u91CD\u65B0\u7F34\u7EB3\u5E76\u6838\u9A8C\u901A\u8FC7\u540E\uFF0C\u65B9\u53EF\u7533\u8BF7\u5386\u53F2\u7F34\u7EB3\u7684\u9000\u56DE" };
-  const dup = REFUNDS.find((r) => r.txid === txid);
+  if (!(reg.hashes || []).includes(thisTxid)) return { ok: false, error: "\u672C\u6B21\u7A0E\u8D39\u7F34\u7EB3\u54C8\u5E0C\u4E0E\u300C" + name + "\u300D\u7684\u5BA1\u6838\u901A\u8FC7\u8BB0\u5F55\u4E0D\u7B26\uFF1A\u987B\u586B\u5199\u4F60\u672C\u4EBA\u672C\u6B21\u91CD\u65B0\u7F34\u7EB3\u5E76\u6838\u9A8C\u901A\u8FC7\u7684\u90A3\u7B14\u54C8\u5E0C" };
+  const dup = REFUNDS.find((r) => r.txid === txid && r.status !== "rejected");
   if (dup) return { ok: true, duplicate: true, id: dup.id, status: dup.status, amount: dup.amount, message: "\u8BE5\u54C8\u5E0C\u6B64\u524D\u5DF2\u63D0\u4EA4\u8FC7\u9000\u56DE\u7533\u8BF7\uFF0C\u8BF7\u52FF\u91CD\u590D\u63D0\u4EA4" };
-  if ((reg.hashes || []).includes(txid)) return { ok: false, error: "\u8BE5\u54C8\u5E0C\u5DF2\u7528\u4E8E\u4F60\u7684\u7A0E\u8D39\u5BA1\u6838\u901A\u8FC7\uFF0C\u5C5E\u4E8E\u672C\u6B21\u5E94\u4EA4\u7A0E\u8D39\uFF0C\u4E0D\u53EF\u9000\u56DE" };
+  if ((reg.hashes || []).includes(txid)) return { ok: false, error: "\u7533\u8BF7\u9000\u56DE\u7684\u54C8\u5E0C\u5C5E\u4E8E\u4F60\u672C\u6B21\u7F34\u7EB3\uFF08\u5E94\u4EA4\u7A0E\u8D39\uFF09\uFF0C\u4E0D\u53EF\u9000\u56DE\uFF1B\u8BF7\u586B\u5199 2026-12-20 \u4E4B\u524D\u7684\u5386\u53F2\u7F34\u7EB3\u54C8\u5E0C" };
   const v = await verifyRefundTx(txid, address).catch((e) => ({ ok: false, error: "\u94FE\u4E0A\u9A8C\u8BC1\u5F02\u5E38\uFF1A" + (e.message || e) }));
   if (!v.ok) return v;
   if (v.ts >= REFUND_CUTOFF) return { ok: false, error: "\u8BE5\u7B14\u7F34\u7EB3\u65F6\u95F4\u4E3A\u672C\u6B21\u7F34\u7EB3\uFF082026-12-20 \u8D77\uFF09\uFF0C\u89C6\u4E3A\u5E94\u4EA4\u7A0E\u8D39\uFF0C\u4E0D\u53EF\u9000\u56DE\uFF1B\u4EC5\u53D7\u7406 2026-12-20 \u4E4B\u524D\u56E0\u91D1\u989D\u4E0D\u7B26\u6216\u6838\u9A8C\u672A\u901A\u8FC7\u7684\u5386\u53F2\u7F34\u7EB3" };
@@ -84946,6 +84988,7 @@ async function refundApply(body) {
     amount: v.amount,
     token: v.token,
     block: v.block,
+    this_txid: thisTxid,
     ts: Date.now(),
     onchain_ts: v.ts,
     status: "submitted",
@@ -84968,16 +85011,17 @@ async function refundApply(body) {
       name,
       no: reg.no,
       due: reg.due,
+      this_txid: thisTxid,
       onchain: { time: v.ts, block: v.block, amount: v.amount, token: v.token, from: address, to: TAX_TO },
       audit_used: false,
       used_hashes: (reg.hashes || []).length,
-      judgement: `\u8BE5\u7B14\u4E3A 2026-12-20 \u4E4B\u524D\u7684\u5386\u53F2\u7F34\u7EB3\uFF08\u5F53\u65F6\u56E0\u91D1\u989D\u4E0D\u7B26\u6216\u6838\u9A8C\u672A\u901A\u8FC7\u672A\u88AB\u5360\u7528\uFF09\uFF0C\u672C\u4EBA\u672C\u6B21\u91CD\u65B0\u7F34\u7EB3\u5DF2\u6838\u9A8C\u901A\u8FC7\uFF08\u5DF2\u7528 ${reg.hashes.length} \u7B14\uFF09\u2192 \u5224\u5B9A\u4E3A\u91CD\u590D\u7F34\u7EB3\uFF0C\u7B26\u5408\u5168\u989D\u9000\u6B3E\u6761\u4EF6\uFF0C\u5F85\u4EBA\u5DE5\u5BA1\u6838`
+      judgement: `\u672C\u6B21\u7A0E\u8D39\u7F34\u7EB3\u54C8\u5E0C\u5DF2\u6838\u9A8C\uFF08\u5C5E\u300C${name}\u300D\u5BA1\u6838\u901A\u8FC7\u8BB0\u5F55\uFF09\uFF1B\u7533\u8BF7\u9000\u56DE\u7684\u54C8\u5E0C\u4E3A 2026-12-20 \u4E4B\u524D\u7684\u5386\u53F2\u7F34\u7EB3\uFF08\u5F53\u65F6\u56E0\u91D1\u989D\u4E0D\u7B26\u6216\u6838\u9A8C\u672A\u901A\u8FC7\u672A\u88AB\u5360\u7528\uFF09\u2192 \u5224\u5B9A\u4E3A\u91CD\u590D\u7F34\u7EB3\uFF0C\u7B26\u5408\u5168\u989D\u9000\u6B3E\u6761\u4EF6\uFF0C\u5F85\u4EBA\u5DE5\u5BA1\u6838`
     }
   };
 }
 function getJson(url) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { timeout: 25e3 }, (res) => {
+    const req = https.get(url, { timeout: 12e3 }, (res) => {
       let buf = "";
       res.on("data", (d) => {
         buf += d;
@@ -85309,7 +85353,7 @@ function handleLedger(req, res, pathname, query, body) {
   if (pathname === "/api/refund/list") {
     const pw = (query.get("pw") || "").trim();
     if (!REFUND_PW || pw !== REFUND_PW) return json(403, { ok: false, error: "\u7BA1\u7406\u5BC6\u7801\u9519\u8BEF" });
-    return json(200, { ok: true, total: REFUNDS.length, submitted: REFUNDS.filter((r) => r.status === "submitted").length, approved: REFUNDS.filter((r) => r.status === "approved").length, paid: REFUNDS.filter((r) => r.status === "paid").length, records: REFUNDS.map((r) => ({ id: r.id, txid: r.txid, name: r.name, no: r.no || "", address: r.address || "", payout: r.payout || "", payout_mode: r.payout_mode || "custom", amount: r.amount, token: r.token, status: r.status, ts: r.ts, onchain_ts: r.onchain_ts || r.ts, refund_txid: r.refund_txid || "", note: r.note || "", audit_ts: r.audit_ts || 0, audit_note: r.audit_note || "" })) });
+    return json(200, { ok: true, total: REFUNDS.length, submitted: REFUNDS.filter((r) => r.status === "submitted").length, approved: REFUNDS.filter((r) => r.status === "approved").length, paid: REFUNDS.filter((r) => r.status === "paid").length, records: REFUNDS.map((r) => ({ id: r.id, txid: r.txid, this_txid: r.this_txid || "", name: r.name, no: r.no || "", address: r.address || "", payout: r.payout || "", payout_mode: r.payout_mode || "custom", amount: r.amount, token: r.token, status: r.status, ts: r.ts, onchain_ts: r.onchain_ts || r.ts, refund_txid: r.refund_txid || "", note: r.note || "", audit_ts: r.audit_ts || 0, audit_note: r.audit_note || "" })) });
   }
   if (pathname === "/api/refund/audit" && req.method === "POST") {
     const pw = String(body && body.pw || "").trim();

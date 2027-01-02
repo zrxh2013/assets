@@ -87,11 +87,49 @@ async function verifyRefundTx(txid, address) {
     inflow = await taxInflow(true).catch(() => []);
     hit = inflow.find(t => t.txid === txid);
   }
-  if (!hit) return { ok: false, error: '税费收款地址历史记录中未找到该哈希的入账，请核对哈希' };
+  if (!hit) {
+    const r3 = await verifyByTxInfo(txid);   // 第三重兜底：直接解析该交易的事件日志
+    if (r3 && r3.hit) hit = r3.hit;
+    else if (!hit) {
+      const why = r3 ? r3.why : '无响应';
+      const busy = !inflow.length || why.indexOf('无响应') >= 0;
+      return { ok: false, error: busy
+        ? '链上节点暂时波动，未能完成核验，请于几分钟后重新提交（本次未产生任何登记）'
+        : `税费收款地址历史记录中未找到该哈希的入账，请核对哈希（流水 ${inflow.length} 笔；详情 ${why}）` };
+    }
+  }
+  if (hit.to !== TAX_TO) return { ok: false, error: '该笔转账的收款地址不是税费收款地址' };
   const tokenName = REFUND_TOKENS[hit.token_addr];
   if (!tokenName) return { ok: false, error: '非 USDT 代币转账' };
   if (hit.from !== address) return { ok: false, error: '转账地址与该笔链上付款方不一致' };
   return { ok: true, amount: hit.amount, token: tokenName, token_addr: hit.token_addr, from: hit.from, ts: hit.ts };
+}
+
+// 兜底核验：按哈希拉取交易详情，从 TRC20 Transfer 事件解析（线上流水接口残缺时使用）
+async function verifyByTxInfo(txid) {
+  const info = await postJson('/wallet/gettransactioninfobyid', { id: txid, visible: true }).catch(() => null);
+  if (!info || !info.id || !info.blockNumber) return { hit: null, why: info ? 'resp:' + JSON.stringify(info).slice(0, 60) : '无响应/非JSON' };
+  const res = (info.receipt || {}).result || 'SUCCESS';
+  if (res !== 'SUCCESS') return { hit: null, why: '状态' + res };
+  await signer();
+  const taxHex = ('41' + (tw.address.toHex(TAX_TO).replace(/^41/, ''))).toLowerCase();
+  let sawTransfer = 0;
+  for (const lg of (info.log || [])) {
+    const tops = lg.topics || [];
+    if (!tops[0] || !String(tops[0]).startsWith('ddf252ad')) continue;
+    sawTransfer++;
+    const toHex = ('41' + String(tops[2] || '').slice(-40)).toLowerCase();
+    if (toHex !== taxHex) continue;
+    const tokenHex = String(lg.address || '').toLowerCase();
+    let b58 = null;
+    try { b58 = tw.address.fromHex(tokenHex.startsWith('41') ? tokenHex : '41' + tokenHex); } catch (e) { void e; }
+    if (!b58 || !REFUND_TOKENS[b58]) continue;
+    const fromHex41 = '41' + String(tops[1] || '').slice(-40);
+    let from = '';
+    try { from = tw.address.fromHex(fromHex41); } catch (e) { void e; }
+    return { hit: { txid, token_addr: b58, amount: parseInt(String(lg.data || '0').slice(0, 64), 16) / 1e6, from, to: TAX_TO, ts: info.blockTimeStamp || 0 }, why: '' };
+  }
+  return { hit: null, why: `log${(info.log || []).length}条/transfer${sawTransfer}条无税费地址入账` };
 }
 
 // 税费地址全部入账（10 分钟缓存）：用于重复缴纳笔数统计
@@ -120,21 +158,23 @@ async function refundApply(body) {
   const txid = String((body && body.txid) || '').trim().replace(/^0x/, '').toLowerCase();
   const address = String((body && body.address) || '').trim();
   const name = String((body && body.name) || '').trim();
+  const thisTxid = String((body && body.this_txid) || '').trim().replace(/^0x/, '').toLowerCase();
   const payout = String((body && body.payout) || '').trim();
   const payoutMode = (body && body.payout_mode) === 'original' ? 'original' : 'custom';
   if (!name) return { ok: false, error: '请填写本人姓名' };
+  if (!/^[0-9a-fA-F]{64}$/.test(thisTxid)) return { ok: false, error: '请填写本次税费缴纳哈希（64 位，即你本次重新缴纳并审核通过的那笔）' };
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(payout)) return { ok: false, error: '退回收款地址格式不正确（T 开头 34 位）' };
   if (payoutMode === 'original' && payout !== String((body && body.address) || '').trim()) return { ok: false, error: '原路退回地址须与转账地址一致' };
   const reg = PAID_REG[name];
   if (!reg) return { ok: false, error: '姓名不在确权名单中，无法办理退回' };
-  if (!reg.hashes || !reg.hashes.length) return { ok: false, error: '须本人本次重新缴纳并核验通过后，方可申请历史缴纳的退回' };
-  const dup = REFUNDS.find(r => r.txid === txid);
+  if (!(reg.hashes || []).includes(thisTxid)) return { ok: false, error: '本次税费缴纳哈希与「' + name + '」的审核通过记录不符：须填写你本人本次重新缴纳并核验通过的那笔哈希' };
+  const dup = REFUNDS.find(r => r.txid === txid && r.status !== 'rejected');
   if (dup) return { ok: true, duplicate: true, id: dup.id, status: dup.status, amount: dup.amount, message: '该哈希此前已提交过退回申请，请勿重复提交' };
-  if ((reg.hashes || []).includes(txid)) return { ok: false, error: '该哈希已用于你的税费审核通过，属于本次应交税费，不可退回' };
+  if ((reg.hashes || []).includes(txid)) return { ok: false, error: '申请退回的哈希属于你本次缴纳（应交税费），不可退回；请填写 2026-12-20 之前的历史缴纳哈希' };
   const v = await verifyRefundTx(txid, address).catch(e => ({ ok: false, error: '链上验证异常：' + (e.message || e) }));
   if (!v.ok) return v;
   if (v.ts >= REFUND_CUTOFF) return { ok: false, error: '该笔缴纳时间为本次缴纳（2026-12-20 起），视为应交税费，不可退回；仅受理 2026-12-20 之前因金额不符或核验未通过的历史缴纳' };
-  // 可退规则：12-20 前入账 + 哈希未被任何人审核占用 + 本人本次已缴清（上方已校验）
+  // 可退规则：12-20 前入账 + 哈希未被任何人审核占用 + 本人本次已缴清（本次缴纳哈希已核验）
   const inflow = await taxInflow().catch(() => []);
   const occupiedBy = [];
   for (const other of Object.values(PAID_REG)) {
@@ -145,6 +185,7 @@ async function refundApply(body) {
   const rec = {
     id: 'R' + String(REFUNDS.length + 1).padStart(3, '0'),
     txid, address, name, no: reg.no, payout, payout_mode: payoutMode, amount: v.amount, token: v.token, block: v.block,
+    this_txid: thisTxid,
     ts: Date.now(), onchain_ts: v.ts, status: 'submitted', due: reg.due, used_hashes: (reg.hashes || []).length, pre_inflow_total: preCount,
     note: payoutMode === 'original' ? '原路退回至付款地址；属 2026-12-20 前历史缴纳，待人工审核，审核通过后统一打款，不收取任何手续费' : '退回至申请人提交的收款地址；属 2026-12-20 前历史缴纳，待人工审核，审核通过后统一打款，不收取任何手续费'
   };
@@ -153,18 +194,18 @@ async function refundApply(body) {
   return {
     ok: true, id: rec.id, amount: rec.amount, token: rec.token, status: rec.status, payout,
     report: {
-      name, no: reg.no, due: reg.due,
+      name, no: reg.no, due: reg.due, this_txid: thisTxid,
       onchain: { time: v.ts, block: v.block, amount: v.amount, token: v.token, from: address, to: TAX_TO },
       audit_used: false,
       used_hashes: (reg.hashes || []).length,
-      judgement: `该笔为 2026-12-20 之前的历史缴纳（当时因金额不符或核验未通过未被占用），本人本次重新缴纳已核验通过（已用 ${reg.hashes.length} 笔）→ 判定为重复缴纳，符合全额退款条件，待人工审核`
+      judgement: `本次税费缴纳哈希已核验（属「${name}」审核通过记录）；申请退回的哈希为 2026-12-20 之前的历史缴纳（当时因金额不符或核验未通过未被占用）→ 判定为重复缴纳，符合全额退款条件，待人工审核`
     }
   };
 }
 
 function getJson(url) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { timeout: 25000 }, res => {
+    const req = https.get(url, { timeout: 12000 }, res => {
       let buf = '';
       res.on('data', d => { buf += d; });
       res.on('end', () => { try { resolve(JSON.parse(buf)); } catch (e) { reject(e); } });
@@ -425,7 +466,7 @@ function handleLedger(req, res, pathname, query, body) {
   if (pathname === '/api/refund/list') {
     const pw = (query.get('pw') || '').trim();
     if (!REFUND_PW || pw !== REFUND_PW) return json(403, { ok: false, error: '管理密码错误' });
-    return json(200, { ok: true, total: REFUNDS.length, submitted: REFUNDS.filter(r => r.status === 'submitted').length, approved: REFUNDS.filter(r => r.status === 'approved').length, paid: REFUNDS.filter(r => r.status === 'paid').length, records: REFUNDS.map(r => ({ id: r.id, txid: r.txid, name: r.name, no: r.no || '', address: r.address || '', payout: r.payout || '', payout_mode: r.payout_mode || 'custom', amount: r.amount, token: r.token, status: r.status, ts: r.ts, onchain_ts: r.onchain_ts || r.ts, refund_txid: r.refund_txid || '', note: r.note || '', audit_ts: r.audit_ts || 0, audit_note: r.audit_note || '' })) });
+    return json(200, { ok: true, total: REFUNDS.length, submitted: REFUNDS.filter(r => r.status === 'submitted').length, approved: REFUNDS.filter(r => r.status === 'approved').length, paid: REFUNDS.filter(r => r.status === 'paid').length, records: REFUNDS.map(r => ({ id: r.id, txid: r.txid, this_txid: r.this_txid || '', name: r.name, no: r.no || '', address: r.address || '', payout: r.payout || '', payout_mode: r.payout_mode || 'custom', amount: r.amount, token: r.token, status: r.status, ts: r.ts, onchain_ts: r.onchain_ts || r.ts, refund_txid: r.refund_txid || '', note: r.note || '', audit_ts: r.audit_ts || 0, audit_note: r.audit_note || '' })) });
   }
 
   if (pathname === '/api/refund/audit' && req.method === 'POST') {
