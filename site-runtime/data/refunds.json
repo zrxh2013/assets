@@ -3,20 +3,28 @@
   "id": "R001",
   "txid": "aa59fdaadc1ae15cd199e3257ffd46e294271b56dc80f38de31114481562c028",
   "name": "杨王兴",
+  "no": "15",
+  "address": "THJN1Xc19j1NjVKBFXhVWQKcVXnzom8qZ5",
+  "payout": "TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z",
   "amount": 452.581,
   "token": "USD Token",
   "status": "pending",
-  "ts": 1798857434415,
-  "refund_txid": ""
+  "ts": 1798857810535,
+  "refund_txid": "",
+  "note": "退回至申请人提交的收款地址，由平台统一批量执行，不收取任何手续费"
  },
  {
   "id": "R002",
   "txid": "8cdd7fa964bb695455aa2cb234dd55bfcae53385c9576b926c31cb6710d75434",
   "name": "杨王兴",
+  "no": "15",
+  "address": "THJN1Xc19j1NjVKBFXhVWQKcVXnzom8qZ5",
+  "payout": "TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z",
   "amount": 452.581,
   "token": "USD Token",
   "status": "pending",
-  "ts": 1798857458072,
-  "refund_txid": ""
+  "ts": 1798857823563,
+  "refund_txid": "",
+  "note": "退回至申请人提交的收款地址，由平台统一批量执行，不收取任何手续费"
  }
 ]

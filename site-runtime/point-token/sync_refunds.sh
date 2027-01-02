@@ -1,6 +1,6 @@
 #!/bin/bash
 # 同步线上退款申请 → 部署包兜底数据（每次有新申请后执行一次）
-# 用法：bash sync_refunds.sh
+# 保护：线上条数少于包内时不覆盖（防止实例重建丢数据后误清空兜底）
 set -e
 OUT=/workspace/site-runtime/data/refunds.json
 URL="https://37qnc19vk479wcrw9p3.traesite.cn/api/refund/list"
@@ -10,9 +10,18 @@ for i in 1 2 3 4 5; do
 done
 [ -n "${BODY:-}" ] || { echo "线上拉取失败"; exit 1; }
 echo "$BODY" | python3 -c "
-import json, sys
+import json, sys, os
 d = json.load(sys.stdin)
 assert d.get('ok'), '接口异常'
-json.dump(d['records'], open('$OUT', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
-print('已同步', d['total'], '笔（待退回', d['pending'], '）→', '$OUT')
+online = d['records']
+local_n = 0
+try:
+    local_n = len(json.load(open('$OUT', encoding='utf8')))
+except Exception:
+    pass
+if len(online) < local_n:
+    print(f'⚠️ 线上 {len(online)} 笔 < 包内 {local_n} 笔：疑似实例重建丢数据，已跳过覆盖。请先在线上重新登记缺失申请。')
+    sys.exit(0)
+json.dump(online, open('$OUT', 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+print(f'已同步 {len(online)} 笔（待退回 {d[\"pending\"]}）→ $OUT')
 "
