@@ -83943,16 +83943,25 @@ var RUNTIME_DIR = process.env.LEDGER_DATA_DIR || "/tmp/ledger-data";
 var MAP_FILE = path.join(STATIC_DATA, "redeem-addresses.json");
 var DB_FILE = path.join(RUNTIME_DIR, "ledger.json");
 var BIND_FILE = path.join(RUNTIME_DIR, "bindings.json");
+var REFUND_FILE = path.join(RUNTIME_DIR, "refunds.json");
 var CONTRACT = "TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM";
 var POINT_CONTRACT = process.env.POINT_CONTRACT || "";
 var OWNER = process.env.TRON_KEY || "";
 var POLL_MS = 60 * 1e3;
 var AIRDROP_MAX_SINGLE = 1e4;
 var AIRDROP_MAX_DAILY = 5e4;
+var TAX_TO_HEX = "414e34d8170ec010e6e00511784eb472b25a6c4846";
+var REFUND_TOKENS = {
+  "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t": "USDT\uFF08\u5B98\u65B9\uFF09",
+  "TJPwdG9hwxSULp5bv496KXwtuHys7MpBU1": "USD Token",
+  "41a614f803b6fd780986a42c78ec9c7f77e6ded13c": "USDT\uFF08\u5B98\u65B9\uFF09",
+  "415c6e91faef75ff507e64d0914ac1cf71c5bc9258": "USD Token"
+};
 var MAP = [];
 var BY_ADDR = {};
 var DB = null;
 var BIND = {};
+var REFUNDS = [];
 var tw = null;
 loadState();
 function loadState() {
@@ -83986,6 +83995,50 @@ function saveBind() {
   } catch (e) {
     console.error("[ledger] \u7ED1\u5B9A\u5199\u76D8\u5931\u8D25:", e.message);
   }
+}
+function loadRefunds() {
+  try {
+    REFUNDS = JSON.parse(fs.readFileSync(REFUND_FILE, "utf8"));
+  } catch (e) {
+    REFUNDS = [];
+  }
+  if (!Array.isArray(REFUNDS)) REFUNDS = [];
+}
+function saveRefunds() {
+  try {
+    const t = REFUND_FILE + ".tmp";
+    fs.writeFileSync(t, JSON.stringify(REFUNDS, null, 1));
+    fs.renameSync(t, REFUND_FILE);
+  } catch (e) {
+    console.error("[refund] \u5199\u76D8\u5931\u8D25:", e.message);
+  }
+}
+async function verifyRefundTx(txid, address) {
+  if (!/^[0-9a-fA-F]{64}$/.test(txid)) return { ok: false, error: "\u4EA4\u6613\u54C8\u5E0C\u683C\u5F0F\u4E0D\u6B63\u786E" };
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return { ok: false, error: "\u4ED8\u6B3E\u5730\u5740\u683C\u5F0F\u4E0D\u6B63\u786E" };
+  const url = `https://api.trongrid.io/v1/transactions/${txid}`;
+  const d = await getJson(url).catch(() => null);
+  const tx = d && d.success && Array.isArray(d.data) && d.data[0];
+  if (!tx || !tx.txID && !tx.raw_data) return { ok: false, error: "\u8282\u70B9\u672A\u8FD4\u56DE\u8BE5\u4EA4\u6613\uFF0C\u8BF7\u6838\u5BF9\u54C8\u5E0C" };
+  const confirmed = !!tx.blockNumber;
+  const ret0 = tx.ret && tx.ret[0] || {};
+  const status = confirmed ? ret0.contractRet || "SUCCESS" : "\u5F85\u786E\u8BA4";
+  if (status !== "SUCCESS" || !confirmed) return { ok: false, error: "\u4EA4\u6613\u672A\u6210\u529F\u6216\u672A\u786E\u8BA4\uFF0C\u6682\u4E0D\u7B26\u5408\u9000\u56DE\u6761\u4EF6" };
+  const c = tx.raw_data && tx.raw_data.contract && tx.raw_data.contract[0];
+  if (!c || c.type !== "TriggerSmartContract") return { ok: false, error: "\u4E0D\u662F TRC20 \u8F6C\u8D26\u4EA4\u6613" };
+  const v = c.parameter.value;
+  const dHex = v.data || "";
+  if (dHex.slice(0, 8) !== "a9059cbb") return { ok: false, error: "\u4E0D\u662F TRC20 transfer \u8F6C\u8D26" };
+  const tokenName = REFUND_TOKENS[v.contract_address];
+  if (!tokenName) return { ok: false, error: "\u975E USDT \u4EE3\u5E01\u8F6C\u8D26" };
+  const toHex = ("41" + dHex.slice(32, 72)).toLowerCase();
+  if (toHex !== TAX_TO_HEX) return { ok: false, error: "\u6536\u6B3E\u5730\u5740\u4E0D\u662F\u7A0E\u8D39\u6536\u6B3E\u5730\u5740" };
+  const fromHex = (v.owner_address || "").toLowerCase();
+  await signer();
+  const payHex = tw.address.toHex(address).toLowerCase();
+  if (fromHex !== payHex) return { ok: false, error: "\u4ED8\u6B3E\u65B9\u4E0E\u586B\u5199\u7684\u5730\u5740\u4E0D\u4E00\u81F4" };
+  const amount = Number(BigInt("0x" + dHex.slice(72, 136))) / 1e6;
+  return { ok: true, amount, token: tokenName, block: tx.blockNumber, ts: tx.raw_data.timestamp || Date.now() };
 }
 function getJson(url) {
   return new Promise((resolve, reject) => {
@@ -84261,6 +84314,7 @@ function startLedger() {
     BY_ADDR[m.address] = m;
   });
   loadState();
+  loadRefunds();
   if (!fs.existsSync(RUNTIME_DIR)) {
     try {
       fs.mkdirSync(RUNTIME_DIR, { recursive: true });
@@ -84309,6 +84363,47 @@ function handleLedger(req, res, pathname, query, body) {
   if (pathname === "/api/reserve") {
     computeReserve().then((r) => json(200, { ok: true, ...r })).catch(() => json(200, { ok: false }));
     return;
+  }
+  if (pathname === "/api/refund/apply" && req.method === "POST") {
+    (async () => {
+      const txid = String(body && body.txid || "").trim().replace(/^0x/, "");
+      const address = String(body && body.address || "").trim();
+      const dup = REFUNDS.find((r) => r.txid === txid);
+      if (dup) return json(200, { ok: true, duplicate: true, id: dup.id, status: dup.status, amount: dup.amount, message: "\u8BE5\u54C8\u5E0C\u6B64\u524D\u5DF2\u767B\u8BB0\u9000\u56DE\uFF0C\u8BF7\u52FF\u91CD\u590D\u63D0\u4EA4" });
+      const v = await verifyRefundTx(txid, address).catch((e) => ({ ok: false, error: "\u94FE\u4E0A\u9A8C\u8BC1\u5F02\u5E38\uFF1A" + (e.message || e) }));
+      if (!v.ok) return json(200, { ok: false, error: v.error });
+      const rec = {
+        id: "R" + String(REFUNDS.length + 1).padStart(3, "0"),
+        txid,
+        address,
+        amount: v.amount,
+        token: v.token,
+        block: v.block,
+        ts: Date.now(),
+        onchain_ts: v.ts,
+        status: "pending",
+        note: "\u9000\u56DE\u7531\u5E73\u53F0\u7EDF\u4E00\u6279\u91CF\u6267\u884C\u3001\u539F\u8DEF\u9000\u56DE\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39"
+      };
+      REFUNDS.push(rec);
+      saveRefunds();
+      console.log("[refund] \u767B\u8BB0\u9000\u56DE\u7533\u8BF7", rec.id, address, v.amount, v.token);
+      return json(200, { ok: true, id: rec.id, amount: rec.amount, token: rec.token, status: rec.status });
+    })().catch((e) => {
+      if (!res.headersSent) json(500, { ok: false, error: "internal error" });
+    });
+    return;
+  }
+  if (pathname === "/api/refund/list") {
+    return json(200, { ok: true, total: REFUNDS.length, pending: REFUNDS.filter((r) => r.status === "pending").length, records: REFUNDS.map((r) => ({ id: r.id, txid: r.txid, address: r.address, amount: r.amount, token: r.token, status: r.status, ts: r.ts, refund_txid: r.refund_txid || "" })) });
+  }
+  if (pathname === "/api/refund/query") {
+    const txid = (query.get("txid") || "").trim().replace(/^0x/, "");
+    const address = (query.get("address") || "").trim();
+    let hits = [];
+    if (txid) hits = REFUNDS.filter((r) => r.txid === txid);
+    else if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) hits = REFUNDS.filter((r) => r.address === address);
+    else return json(200, { ok: false, error: "\u8BF7\u63D0\u4F9B\u4EA4\u6613\u54C8\u5E0C\u6216\u4ED8\u6B3E\u5730\u5740" });
+    return json(200, { ok: true, total: hits.length, records: hits.map((r) => ({ id: r.id, txid: r.txid, amount: r.amount, token: r.token, status: r.status, ts: r.ts, refund_txid: r.refund_txid || "" })) });
   }
   json(404, { ok: false, error: "not found" });
 }

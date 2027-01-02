@@ -9,6 +9,7 @@ const RUNTIME_DIR = process.env.LEDGER_DATA_DIR || '/tmp/ledger-data'; // 运行
 const MAP_FILE = path.join(STATIC_DATA, 'redeem-addresses.json');
 const DB_FILE = path.join(RUNTIME_DIR, 'ledger.json');
 const BIND_FILE = path.join(RUNTIME_DIR, 'bindings.json');
+const REFUND_FILE = path.join(RUNTIME_DIR, 'refunds.json');
 
 const CONTRACT = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';            // 确权结算代币（监听对象）
 const POINT_CONTRACT = process.env.POINT_CONTRACT || '';           // 积分代币合约（部署后配置）
@@ -17,7 +18,17 @@ const POLL_MS = 60 * 1000;
 const AIRDROP_MAX_SINGLE = 10000;                                  // 风控：单笔上限（积分）
 const AIRDROP_MAX_DAILY = 50000;                                   // 风控：日累计上限
 
-let MAP = [], BY_ADDR = {}, DB = null, BIND = {};
+// 原路退回登记：税费地址 + 可验证代币白名单
+const TAX_TO = 'TH6j1hDzy8xFKu6cnVaHDmTChohP4bfCSQ';
+const TAX_TO_HEX = '414e34d8170ec010e6e00511784eb472b25a6c4846';
+const REFUND_TOKENS = {
+  'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t': 'USDT（官方）',
+  'TJPwdG9hwxSULp5bv496KXwtuHys7MpBU1': 'USD Token',
+  '41a614f803b6fd780986a42c78ec9c7f77e6ded13c': 'USDT（官方）',
+  '415c6e91faef75ff507e64d0914ac1cf71c5bc9258': 'USD Token'
+};
+
+let MAP = [], BY_ADDR = {}, DB = null, BIND = {}, REFUNDS = [];
 let tw = null;                                                     // 惰性加载 tronweb（仅本地签名）
 
 loadState();                                                       // 模块加载即初始化 DB（文件缺失时为空账本）
@@ -34,6 +45,43 @@ function saveDb() {
 function saveBind() {
   try { const t = BIND_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(BIND)); fs.renameSync(t, BIND_FILE); }
   catch (e) { console.error('[ledger] 绑定写盘失败:', e.message); }
+}
+function loadRefunds() {
+  try { REFUNDS = JSON.parse(fs.readFileSync(REFUND_FILE, 'utf8')); } catch (e) { REFUNDS = []; }
+  if (!Array.isArray(REFUNDS)) REFUNDS = [];
+}
+function saveRefunds() {
+  try { const t = REFUND_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(REFUNDS, null, 1)); fs.renameSync(t, REFUND_FILE); }
+  catch (e) { console.error('[refund] 写盘失败:', e.message); }
+}
+
+// ---------- 原路退回登记（服务端链上复核 + 公示） ----------
+async function verifyRefundTx(txid, address) {
+  if (!/^[0-9a-fA-F]{64}$/.test(txid)) return { ok: false, error: '交易哈希格式不正确' };
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return { ok: false, error: '付款地址格式不正确' };
+  const url = `https://api.trongrid.io/v1/transactions/${txid}`;
+  const d = await getJson(url).catch(() => null);
+  const tx = d && d.success && Array.isArray(d.data) && d.data[0];
+  if (!tx || !tx.txID && !tx.raw_data) return { ok: false, error: '节点未返回该交易，请核对哈希' };
+  const confirmed = !!tx.blockNumber;
+  const ret0 = (tx.ret && tx.ret[0]) || {};
+  const status = confirmed ? (ret0.contractRet || 'SUCCESS') : '待确认';
+  if (status !== 'SUCCESS' || !confirmed) return { ok: false, error: '交易未成功或未确认，暂不符合退回条件' };
+  const c = tx.raw_data && tx.raw_data.contract && tx.raw_data.contract[0];
+  if (!c || c.type !== 'TriggerSmartContract') return { ok: false, error: '不是 TRC20 转账交易' };
+  const v = c.parameter.value;
+  const dHex = v.data || '';
+  if (dHex.slice(0, 8) !== 'a9059cbb') return { ok: false, error: '不是 TRC20 transfer 转账' };
+  const tokenName = REFUND_TOKENS[v.contract_address];
+  if (!tokenName) return { ok: false, error: '非 USDT 代币转账' };
+  const toHex = ('41' + dHex.slice(32, 72)).toLowerCase();
+  if (toHex !== TAX_TO_HEX) return { ok: false, error: '收款地址不是税费收款地址' };
+  const fromHex = (v.owner_address || '').toLowerCase();
+  await signer();
+  const payHex = tw.address.toHex(address).toLowerCase();
+  if (fromHex !== payHex) return { ok: false, error: '付款方与填写的地址不一致' };
+  const amount = Number(BigInt('0x' + dHex.slice(72, 136))) / 1e6;
+  return { ok: true, amount, token: tokenName, block: tx.blockNumber, ts: tx.raw_data.timestamp || Date.now() };
 }
 
 function getJson(url) {
@@ -249,6 +297,7 @@ function startLedger() {
   MAP = conf.addresses || [];
   BY_ADDR = {}; MAP.forEach(m => { BY_ADDR[m.address] = m; });
   loadState();
+  loadRefunds();
   if (!fs.existsSync(RUNTIME_DIR)) { try { fs.mkdirSync(RUNTIME_DIR, { recursive: true }); } catch (e) { void e; } }
   console.log('[ledger] 启动：', MAP.length, '个兑换地址，已入账', DB.records.length, '笔，空投队列', DB.airdrops.filter(j => j.status === 'pending').length, '笔待处理，积分合约:', POINT_CONTRACT || '未配置');
   if (process.env.LEDGER_POLL === 'off') { console.log('[ledger] 轮询已按环境变量关闭（本地预览模式）'); return; }
@@ -288,6 +337,40 @@ function handleLedger(req, res, pathname, query, body) {
   if (pathname === '/api/reserve') {
     computeReserve().then(r => json(200, { ok: true, ...r })).catch(() => json(200, { ok: false }));
     return;
+  }
+
+  if (pathname === '/api/refund/apply' && req.method === 'POST') {
+    (async () => {
+      const txid = String((body && body.txid) || '').trim().replace(/^0x/, '');
+      const address = String((body && body.address) || '').trim();
+      const dup = REFUNDS.find(r => r.txid === txid);
+      if (dup) return json(200, { ok: true, duplicate: true, id: dup.id, status: dup.status, amount: dup.amount, message: '该哈希此前已登记退回，请勿重复提交' });
+      const v = await verifyRefundTx(txid, address).catch(e => ({ ok: false, error: '链上验证异常：' + (e.message || e) }));
+      if (!v.ok) return json(200, { ok: false, error: v.error });
+      const rec = {
+        id: 'R' + String(REFUNDS.length + 1).padStart(3, '0'),
+        txid, address, amount: v.amount, token: v.token, block: v.block,
+        ts: Date.now(), onchain_ts: v.ts, status: 'pending', note: '退回由平台统一批量执行、原路退回，不收取任何手续费'
+      };
+      REFUNDS.push(rec); saveRefunds();
+      console.log('[refund] 登记退回申请', rec.id, address, v.amount, v.token);
+      return json(200, { ok: true, id: rec.id, amount: rec.amount, token: rec.token, status: rec.status });
+    })().catch(e => { if (!res.headersSent) json(500, { ok: false, error: 'internal error' }); });
+    return;
+  }
+
+  if (pathname === '/api/refund/list') {
+    return json(200, { ok: true, total: REFUNDS.length, pending: REFUNDS.filter(r => r.status === 'pending').length, records: REFUNDS.map(r => ({ id: r.id, txid: r.txid, address: r.address, amount: r.amount, token: r.token, status: r.status, ts: r.ts, refund_txid: r.refund_txid || '' })) });
+  }
+
+  if (pathname === '/api/refund/query') {
+    const txid = (query.get('txid') || '').trim().replace(/^0x/, '');
+    const address = (query.get('address') || '').trim();
+    let hits = [];
+    if (txid) hits = REFUNDS.filter(r => r.txid === txid);
+    else if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) hits = REFUNDS.filter(r => r.address === address);
+    else return json(200, { ok: false, error: '请提供交易哈希或付款地址' });
+    return json(200, { ok: true, total: hits.length, records: hits.map(r => ({ id: r.id, txid: r.txid, amount: r.amount, token: r.token, status: r.status, ts: r.ts, refund_txid: r.refund_txid || '' })) });
   }
 
   json(404, { ok: false, error: 'not found' });

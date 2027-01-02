@@ -76,6 +76,7 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <input id="rfAddr" placeholder="该笔转账的付款地址（T 开头 34 位）" autocomplete="off" spellcheck="false">
     <button id="btnRefund" class="ghost">链上验证并登记全额退回</button>
     <div id="rfResult"></div>
+    <div id="rfPublic"></div>
     <p class="note">适用对象：缴款后未通过审核的（金额不匹配、重复缴纳等）。验证规则：该哈希须为主网成功确认的 USDT（TRC20）转账，收款地址为税费收款地址，付款方与填写地址完全一致。验证通过即符合全额退回条件，退回由平台统一以确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 原路退回，不收取任何手续费。</p>
   </div>
 
@@ -595,6 +596,20 @@ $('btnRefund').onclick = async () => {
     const payHex = A ? A.toHex(a).toLowerCase() : '';
     if (fromHex !== payHex) throw new Error('付款方与填写的地址不一致，请核对');
     const amt = Number(BigInt('0x' + d.slice(72, 136))) / 1e6;
+    // 服务端复核 + 落库登记（申请编号可查验）
+    let regHtml = '';
+    try {
+      const reg = await fetch('../api/refund/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txid: h, address: a }) }).then(x => x.json());
+      if (reg.ok) {
+        regHtml = reg.duplicate
+          ? `<p class="note">📌 ${esc(reg.message || '该哈希此前已登记')} · 申请编号 <b>${esc(reg.id)}</b> · 当前状态 <b>${esc(reg.status === 'paid' ? '已退回' : '待退回')}</b></p>`
+          : `<p class="note">📌 已正式登记退回申请 · 申请编号 <b>${esc(reg.id)}</b> · 金额 <b>${fmt(reg.amount)}</b> · 状态 <b>待退回</b>（可在下方公示区随时查验）</p>`;
+      } else {
+        regHtml = `<p class="note" style="color:#b06">⚠️ 服务端登记未通过：${esc(reg.error || '未知原因')}（链上验证已通过，可稍后重试登记）</p>`;
+      }
+    } catch (e2) {
+      regHtml = `<p class="note" style="color:#b06">⚠️ 登记服务暂不可达，请稍后重试登记</p>`;
+    }
     $('rfResult').innerHTML = `<div style="margin-top:12px"><span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 验证通过，符合全额退回条件</span></div>
       <table>
         <tr><td>退回金额</td><td><b>${fmt(amt)}</b> USDT（全额）</td></tr>
@@ -603,11 +618,38 @@ $('btnRefund').onclick = async () => {
         <tr><td>交易哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${h}" target="_blank">${h}</a></td></tr>
         <tr><td>区块</td><td>#${info.blockNumber}</td></tr>
       </table>
-      <p class="note">验证通过即已登记退回资格，退回由平台统一批量执行、原路退回，不收取任何手续费；到账前请勿重复提交，也请勿听信任何要求你先付费才能退回的说辞。</p>`;
+      ${regHtml}
+      <p class="note">退回由平台统一批量执行、原路退回，不收取任何手续费；到账前请勿重复提交，也请勿听信任何要求你先付费才能退回的说辞。</p>`;
+    loadRefundList();
   } catch (e) {
     $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">验证未通过：' + esc(e.message || e) + '</p>';
   }
 };
+
+/* ---------- 退回申请公示与查询 ---------- */
+async function loadRefundList() {
+  const box = $('rfPublic');
+  if (!box) return;
+  try {
+    const d = await fetch('../api/refund/list?t=' + Date.now()).then(x => x.json());
+    if (!d.ok) throw new Error('list fail');
+    const rows = (d.records || []).slice().reverse().map(r => `<tr>
+      <td class="mono">${esc(r.id)}</td>
+      <td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${esc(r.txid.slice(0, 12))}…</a></td>
+      <td class="mono">${esc(r.address.slice(0, 10))}…${esc(r.address.slice(-6))}</td>
+      <td><b>${fmt(r.amount)}</b> ${esc((r.token || '').replace('（官方）', ''))}</td>
+      <td>${r.status === 'paid' ? '<span style="color:#1e8e5a">已退回</span>' : '<span style="color:#b8860b">待退回</span>'}${r.refund_txid ? `<br><a class="mono" href="https://tronscan.org/#/transaction/${esc(r.refund_txid)}" target="_blank" style="font-size:11px">退回哈希 ${esc(r.refund_txid.slice(0, 12))}…</a>` : ''}</td>
+    </tr>`).join('');
+    box.innerHTML = `<div style="margin-top:18px;padding:14px;border:1px solid #e3e8f0;border-radius:12px;background:#fafbfd">
+      <div style="font-weight:700;margin-bottom:6px">退回申请公示（共 ${d.total} 笔 · 待退回 ${d.pending} 笔）</div>
+      ${d.total ? `<table><thead><tr><th>编号</th><th>缴纳哈希</th><th>付款地址</th><th>金额</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="note">暂无登记记录。验证通过后即自动登记并在此公示。</p>'}
+      <p class="note">公示数据保存在平台服务端，与链上验证结果一致；任何人可随时查验。退回执行后状态更新为「已退回」并附退回哈希。</p>
+    </div>`;
+  } catch (e) {
+    box.innerHTML = '<div style="margin-top:18px;padding:14px;border:1px solid #e3e8f0;border-radius:12px;background:#fafbfd"><p class="note">公示服务暂不可达，请稍后刷新。</p></div>';
+  }
+}
+loadRefundList();
 
 /* ---------- 已用哈希登记表：静态快照 + 链上存证实时扫描 ---------- */
 const USED_HASH_CACHE = { at: 0, map: new Map() };
