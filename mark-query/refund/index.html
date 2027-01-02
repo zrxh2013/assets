@@ -44,7 +44,7 @@
     <h2>提交退款申请（四要素核验）</h2>
     <label>① 本人姓名（须与确权名单一致）</label>
     <input id="fName" placeholder="确权名单中的姓名" autocomplete="off" spellcheck="false">
-    <label>② 缴纳交易哈希（64 位）</label>
+    <label>② 缴纳交易哈希（64 位，须为 2026-12-20 之前的历史缴纳）</label>
     <input id="fTx" placeholder="粘贴向税费收款地址转账的交易哈希" autocomplete="off" spellcheck="false">
     <label>③ 转账地址（该笔转账的付款方，交易所提币可填交易所显示的付款地址）</label>
     <input id="fAddr" placeholder="T 开头 34 位" autocomplete="off" spellcheck="false">
@@ -59,12 +59,12 @@
     </div>
     <button id="btnGo">核验税费收款地址记录并提交申请</button>
     <div id="result"></div>
-    <p class="note">核验规则（全部通过才受理）：<br>
-    ① 该哈希在税费收款地址链上历史记录中真实存在且转账成功；<br>
-    ② 转账地址与该笔链上付款方完全一致；<br>
-    ③ 转账金额与本人应缴税费一致（误差 ≤ 0.005 USDT），判定为重复 / 多缴纳；<br>
-    ④ 姓名在确权名单内，且该哈希<b>未被税费审核占用</b>（已用于完税的哈希不能退）。<br>
-    防重复：同一哈希全局仅可提交一次，系统强制拦截；退回由确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 统一发出至你提交的收款地址。</p>
+    <p class="note">可退回范围与核验规则（全部通过才受理）：<br>
+    ① <b>仅受理 2026-12-20 之前的历史缴纳</b>：该哈希在税费收款地址链上记录中真实存在、转账成功，且缴纳时间在 2026-12-20 之前（当时因金额不符或核验未通过，未被用于完税）；<br>
+    ② 本人<b>本次重新缴纳已核验通过</b>（本次缴纳视为应交税费，不可退回）；<br>
+    ③ 转账地址与该笔历史缴纳的链上付款方完全一致；<br>
+    ④ 姓名在确权名单内，且该哈希<b>未被任何人占用</b>（已用于完税的哈希不能退）。<br>
+    防重复：同一哈希全局仅可提交一次，系统强制拦截；受理后仍须平台人工审核，审核通过后由确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 统一打款至你提交的收款地址。</p>
   </div>
 
   <div class="card">

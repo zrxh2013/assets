@@ -74,12 +74,19 @@ function saveRefunds() {
 }
 
 // ---------- 退回申请（严格四要素：哈希 + 转账地址 + 金额 + 本人姓名；退回至申请人提交的收款地址） ----------
+// 可退规则（2027-01 版）：仅受理 2026-12-20 之前缴纳、当时因金额不符/哈希核验未通过、且本人本次重新缴纳已核验通过的历史缴纳；
+// 本次（2026-12-20 起）缴纳一律视为应交税费，不可退回
+const REFUND_CUTOFF = 1797782400000;   // 2026-12-20 00:00 北京时间
 async function verifyRefundTx(txid, address) {
   if (!/^[0-9a-fA-F]{64}$/.test(txid)) return { ok: false, error: '交易哈希格式不正确' };
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return { ok: false, error: '转账地址格式不正确' };
-  // 从税费收款地址的历史入账记录中核验该哈希（入账记录即已确认成功的转账）
-  const inflow = await taxInflow();
-  const hit = inflow.find(t => t.txid === txid);
+  // 从税费收款地址的历史入账记录中核验该哈希（入账记录即已确认成功的转账）；查不到时强制刷新分页重查一次，防节点抖动误拒
+  let inflow = await taxInflow().catch(() => []);
+  let hit = inflow.find(t => t.txid === txid);
+  if (!hit) {
+    inflow = await taxInflow(true).catch(() => []);
+    hit = inflow.find(t => t.txid === txid);
+  }
   if (!hit) return { ok: false, error: '税费收款地址历史记录中未找到该哈希的入账，请核对哈希' };
   const tokenName = REFUND_TOKENS[hit.token_addr];
   if (!tokenName) return { ok: false, error: '非 USDT 代币转账' };
@@ -89,16 +96,17 @@ async function verifyRefundTx(txid, address) {
 
 // 税费地址全部入账（10 分钟缓存）：用于重复缴纳笔数统计
 let TAX_IN_CACHE = null;
-async function taxInflow() {
-  if (TAX_IN_CACHE && Date.now() - TAX_IN_CACHE.at < 10 * 60 * 1000) return TAX_IN_CACHE.list;
+async function taxInflow(force) {
+  if (!force && TAX_IN_CACHE && Date.now() - TAX_IN_CACHE.at < 10 * 60 * 1000) return TAX_IN_CACHE.list;
   const list = [];
   for (const ca of Object.keys(REFUND_TOKENS)) {
     if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(ca)) continue;
     let fp = '';
-    for (let page = 0; page < 8; page++) {
+    for (let page = 0; page < 10; page++) {
       const url = `https://api.trongrid.io/v1/accounts/${TAX_TO}/transactions/trc20?limit=200&only_to=true&contract_address=${ca}${fp ? '&fingerprint=' + encodeURIComponent(fp) : ''}`;
-      const d = await getJson(url).catch(() => null);
-      if (!d || !d.success || !Array.isArray(d.data)) break;
+      let d = null;
+      for (let i = 0; i < 3 && !d; i++) { d = await getJson(url).catch(() => null); if (!d) await sleep(2500); }  // 每页重试，防节点抖动导致分页残缺
+      if (!d || !d.success || !Array.isArray(d.data)) throw new Error('inflow fetch fail');
       for (const t of d.data) list.push({ txid: (t.transaction_id || '').toLowerCase(), token_addr: ca, amount: Number(t.value) / 1e6, from: t.from, ts: t.block_timestamp });
       fp = d.meta && d.meta.fingerprint;
       if (!fp) break;
@@ -119,23 +127,26 @@ async function refundApply(body) {
   if (payoutMode === 'original' && payout !== String((body && body.address) || '').trim()) return { ok: false, error: '原路退回地址须与转账地址一致' };
   const reg = PAID_REG[name];
   if (!reg) return { ok: false, error: '姓名不在确权名单中，无法办理退回' };
+  if (!reg.hashes || !reg.hashes.length) return { ok: false, error: '须本人本次重新缴纳并核验通过后，方可申请历史缴纳的退回' };
   const dup = REFUNDS.find(r => r.txid === txid);
   if (dup) return { ok: true, duplicate: true, id: dup.id, status: dup.status, amount: dup.amount, message: '该哈希此前已提交过退回申请，请勿重复提交' };
-  if ((reg.hashes || []).includes(txid)) return { ok: false, error: '该哈希已用于你的税费审核通过，不属于多缴，不能申请退回' };
+  if ((reg.hashes || []).includes(txid)) return { ok: false, error: '该哈希已用于你的税费审核通过，属于本次应交税费，不可退回' };
   const v = await verifyRefundTx(txid, address).catch(e => ({ ok: false, error: '链上验证异常：' + (e.message || e) }));
   if (!v.ok) return v;
-  if (reg.due == null || Math.abs(v.amount - reg.due) > 0.005) return { ok: false, error: `转账金额 ${v.amount} 与「${name}」应缴税费 ${reg.due == null ? '（无记录）' : reg.due} 不一致，无法确认为本人的多缴` };
-  // 重复缴纳判定：按哈希金额与应缴核验，同额缴纳须有两次以上不同转账记录
+  if (v.ts >= REFUND_CUTOFF) return { ok: false, error: '该笔缴纳时间为本次缴纳（2026-12-20 起），视为应交税费，不可退回；仅受理 2026-12-20 之前因金额不符或核验未通过的历史缴纳' };
+  // 可退规则：12-20 前入账 + 哈希未被任何人审核占用 + 本人本次已缴清（上方已校验）
   const inflow = await taxInflow().catch(() => []);
-  const tokenAddr = v.token_addr || Object.keys(REFUND_TOKENS).find(k => REFUND_TOKENS[k] === v.token && /^T/.test(k));
-  const sameAmt = inflow.filter(t => t.token_addr === tokenAddr && Math.abs(t.amount - reg.due) <= 0.005);
-  const usedCount = sameAmt.filter(t => (reg.hashes || []).includes(t.txid)).length;
-  if (sameAmt.length < 2) return { ok: false, error: `未检测到重复缴纳：税费收款地址中与「${name}」应缴金额一致的转账记录仅 ${sameAmt.length} 笔。按规则须有两次以上不同转账记录方可判定为重复缴纳，如有疑问请联系平台人工核实` };
+  const occupiedBy = [];
+  for (const other of Object.values(PAID_REG)) {
+    if ((other.hashes || []).includes(txid)) occupiedBy.push(other.no);
+  }
+  if (occupiedBy.length) return { ok: false, error: `该哈希已被名单 #${occupiedBy.join('、')} 的税费审核占用，不属于可退回的多缴` };
+  const preCount = inflow.filter(t => t.ts < REFUND_CUTOFF).length;
   const rec = {
     id: 'R' + String(REFUNDS.length + 1).padStart(3, '0'),
     txid, address, name, no: reg.no, payout, payout_mode: payoutMode, amount: v.amount, token: v.token, block: v.block,
-    ts: Date.now(), onchain_ts: v.ts, status: 'submitted',
-    note: payoutMode === 'original' ? '原路退回至付款地址；提交成功后待人工审核，审核通过后统一打款，不收取任何手续费' : '退回至申请人提交的收款地址；提交成功后待人工审核，审核通过后统一打款，不收取任何手续费'
+    ts: Date.now(), onchain_ts: v.ts, status: 'submitted', due: reg.due, used_hashes: (reg.hashes || []).length, pre_inflow_total: preCount,
+    note: payoutMode === 'original' ? '原路退回至付款地址；属 2026-12-20 前历史缴纳，待人工审核，审核通过后统一打款，不收取任何手续费' : '退回至申请人提交的收款地址；属 2026-12-20 前历史缴纳，待人工审核，审核通过后统一打款，不收取任何手续费'
   };
   REFUNDS.push(rec); saveRefunds();
   console.log('[refund] 退回申请', rec.id, name, payout, v.amount, v.token);
@@ -145,10 +156,8 @@ async function refundApply(body) {
       name, no: reg.no, due: reg.due,
       onchain: { time: v.ts, block: v.block, amount: v.amount, token: v.token, from: address, to: TAX_TO },
       audit_used: false,
-      dup_total: sameAmt.length,
-      dup_used: usedCount,
       used_hashes: (reg.hashes || []).length,
-      judgement: `按哈希与应缴金额核验：同额缴纳共 ${sameAmt.length} 笔（其中 ${usedCount} 笔已用于税费审核），本次哈希属未占用的多缴笔 → 判定重复缴纳，符合全额退款条件`
+      judgement: `该笔为 2026-12-20 之前的历史缴纳（当时因金额不符或核验未通过未被占用），本人本次重新缴纳已核验通过（已用 ${reg.hashes.length} 笔）→ 判定为重复缴纳，符合全额退款条件，待人工审核`
     }
   };
 }

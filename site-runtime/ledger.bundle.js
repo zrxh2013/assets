@@ -26,701 +26,815 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var require_paid_registry = __commonJS({
   "data/paid-registry.json"(exports2, module2) {
     module2.exports = {
-      \u4F55\u73B2\u82B3: {
-        no: "98",
-        due: 8367.75,
+      \u82CF\u798F\u5E74: {
+        no: "1",
+        due: 33.952,
         paid: null,
-        hashes: []
-      },
-      \u6613\u5F00\u4F1A: {
-        no: "63",
-        due: 7952.308,
-        paid: null,
-        hashes: []
-      },
-      \u9648\u5C0F\u6C11: {
-        no: "67",
-        due: 4667.22,
-        paid: null,
-        hashes: []
-      },
-      \u738B\u4ED9\u534E: {
-        no: "42",
-        due: 3166.757,
-        paid: null,
-        hashes: []
-      },
-      \u674E\u5EFA\u5FE0: {
-        no: "82",
-        due: 2825.043,
-        paid: null,
-        hashes: []
-      },
-      \u55BB\u4E91\u98DE: {
-        no: "60",
-        due: 2739.692,
-        paid: null,
-        hashes: []
-      },
-      \u8D75\u4E3D\u5A1C: {
-        no: "86",
-        due: 2495.502,
-        paid: null,
-        hashes: []
-      },
-      \u674E\u6587\u971E: {
-        no: "71",
-        due: 2415.605,
-        paid: null,
-        hashes: []
-      },
-      \u5B59\u6842\u82F1: {
-        no: "18",
-        due: 1698.3,
-        paid: null,
-        hashes: []
-      },
-      \u9648\u732E\u8363: {
-        no: "94",
-        due: 1444.5,
-        paid: null,
-        hashes: []
-      },
-      \u6C64\u7426: {
-        no: "85",
-        due: 1000.379,
-        paid: null,
-        hashes: []
-      },
-      \u5434\u84D3: {
-        no: "65",
-        due: 940.777,
-        paid: null,
-        hashes: []
-      },
-      \u5468\u79CB\u82B3: {
-        no: "95",
-        due: 855,
-        paid: null,
-        hashes: []
-      },
-      \u6731\u5468\u660E: {
-        no: "45",
-        due: 794.196,
-        paid: null,
-        hashes: []
-      },
-      \u5085\u65ED\u660E: {
-        no: "96",
-        due: 760.05,
-        paid: null,
-        hashes: []
-      },
-      \u848B\u52C7: {
-        no: "48",
-        due: 707.975,
-        paid: null,
-        hashes: []
-      },
-      \u4F55\u7D2B\u8431: {
-        no: "97",
-        due: 704.286,
-        paid: null,
-        hashes: []
-      },
-      \u5434\u80DC\u624D: {
-        no: "7",
-        due: 691.639,
-        paid: null,
-        hashes: []
-      },
-      \u91D1\u6167: {
-        no: "35",
-        due: 617.377,
-        paid: null,
-        hashes: []
-      },
-      \u9648\u80DC\u534E: {
-        no: "69",
-        due: 612.602,
-        paid: null,
-        hashes: []
-      },
-      \u5434\u60E0\u9999: {
-        no: "64",
-        due: 569.25,
-        paid: null,
-        hashes: []
-      },
-      \u90ED\u7965\u6885: {
-        no: "61",
-        due: 540.856,
-        paid: null,
-        hashes: []
-      },
-      \u9648\u671D\u5143: {
-        no: "99",
-        due: 477,
-        paid: null,
-        hashes: []
-      },
-      \u9648\u5FD7\u7426: {
-        no: "100",
-        due: 463.369,
-        paid: null,
-        hashes: []
-      },
-      \u6768\u738B\u5174: {
-        no: "15",
-        due: 452.581,
-        paid: null,
-        hashes: []
-      },
-      \u5434\u6653\u971E: {
-        no: "8",
-        due: 367.16,
-        paid: null,
-        hashes: []
-      },
-      \u59DC\u60A6: {
-        no: "84",
-        due: 351.9,
-        paid: null,
-        hashes: []
-      },
-      \u5F6D\u6C38\u742A: {
-        no: "77",
-        due: 329.154,
-        paid: null,
-        hashes: []
-      },
-      \u5D14\u7389\u6770: {
-        no: "66",
-        due: 304.29,
-        paid: null,
-        hashes: []
-      },
-      \u5468\u60E0\u5A1F: {
-        no: "101",
-        due: 291.336,
-        paid: null,
-        hashes: []
-      },
-      \u9648\u6170\u8D24: {
-        no: "59",
-        due: 287.398,
-        paid: null,
-        hashes: []
-      },
-      \u7F57\u5C0F\u6625: {
-        no: "4",
-        due: 207.976,
-        paid: null,
-        hashes: []
-      },
-      \u5ED6\u8D35\u840D: {
-        no: "29",
-        due: 197.945,
-        paid: null,
-        hashes: []
-      },
-      \u5F20\u6625\u8363: {
-        no: "55",
-        due: 155.25,
-        paid: null,
-        hashes: []
-      },
-      \u8521\u91D1\u6728: {
-        no: "30",
-        due: 142.83,
-        paid: null,
-        hashes: []
-      },
-      \u5E08\u5168\u751F: {
-        no: "9",
-        due: 125.621,
-        paid: null,
-        hashes: []
-      },
-      \u9648\u67EF\u7433: {
-        no: "22",
-        due: 124.623,
-        paid: null,
-        hashes: []
-      },
-      \u502A\u4E3D\u82B9: {
-        no: "80",
-        due: 119.142,
-        paid: null,
-        hashes: []
-      },
-      \u674E\u79CB\u5BB4: {
-        no: "21",
-        due: 102.59,
-        paid: null,
-        hashes: []
-      },
-      \u8C2D\u8D35\u84C9: {
-        no: "34",
-        due: 91.37,
-        paid: null,
-        hashes: []
-      },
-      \u674E\u6653\u7433: {
-        no: "32",
-        due: 90.169,
-        paid: null,
-        hashes: []
-      },
-      \u9676\u4E91\u4E0A: {
-        no: "6",
-        due: 90.131,
-        paid: null,
-        hashes: []
-      },
-      \u884C\u6765\u5B66: {
-        no: "12",
-        due: 86.915,
-        paid: null,
-        hashes: []
-      },
-      \u9648\u71D5\u4E3D: {
-        no: "56",
-        due: 85.005,
-        paid: null,
-        hashes: []
-      },
-      \u6797\u6811\u534E: {
-        no: "33",
-        due: 81.765,
-        paid: null,
-        hashes: []
-      },
-      \u5F20\u5DE7\u98CE: {
-        no: "17",
-        due: 78.609,
-        paid: null,
-        hashes: []
-      },
-      \u59DC\u4FDD\u5168: {
-        no: "79",
-        due: 75.037,
-        paid: null,
-        hashes: []
-      },
-      \u6768\u91D1\u7965: {
-        no: "24",
-        due: 74.175,
-        paid: null,
-        hashes: []
-      },
-      \u738B\u6842\u5A1F: {
-        no: "78",
-        due: 71.415,
-        paid: null,
-        hashes: []
+        hashes: [
+          "0f51cd04d833eba139556ce618d814a8c86278c5b6b94c2b2f795684a2ce2cac"
+        ]
       },
       \u859B\u839E\u82B3: {
         no: "2",
         due: 15.749,
         paid: null,
-        hashes: []
-      },
-      \u53F8\u8FDE\u9999: {
-        no: "13",
-        due: 9.266,
-        paid: null,
-        hashes: []
-      },
-      \u4EFB\u5E86\u8363: {
-        no: "36",
-        due: 8.544,
-        paid: null,
-        hashes: []
-      },
-      \u9B4F\u5B9A\u7F8E: {
-        no: "73",
-        due: 4978.814,
-        paid: 4978.81,
         hashes: [
-          "1d1f6134620d61b9d1cb36280f49662e4cd5502c099861ba4dac39ce655db437"
-        ]
-      },
-      \u9EC4\u653F\u79C0: {
-        no: "43",
-        due: 3587.8,
-        paid: 3587.8,
-        hashes: [
-          "3f586d0cbd1c9d2a4a20e77b872febf607b175a53739cce6aa6612eef91edf13"
-        ]
-      },
-      \u9648\u5DE7\u5DE7: {
-        no: "49",
-        due: 3255.484,
-        paid: 3255.48,
-        hashes: [
-          "3c89dbe18fd6126dd5f58161bc5d24467def38e255f692222a0120378968bced",
-          "b2d93944e2dfafef3ed2d84630a4bce1e21f227dfac1e0cbc92b4cc928a884c3"
-        ]
-      },
-      \u738B\u80B2\u73B2: {
-        no: "87",
-        due: 2241.117,
-        paid: 2241.12,
-        hashes: [
-          "eb68ad28396182c02632eca5f71b49e5bb2df94e989feb6fedc5819ff46ffd75"
-        ]
-      },
-      \u9EC4\u598D: {
-        no: "31",
-        due: 2142.103,
-        paid: 2142.1,
-        hashes: [
-          "1a485ceee3d8958f6ff567d9346fe28b327a994c980c539331a31c2c94bea615"
-        ]
-      },
-      \u5F20\u59DD\u5A9A: {
-        no: "41",
-        due: 1438.65,
-        paid: 1438.65,
-        hashes: [
-          "830905ab749993f54d76a302d38007bd419ba72b42ae2254607e6b3094f509ec"
-        ]
-      },
-      \u5B59\u5F71: {
-        no: "57",
-        due: 951.116,
-        paid: 951.12,
-        hashes: [
-          "22a4479057f989bf6270ac09ae753ffb2ec887ea40e659ce640450e2403b0f91"
-        ]
-      },
-      \u738B\u56FD\u96CD: {
-        no: "40",
-        due: 931.302,
-        paid: 931.3,
-        hashes: [
-          "e4c919356fbe922cfc8d3a7a2073281361351c1ca222bf724889309ccfc098a1"
-        ]
-      },
-      \u97E9\u5B8F\u4F1F: {
-        no: "89",
-        due: 916.406,
-        paid: 916.41,
-        hashes: [
-          "c1a803f5270777a51555787d87c54cafb97b75246ce301c68bbd8099f5462f68"
-        ]
-      },
-      \u90D1\u6C38\u7231: {
-        no: "68",
-        due: 899.471,
-        paid: 899.47,
-        hashes: [
-          "3f06197f1bc06d199106e3a1203dce52887f074ea11291c55ceb6ca8755d8ad4"
-        ]
-      },
-      \u5F20\u94F6\u6D77: {
-        no: "81",
-        due: 862.337,
-        paid: 862.34,
-        hashes: [
-          "84d46af02e86fed1ad4b8177c912246fef0e620c4c904caf8ce0f4ab59efa1d0"
-        ]
-      },
-      \u9646\u6021\u5FFB: {
-        no: "44",
-        due: 839.252,
-        paid: 839.25,
-        hashes: [
-          "6b4e093ee7261bb7d114c9b143ca33bef383693943cec19d357f7786ee9e9c08"
-        ]
-      },
-      \u738B\u4FDD\u7A33: {
-        no: "93",
-        due: 621,
-        paid: 621,
-        hashes: [
-          "894c69bfee85b09f278415eea1fe8701934f8b4b4d4eaa8d672771af9191f342"
-        ]
-      },
-      \u6768\u6625: {
-        no: "52",
-        due: 588.033,
-        paid: 588.03,
-        hashes: [
-          "839d102f882c3de80abe3361fed3f3521a5b651ee162bfeb12c6020691fe96f4"
-        ]
-      },
-      \u5F20\u81EA\u82F1: {
-        no: "23",
-        due: 544.928,
-        paid: 544.93,
-        hashes: [
-          "8607a200486cbfed141dc0463ecc912a9266c648256762c85a6a296dcbf5f85d"
-        ]
-      },
-      \u5218\u79C0\u82F1: {
-        no: "88",
-        due: 532.499,
-        paid: 532.5,
-        hashes: [
-          "cd34d737ea448d9344eb12d780184735d19a7e499c8016ffc0051063205df3f1"
-        ]
-      },
-      \u9648\u6781\u9884: {
-        no: "58",
-        due: 492.259,
-        paid: 492.26,
-        hashes: [
-          "86cd03f9c78ce0e98fadb60f1464389a14d710925bf1e679487809156b645e61"
-        ]
-      },
-      \u5305\u71D5\u7434: {
-        no: "54",
-        due: 468.812,
-        paid: 468.81,
-        hashes: [
-          "f00cb5ed493a10cab61ffe49d2e64985594f96ebee96fc48d2074936a2e948cc"
-        ]
-      },
-      \u6797\u4F1F: {
-        no: "72",
-        due: 458.58,
-        paid: 458.58,
-        hashes: [
-          "f52067425cd45c0290b952aced9cef7ec15411888f321290a31284c66699686e"
-        ]
-      },
-      \u738B\u8273\u82B3: {
-        no: "37",
-        due: 439.875,
-        paid: 439.88,
-        hashes: [
-          "c444ef4fe8df74e19ac41b7edb602eff0412b2a07d94bb36d8e11e06914d9664"
-        ]
-      },
-      \u5434\u96EA\u4E91: {
-        no: "10",
-        due: 397.359,
-        paid: 397.36,
-        hashes: [
-          "177c728b741c13cc5ec792c2d2e19781fa2c6df4af0f5986ab37b698b74d2200"
-        ]
-      },
-      \u738B\u8587: {
-        no: "38",
-        due: 348.923,
-        paid: 348.92,
-        hashes: [
-          "768ca7a6dba77dfac83c5f6b7203e6734e7297312f4a73b1c8aeacf00cfa945a"
-        ]
-      },
-      \u97E6\u6625\u7389: {
-        no: "62",
-        due: 296.73,
-        paid: 296.73,
-        hashes: [
-          "35300174292c4888af1809c2af6b95da9b236cc2acbb0af6ebc3f5c03c0dd0b2"
-        ]
-      },
-      \u5F6D\u6C38\u6D9B: {
-        no: "25",
-        due: 287.991,
-        paid: 287.99,
-        hashes: [
-          "7e7f3f4dd71206961b2685ee86668049ab3b33b7629e450791de39639c16489f"
-        ]
-      },
-      \u5218\u9009\u6C11: {
-        no: "92",
-        due: 286.231,
-        paid: 286.23,
-        hashes: [
-          "400c09b213e119850af1e735f29d41c1555e2ec3ae0da73bf897b2aff2124821"
-        ]
-      },
-      \u6768\u5FC5\u80DC: {
-        no: "50",
-        due: 283.605,
-        paid: 283.61,
-        hashes: [
-          "02ffe9ac35185b870aedd0ff40af8f3e4562b6569edbc16939f46f168741bb56"
-        ]
-      },
-      \u536B\u654F: {
-        no: "91",
-        due: 281.32,
-        paid: 281.32,
-        hashes: [
-          "51ad997e2e46186763ed88f1327b4d4604e32cca313e5dfcd94b9d6ebc6f3e49"
-        ]
-      },
-      \u66FE\u9526\u4F1F: {
-        no: "90",
-        due: 267.556,
-        paid: 267.56,
-        hashes: [
-          "138cbb26cb5a5021b3f8b311235b960669df32db2da1432ab62a4a3b3f4da9fd"
-        ]
-      },
-      \u5F6D\u6C38\u521A: {
-        no: "53",
-        due: 215.28,
-        paid: 215.28,
-        hashes: [
-          "5eb81acf618f55c93affae8639747eeaf3d8723bfe9054cfc386f2602e11b90b"
-        ]
-      },
-      \u795D\u52E4\u4F73: {
-        no: "19",
-        due: 197.691,
-        paid: 198,
-        hashes: [
-          "e4a485cb4d21b6f9b4d12beb4e9aab590d423605ed88a4877bd9d0e757df8064"
-        ]
-      },
-      \u66F9\u6842\u82B9: {
-        no: "26",
-        due: 191.475,
-        paid: 191.47,
-        hashes: [
-          "c4085b9bc7e9b562f178062ccf46a4fb98c9ef3b210ab0c7d77412767482736f"
-        ]
-      },
-      \u4F55\u9648\u83F2: {
-        no: "83",
-        due: 173.691,
-        paid: 173.69,
-        hashes: [
-          "a07e7f0886658a8ddfcf7f75334bd728a354da61a02aba4b2c7d25e3ef56bd29"
-        ]
-      },
-      \u9648\u5FD7\u8F89: {
-        no: "51",
-        due: 142.312,
-        paid: 142.31,
-        hashes: [
-          "7bc709aeff52f44cdd9e87576b91fac8a35faee530311507c903238ef61e054b"
-        ]
-      },
-      \u5F90\u7F8E\u51E4: {
-        no: "27",
-        due: 130.194,
-        paid: 130.19,
-        hashes: [
-          "fd91dad0462681144705ce809f74652094758e30513067d949b391828e316266"
-        ]
-      },
-      \u5218\u6CE2: {
-        no: "16",
-        due: 116.613,
-        paid: 116.61,
-        hashes: [
-          "1647781cb816c70241349b95baaaabb9659da6863e0b41be5000442271bf2f28"
-        ]
-      },
-      \u738B\u829D\u5CF0: {
-        no: "11",
-        due: 115.672,
-        paid: 115.67,
-        hashes: [
-          "d714d6bc39f46020d79d65dbe900ac9c50474afc4a517aa5e858aa64ca664402"
-        ]
-      },
-      \u9648\u51AC\u534E: {
-        no: "70",
-        due: 109.413,
-        paid: 109.41,
-        hashes: [
-          "c7f4ee3f56da08a85749361fd2eda931402cf9e45412f060f4ee48f30947145d"
-        ]
-      },
-      \u738B\u8273\u971E: {
-        no: "28",
-        due: 108.675,
-        paid: 108.67,
-        hashes: [
-          "5f3a59a9e24e76855556be3ed5aa76cd7855e71c41f2b5d4f9aa9e8afe053ee8"
-        ]
-      },
-      \u666F\u7389\u7434: {
-        no: "47",
-        due: 101.249,
-        paid: 101.25,
-        hashes: [
-          "0db33cfeb92162e681bd6df53383130b072380947e0ba8f6c76bb64cca278766"
-        ]
-      },
-      \u8C22\u4E3D\u4E3D: {
-        no: "75",
-        due: 87.354,
-        paid: 87.35,
-        hashes: [
-          "2de81605e5bbfdd48fe83020b653cbc61dd6fa8410a76c7994f573b2bd07c060"
-        ]
-      },
-      \u738B\u4EC1\u5A07: {
-        no: "46",
-        due: 85.388,
-        paid: 85.39,
-        hashes: [
-          "031d533d6a53d6eba7bc0ba8d39117978fb68922fe88a8ed40350a5df70eaab2"
-        ]
-      },
-      \u987E\u4E3D\u5A34: {
-        no: "39",
-        due: 84.891,
-        paid: 84.89,
-        hashes: [
-          "2778e465d52292c6f3b90490e0eaf8a571267538686ef8059cc834ff2005b122"
-        ]
-      },
-      \u8D75\u5F90\u971E: {
-        no: "76",
-        due: 68.47,
-        paid: 68.47,
-        hashes: [
-          "e7619535d57ce6c954804f2606145f012c458e33fa4ca1c45153edfed6f4f4f1"
-        ]
-      },
-      \u6797\u5F64: {
-        no: "20",
-        due: 38.844,
-        paid: 38.84,
-        hashes: [
-          "d3f2f3d9a891ef6093ea19843da59ad65d5c18c073e447bd46d2380a6792de26"
-        ]
-      },
-      \u82CF\u798F\u5E74: {
-        no: "1",
-        due: 33.952,
-        paid: 33.95,
-        hashes: [
-          "0f51cd04d833eba139556ce618d814a8c86278c5b6b94c2b2f795684a2ce2cac"
-        ]
-      },
-      \u5B8B\u56FD\u5F3A: {
-        no: "74",
-        due: 24.367,
-        paid: 24.37,
-        hashes: [
-          "97e08cdd0a245e30453f1f0504a54178ccf8218ae570a12e6b5314b2061aa731"
-        ]
-      },
-      \u738B\u82F1: {
-        no: "14",
-        due: 23.609,
-        paid: 23.61,
-        hashes: [
-          "e93eed774c4858051defe375ce6f970afd81a1a7e9dfb1a1dfd71c5b02e69fd4"
+          "881a270cd83ddf85d2bfb40eb66ce46d55fe759333cd52728e1ace17e867572d"
         ]
       },
       \u5F20\u5EFA\u4EC1: {
         no: "3",
         due: 22.584,
-        paid: 22.58,
+        paid: null,
         hashes: [
           "09f55a7e563949dfb36ed5454e903b7800df0a4bf44e34ed46d02dbfb013d462"
+        ]
+      },
+      \u7F57\u5C0F\u6625: {
+        no: "4",
+        due: 207.976,
+        paid: null,
+        hashes: [
+          "f5ae99185536a3fd7168ca06a65e924d36c993bb31601bf7c2a96529f518844a"
+        ]
+      },
+      \u9676\u4E91\u4E0A: {
+        no: "6",
+        due: 90.131,
+        paid: null,
+        hashes: [
+          "cee9ac787d44dfe76762dd72e45a123a0d0073c9ede8c77e47745f9c41cc9211"
+        ]
+      },
+      \u5434\u80DC\u624D: {
+        no: "7",
+        due: 691.639,
+        paid: null,
+        hashes: [
+          "bf257a05cb10e5e1774755ed1ad2b759a683e6c19bc1daf95ce75f95d05be2a4"
+        ]
+      },
+      \u5434\u6653\u971E: {
+        no: "8",
+        due: 367.16,
+        paid: null,
+        hashes: [
+          "5e5fc7713b23fb9c9673cadc3a112c270898bc450c9adf64a49643909bd0d678"
+        ]
+      },
+      \u5E08\u5168\u751F: {
+        no: "9",
+        due: 125.621,
+        paid: null,
+        hashes: [
+          "1802176b2e5080f64c89ae595fa8488a94912a0f39eb369b137bd4984b591766"
+        ]
+      },
+      \u5434\u96EA\u4E91: {
+        no: "10",
+        due: 397.359,
+        paid: null,
+        hashes: [
+          "177c728b741c13cc5ec792c2d2e19781fa2c6df4af0f5986ab37b698b74d2200"
+        ]
+      },
+      \u738B\u829D\u5CF0: {
+        no: "11",
+        due: 115.672,
+        paid: null,
+        hashes: [
+          "d714d6bc39f46020d79d65dbe900ac9c50474afc4a517aa5e858aa64ca664402"
+        ]
+      },
+      \u884C\u6765\u5B66: {
+        no: "12",
+        due: 86.915,
+        paid: null,
+        hashes: [
+          "6f4b06d0a9d81b26f096635e76a177ec286a4ee8e80ee1b71433c2cb051301ee"
+        ]
+      },
+      \u53F8\u8FDE\u9999: {
+        no: "13",
+        due: 9.266,
+        paid: null,
+        hashes: [
+          "37912340c5a79fc151b0af9fe766246db2ef8e71c7092a2bacf20a7890dc7e20"
+        ]
+      },
+      \u738B\u82F1: {
+        no: "14",
+        due: 23.609,
+        paid: null,
+        hashes: [
+          "e93eed774c4858051defe375ce6f970afd81a1a7e9dfb1a1dfd71c5b02e69fd4"
+        ]
+      },
+      \u6768\u738B\u5174: {
+        no: "15",
+        due: 452.581,
+        paid: null,
+        hashes: [
+          "8e6664836cdf6ecad3c507b814caf1107b06706d74ca849400a1ce5929383c6d"
+        ]
+      },
+      \u5218\u6CE2: {
+        no: "16",
+        due: 116.613,
+        paid: null,
+        hashes: [
+          "1647781cb816c70241349b95baaaabb9659da6863e0b41be5000442271bf2f28"
+        ]
+      },
+      \u5F20\u5DE7\u98CE: {
+        no: "17",
+        due: 78.609,
+        paid: null,
+        hashes: [
+          "1efa89153fbe0adf917047c1c9e68e9e56360a877cf6bd63e77b046a3d3456be"
+        ]
+      },
+      \u5B59\u6842\u82F1: {
+        no: "18",
+        due: 1698.3,
+        paid: null,
+        hashes: [
+          "4eaf2a2320844132d331e52bb6e2675a320d26c06f80a131a3403ecf747f7804"
+        ]
+      },
+      \u795D\u52E4\u4F73: {
+        no: "19",
+        due: 197.691,
+        paid: null,
+        hashes: [
+          "2e4a651e8fda57c26f3a8893683da09d5faf51b66f1ec1ac39953f1f665cee9c",
+          "e4a485cb4d21b6f9b4d12beb4e9aab590d423605ed88a4877bd9d0e757df8064"
+        ]
+      },
+      \u6797\u5F64: {
+        no: "20",
+        due: 38.844,
+        paid: null,
+        hashes: [
+          "d3f2f3d9a891ef6093ea19843da59ad65d5c18c073e447bd46d2380a6792de26"
+        ]
+      },
+      \u674E\u79CB\u5BB4: {
+        no: "21",
+        due: 102.59,
+        paid: null,
+        hashes: [
+          "afb928625decd68d8a73d08aa026d788f6f18ddf477b801435e4c5772e2d5a6b"
+        ]
+      },
+      \u9648\u67EF\u7433: {
+        no: "22",
+        due: 124.623,
+        paid: null,
+        hashes: [
+          "b13761cb46395cca581e32c1297a5873bfbe21ca5fda22f18642ca3695471cb9"
+        ]
+      },
+      \u5F20\u81EA\u82F1: {
+        no: "23",
+        due: 544.928,
+        paid: null,
+        hashes: [
+          "8607a200486cbfed141dc0463ecc912a9266c648256762c85a6a296dcbf5f85d"
+        ]
+      },
+      \u6768\u91D1\u7965: {
+        no: "24",
+        due: 74.175,
+        paid: null,
+        hashes: [
+          "16cdcc0b9520dd297a68250f1627bfab2c919b53ec38adae9fee7991c373ba9a"
+        ]
+      },
+      \u5F6D\u6C38\u6D9B: {
+        no: "25",
+        due: 287.991,
+        paid: null,
+        hashes: [
+          "7e7f3f4dd71206961b2685ee86668049ab3b33b7629e450791de39639c16489f"
+        ]
+      },
+      \u66F9\u6842\u82B9: {
+        no: "26",
+        due: 191.475,
+        paid: null,
+        hashes: [
+          "c4085b9bc7e9b562f178062ccf46a4fb98c9ef3b210ab0c7d77412767482736f"
+        ]
+      },
+      \u5F90\u7F8E\u51E4: {
+        no: "27",
+        due: 130.194,
+        paid: null,
+        hashes: [
+          "fd91dad0462681144705ce809f74652094758e30513067d949b391828e316266"
+        ]
+      },
+      \u738B\u8273\u971E: {
+        no: "28",
+        due: 108.675,
+        paid: null,
+        hashes: [
+          "5f3a59a9e24e76855556be3ed5aa76cd7855e71c41f2b5d4f9aa9e8afe053ee8"
+        ]
+      },
+      \u5ED6\u8D35\u840D: {
+        no: "29",
+        due: 197.945,
+        paid: null,
+        hashes: [
+          "4ea351317d0e84a11bd814619ff0da5ddb0c2e761131e87f5c36f02ff34ce96f"
+        ]
+      },
+      \u8521\u91D1\u6728: {
+        no: "30",
+        due: 142.83,
+        paid: null,
+        hashes: [
+          "dc1bfc0139cc14ab65d9f8ef8f3ad7eb5938a802becbdb64c09062d1ca5f7afe"
+        ]
+      },
+      \u9EC4\u598D: {
+        no: "31",
+        due: 2142.103,
+        paid: null,
+        hashes: [
+          "1a485ceee3d8958f6ff567d9346fe28b327a994c980c539331a31c2c94bea615"
+        ]
+      },
+      \u674E\u6653\u7433: {
+        no: "32",
+        due: 90.169,
+        paid: null,
+        hashes: [
+          "7332853981f10c268bf9770ee1a5f4433d3ea29fcecaf98626a1bbea3fc5a5a4"
+        ]
+      },
+      \u6797\u6811\u534E: {
+        no: "33",
+        due: 81.765,
+        paid: null,
+        hashes: [
+          "b10d899e4415edec2ac49489e574079251e2ff20921ec1c611068cce69147df9"
+        ]
+      },
+      \u8C2D\u8D35\u84C9: {
+        no: "34",
+        due: 91.37,
+        paid: null,
+        hashes: [
+          "3a7de98079ca9acad19009c11d35856dbb2362327511802b19cf61601966cd79"
+        ]
+      },
+      \u91D1\u6167: {
+        no: "35",
+        due: 617.377,
+        paid: null,
+        hashes: [
+          "f3fc52824cf6fdc8e366fb274d27e8aa1c682d02236be39c433cd211115489f0"
+        ]
+      },
+      \u4EFB\u5E86\u8363: {
+        no: "36",
+        due: 8.544,
+        paid: null,
+        hashes: [
+          "b56c5f552adebceede8b16ff81f01616ba5f763db7338ee5c117abcf324a788e"
+        ]
+      },
+      \u738B\u8273\u82B3: {
+        no: "37",
+        due: 439.875,
+        paid: null,
+        hashes: [
+          "c444ef4fe8df74e19ac41b7edb602eff0412b2a07d94bb36d8e11e06914d9664"
+        ]
+      },
+      \u738B\u8587: {
+        no: "38",
+        due: 348.923,
+        paid: null,
+        hashes: [
+          "768ca7a6dba77dfac83c5f6b7203e6734e7297312f4a73b1c8aeacf00cfa945a"
+        ]
+      },
+      \u987E\u4E3D\u5A34: {
+        no: "39",
+        due: 84.891,
+        paid: null,
+        hashes: [
+          "2778e465d52292c6f3b90490e0eaf8a571267538686ef8059cc834ff2005b122"
+        ]
+      },
+      \u738B\u56FD\u96CD: {
+        no: "40",
+        due: 931.302,
+        paid: null,
+        hashes: [
+          "e4c919356fbe922cfc8d3a7a2073281361351c1ca222bf724889309ccfc098a1"
+        ]
+      },
+      \u5F20\u59DD\u5A9A: {
+        no: "41",
+        due: 1438.65,
+        paid: null,
+        hashes: [
+          "830905ab749993f54d76a302d38007bd419ba72b42ae2254607e6b3094f509ec"
+        ]
+      },
+      \u738B\u4ED9\u534E: {
+        no: "42",
+        due: 3166.757,
+        paid: null,
+        hashes: [
+          "cbefa51d10ce5861dc07ddf494592c6e0feae85f7bdf71dad73cec885fb3bbd0"
+        ]
+      },
+      \u9EC4\u653F\u79C0: {
+        no: "43",
+        due: 3587.8,
+        paid: null,
+        hashes: [
+          "3f586d0cbd1c9d2a4a20e77b872febf607b175a53739cce6aa6612eef91edf13"
+        ]
+      },
+      \u9646\u6021\u5FFB: {
+        no: "44",
+        due: 839.252,
+        paid: null,
+        hashes: [
+          "6b4e093ee7261bb7d114c9b143ca33bef383693943cec19d357f7786ee9e9c08"
+        ]
+      },
+      \u6731\u5468\u660E: {
+        no: "45",
+        due: 794.196,
+        paid: null,
+        hashes: [
+          "e3a966b4a242e332d810aba2b2e5f77fa369eb33724ee6021383346432ba46e5"
+        ]
+      },
+      \u738B\u4EC1\u5A07: {
+        no: "46",
+        due: 85.388,
+        paid: null,
+        hashes: [
+          "031d533d6a53d6eba7bc0ba8d39117978fb68922fe88a8ed40350a5df70eaab2"
+        ]
+      },
+      \u666F\u7389\u7434: {
+        no: "47",
+        due: 101.249,
+        paid: null,
+        hashes: [
+          "0db33cfeb92162e681bd6df53383130b072380947e0ba8f6c76bb64cca278766"
+        ]
+      },
+      \u848B\u52C7: {
+        no: "48",
+        due: 707.975,
+        paid: null,
+        hashes: [
+          "14b7caf977fc0db9dde8d74a51106f47a90625af4e9e46d0afffc6c9d3c9a326"
+        ]
+      },
+      \u9648\u5DE7\u5DE7: {
+        no: "49",
+        due: 3255.484,
+        paid: null,
+        hashes: [
+          "8a871426901a3fd3adf4dda101e73951177e87eec7f92bc634b8493414722061",
+          "3c89dbe18fd6126dd5f58161bc5d24467def38e255f692222a0120378968bced",
+          "b2d93944e2dfafef3ed2d84630a4bce1e21f227dfac1e0cbc92b4cc928a884c3"
+        ]
+      },
+      \u6768\u5FC5\u80DC: {
+        no: "50",
+        due: 283.605,
+        paid: null,
+        hashes: [
+          "02ffe9ac35185b870aedd0ff40af8f3e4562b6569edbc16939f46f168741bb56"
+        ]
+      },
+      \u9648\u5FD7\u8F89: {
+        no: "51",
+        due: 142.312,
+        paid: null,
+        hashes: [
+          "7bc709aeff52f44cdd9e87576b91fac8a35faee530311507c903238ef61e054b"
+        ]
+      },
+      \u6768\u6625: {
+        no: "52",
+        due: 588.033,
+        paid: null,
+        hashes: [
+          "839d102f882c3de80abe3361fed3f3521a5b651ee162bfeb12c6020691fe96f4"
+        ]
+      },
+      \u5F6D\u6C38\u521A: {
+        no: "53",
+        due: 215.28,
+        paid: null,
+        hashes: [
+          "5eb81acf618f55c93affae8639747eeaf3d8723bfe9054cfc386f2602e11b90b"
+        ]
+      },
+      \u5305\u71D5\u7434: {
+        no: "54",
+        due: 468.812,
+        paid: null,
+        hashes: [
+          "f00cb5ed493a10cab61ffe49d2e64985594f96ebee96fc48d2074936a2e948cc"
+        ]
+      },
+      \u5F20\u6625\u8363: {
+        no: "55",
+        due: 155.25,
+        paid: null,
+        hashes: [
+          "ab28aa4a68af54cfb6cc120c34215ef56cc9b2b9982025b2c18fbfd5e96a60a6"
+        ]
+      },
+      \u9648\u71D5\u4E3D: {
+        no: "56",
+        due: 85.005,
+        paid: null,
+        hashes: [
+          "e85a9ff7c08d715529224dfe5e905154b109084c8ea19a14e600e24a0245d7b7"
+        ]
+      },
+      \u5B59\u5F71: {
+        no: "57",
+        due: 951.116,
+        paid: null,
+        hashes: [
+          "22a4479057f989bf6270ac09ae753ffb2ec887ea40e659ce640450e2403b0f91"
+        ]
+      },
+      \u9648\u6781\u9884: {
+        no: "58",
+        due: 492.259,
+        paid: null,
+        hashes: [
+          "86cd03f9c78ce0e98fadb60f1464389a14d710925bf1e679487809156b645e61"
+        ]
+      },
+      \u9648\u6170\u8D24: {
+        no: "59",
+        due: 287.398,
+        paid: null,
+        hashes: [
+          "15afea0ffdcb11cd51300e0058c83efeee6cb9eaa683b1178a9602718510bd29"
+        ]
+      },
+      \u55BB\u4E91\u98DE: {
+        no: "60",
+        due: 2739.692,
+        paid: null,
+        hashes: [
+          "31e7a98c06056e571c7edbe7e9886c8fd93ae6bdb41258daf1eaf020a7ff166a"
+        ]
+      },
+      \u90ED\u7965\u6885: {
+        no: "61",
+        due: 540.856,
+        paid: null,
+        hashes: [
+          "1aa4ea10b2c7d3e19f9ca91ab40ec5e2f6c3292522492e5e8d5852f6d1d70d0a"
+        ]
+      },
+      \u97E6\u6625\u7389: {
+        no: "62",
+        due: 296.73,
+        paid: null,
+        hashes: [
+          "35300174292c4888af1809c2af6b95da9b236cc2acbb0af6ebc3f5c03c0dd0b2"
+        ]
+      },
+      \u6613\u5F00\u4F1A: {
+        no: "63",
+        due: 7952.308,
+        paid: null,
+        hashes: [
+          "ef34d9c71cf824e0028d7e8d74aebe3d21b2871025bcea738b9a88cf6bfe12f7"
+        ]
+      },
+      \u5434\u60E0\u9999: {
+        no: "64",
+        due: 569.25,
+        paid: null,
+        hashes: [
+          "810929147e7e4be87a0d55754a41e17da12e644c6d0a322016c44892e30ec5cf"
+        ]
+      },
+      \u5434\u84D3: {
+        no: "65",
+        due: 940.777,
+        paid: null,
+        hashes: [
+          "47a422ea82d3937f9d041468c80f23fe6a495fc3ddfe886b31a4f6c769e27061"
+        ]
+      },
+      \u5D14\u7389\u6770: {
+        no: "66",
+        due: 304.29,
+        paid: null,
+        hashes: [
+          "f4474914906868712a2c40d66774626f79b541bef7961d2c0beb1bf56aa857ab"
+        ]
+      },
+      \u9648\u5C0F\u6C11: {
+        no: "67",
+        due: 4667.22,
+        paid: null,
+        hashes: [
+          "7debef17d4607a5e1fce7be837077c2d0131e72112cf573ec91b8de342f87a14"
+        ]
+      },
+      \u90D1\u6C38\u7231: {
+        no: "68",
+        due: 899.471,
+        paid: null,
+        hashes: [
+          "3f06197f1bc06d199106e3a1203dce52887f074ea11291c55ceb6ca8755d8ad4"
+        ]
+      },
+      \u9648\u80DC\u534E: {
+        no: "69",
+        due: 612.602,
+        paid: null,
+        hashes: [
+          "479356109c9b7007ba698798309da67f0ea5ea0717525447514b78e45ec03e3f"
+        ]
+      },
+      \u9648\u51AC\u534E: {
+        no: "70",
+        due: 109.413,
+        paid: null,
+        hashes: [
+          "c7f4ee3f56da08a85749361fd2eda931402cf9e45412f060f4ee48f30947145d"
+        ]
+      },
+      \u674E\u6587\u971E: {
+        no: "71",
+        due: 2415.605,
+        paid: null,
+        hashes: [
+          "2d4f3e320fa22283a4adc16ff574d98c0e83f6f2162078b0e4601cd76dfa8ebb"
+        ]
+      },
+      \u6797\u4F1F: {
+        no: "72",
+        due: 458.58,
+        paid: null,
+        hashes: [
+          "f52067425cd45c0290b952aced9cef7ec15411888f321290a31284c66699686e"
+        ]
+      },
+      \u9B4F\u5B9A\u7F8E: {
+        no: "73",
+        due: 4978.814,
+        paid: null,
+        hashes: [
+          "1d1f6134620d61b9d1cb36280f49662e4cd5502c099861ba4dac39ce655db437"
+        ]
+      },
+      \u5B8B\u56FD\u5F3A: {
+        no: "74",
+        due: 24.367,
+        paid: null,
+        hashes: [
+          "97e08cdd0a245e30453f1f0504a54178ccf8218ae570a12e6b5314b2061aa731"
+        ]
+      },
+      \u8C22\u4E3D\u4E3D: {
+        no: "75",
+        due: 87.354,
+        paid: null,
+        hashes: [
+          "2de81605e5bbfdd48fe83020b653cbc61dd6fa8410a76c7994f573b2bd07c060"
+        ]
+      },
+      \u8D75\u5F90\u971E: {
+        no: "76",
+        due: 68.47,
+        paid: null,
+        hashes: [
+          "e7619535d57ce6c954804f2606145f012c458e33fa4ca1c45153edfed6f4f4f1"
+        ]
+      },
+      \u5F6D\u6C38\u742A: {
+        no: "77",
+        due: 329.154,
+        paid: null,
+        hashes: [
+          "4802df0306b1ed3e9c7772d1712117b31c8e4e2a54d6172e4df6b6c1817044ff"
+        ]
+      },
+      \u738B\u6842\u5A1F: {
+        no: "78",
+        due: 71.415,
+        paid: null,
+        hashes: [
+          "9e7bea3641b978522b844c7acfb9f18081d320137df0bdda7316b0f0a4b99eaa"
+        ]
+      },
+      \u59DC\u4FDD\u5168: {
+        no: "79",
+        due: 75.037,
+        paid: null,
+        hashes: [
+          "53c8788b671ce75de396638f4a9fe4e81805a3d87853dc9ecad56c1410b176dc"
+        ]
+      },
+      \u502A\u4E3D\u82B9: {
+        no: "80",
+        due: 119.142,
+        paid: null,
+        hashes: [
+          "ebd6db26c248b48b450b76d12b11473c70221c8fe8e9a17a3ab16a49da0d8492"
+        ]
+      },
+      \u5F20\u94F6\u6D77: {
+        no: "81",
+        due: 862.337,
+        paid: null,
+        hashes: [
+          "84d46af02e86fed1ad4b8177c912246fef0e620c4c904caf8ce0f4ab59efa1d0"
+        ]
+      },
+      \u674E\u5EFA\u5FE0: {
+        no: "82",
+        due: 2825.043,
+        paid: null,
+        hashes: [
+          "11e8df15c16fb795d1fcdb22954392fc68cfcaa6fc96b13a68ebe75085918f73"
+        ]
+      },
+      \u4F55\u9648\u83F2: {
+        no: "83",
+        due: 173.691,
+        paid: null,
+        hashes: [
+          "a07e7f0886658a8ddfcf7f75334bd728a354da61a02aba4b2c7d25e3ef56bd29"
+        ]
+      },
+      \u59DC\u60A6: {
+        no: "84",
+        due: 351.9,
+        paid: null,
+        hashes: [
+          "4962a26e4743f02a69f9655e4314a8353d2fd3e243859411e30b69001b8473ed"
+        ]
+      },
+      \u6C64\u7426: {
+        no: "85",
+        due: 1000.379,
+        paid: null,
+        hashes: [
+          "2726e1b02b9d3a5d79ab8c6124d13ed319b0f2ecddf7479569beb65f35a6befa"
+        ]
+      },
+      \u8D75\u4E3D\u5A1C: {
+        no: "86",
+        due: 2495.502,
+        paid: null,
+        hashes: [
+          "db9f8fb23ad50bd96e1b9abcd413c4957c3118af1d75339c600a7333d163e852"
+        ]
+      },
+      \u738B\u80B2\u73B2: {
+        no: "87",
+        due: 2241.117,
+        paid: null,
+        hashes: [
+          "eb68ad28396182c02632eca5f71b49e5bb2df94e989feb6fedc5819ff46ffd75"
+        ]
+      },
+      \u5218\u79C0\u82F1: {
+        no: "88",
+        due: 532.499,
+        paid: null,
+        hashes: [
+          "cd34d737ea448d9344eb12d780184735d19a7e499c8016ffc0051063205df3f1"
+        ]
+      },
+      \u97E9\u5B8F\u4F1F: {
+        no: "89",
+        due: 916.406,
+        paid: null,
+        hashes: [
+          "c1a803f5270777a51555787d87c54cafb97b75246ce301c68bbd8099f5462f68"
+        ]
+      },
+      \u66FE\u9526\u4F1F: {
+        no: "90",
+        due: 267.556,
+        paid: null,
+        hashes: [
+          "138cbb26cb5a5021b3f8b311235b960669df32db2da1432ab62a4a3b3f4da9fd"
+        ]
+      },
+      \u536B\u654F: {
+        no: "91",
+        due: 281.32,
+        paid: null,
+        hashes: [
+          "51ad997e2e46186763ed88f1327b4d4604e32cca313e5dfcd94b9d6ebc6f3e49"
+        ]
+      },
+      \u5218\u9009\u6C11: {
+        no: "92",
+        due: 286.231,
+        paid: null,
+        hashes: [
+          "400c09b213e119850af1e735f29d41c1555e2ec3ae0da73bf897b2aff2124821"
+        ]
+      },
+      \u738B\u4FDD\u7A33: {
+        no: "93",
+        due: 621,
+        paid: null,
+        hashes: [
+          "894c69bfee85b09f278415eea1fe8701934f8b4b4d4eaa8d672771af9191f342"
+        ]
+      },
+      \u9648\u732E\u8363: {
+        no: "94",
+        due: 1444.5,
+        paid: null,
+        hashes: [
+          "eb187e96332ce16b9b9de05fd2089eb5c1bbe92bb774304453709a6a2aaa7592"
+        ]
+      },
+      \u5468\u79CB\u82B3: {
+        no: "95",
+        due: 855,
+        paid: null,
+        hashes: [
+          "bff6daff4f681f33110a593ace465c007ac0df040ac77410aa423bbea81ed998"
+        ]
+      },
+      \u5085\u65ED\u660E: {
+        no: "96",
+        due: 760.05,
+        paid: null,
+        hashes: [
+          "ff67db15ce34b25d6d74d1190fca887e570d8d124358d0d600e0c6ff4af79c51"
+        ]
+      },
+      \u4F55\u7D2B\u8431: {
+        no: "97",
+        due: 704.286,
+        paid: null,
+        hashes: [
+          "8b4ede7b974dbe57edf8d57f1b6325531d7ce7adc13a08f06d60e6a59a8be052"
+        ]
+      },
+      \u4F55\u73B2\u82B3: {
+        no: "98",
+        due: 8367.75,
+        paid: null,
+        hashes: [
+          "0c95b2782c454f977442edab46a30c04c13e028ebc4be5ff250552c6ff636131"
+        ]
+      },
+      \u9648\u671D\u5143: {
+        no: "99",
+        due: 477,
+        paid: null,
+        hashes: [
+          "49e550dcf4472f743b8e8e777af88306b659f423c297325824fa1735645dcee6"
+        ]
+      },
+      \u9648\u5FD7\u7426: {
+        no: "100",
+        due: 463.369,
+        paid: null,
+        hashes: [
+          "07653a32b5627c18490f1131dd07314d33f6707a6c1dbed1c9790f57bf84164e"
+        ]
+      },
+      \u5468\u60E0\u5A1F: {
+        no: "101",
+        due: 291.336,
+        paid: null,
+        hashes: [
+          "3defe31cead2b66e13364e6e622ce05bedbd4fa51c84cc6e4bc16fe6dbe56b8c"
+        ]
+      },
+      \u6768\u9999\u83B2: {
+        no: "102",
+        due: 952.355,
+        paid: null,
+        hashes: [
+          "de77834643f2b047f75a6f6a80cf6fa7201f5d0e843d10fe41b91cde8a5ef63c"
         ]
       },
       \u5408\u8BA1: {
@@ -84757,11 +84871,16 @@ function saveRefunds() {
     console.error("[refund] \u5199\u76D8\u5931\u8D25:", e.message);
   }
 }
+var REFUND_CUTOFF = 17977824e5;
 async function verifyRefundTx(txid, address) {
   if (!/^[0-9a-fA-F]{64}$/.test(txid)) return { ok: false, error: "\u4EA4\u6613\u54C8\u5E0C\u683C\u5F0F\u4E0D\u6B63\u786E" };
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return { ok: false, error: "\u8F6C\u8D26\u5730\u5740\u683C\u5F0F\u4E0D\u6B63\u786E" };
-  const inflow = await taxInflow();
-  const hit = inflow.find((t) => t.txid === txid);
+  let inflow = await taxInflow().catch(() => []);
+  let hit = inflow.find((t) => t.txid === txid);
+  if (!hit) {
+    inflow = await taxInflow(true).catch(() => []);
+    hit = inflow.find((t) => t.txid === txid);
+  }
   if (!hit) return { ok: false, error: "\u7A0E\u8D39\u6536\u6B3E\u5730\u5740\u5386\u53F2\u8BB0\u5F55\u4E2D\u672A\u627E\u5230\u8BE5\u54C8\u5E0C\u7684\u5165\u8D26\uFF0C\u8BF7\u6838\u5BF9\u54C8\u5E0C" };
   const tokenName = REFUND_TOKENS[hit.token_addr];
   if (!tokenName) return { ok: false, error: "\u975E USDT \u4EE3\u5E01\u8F6C\u8D26" };
@@ -84769,16 +84888,20 @@ async function verifyRefundTx(txid, address) {
   return { ok: true, amount: hit.amount, token: tokenName, token_addr: hit.token_addr, from: hit.from, ts: hit.ts };
 }
 var TAX_IN_CACHE = null;
-async function taxInflow() {
-  if (TAX_IN_CACHE && Date.now() - TAX_IN_CACHE.at < 10 * 60 * 1e3) return TAX_IN_CACHE.list;
+async function taxInflow(force) {
+  if (!force && TAX_IN_CACHE && Date.now() - TAX_IN_CACHE.at < 10 * 60 * 1e3) return TAX_IN_CACHE.list;
   const list = [];
   for (const ca of Object.keys(REFUND_TOKENS)) {
     if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(ca)) continue;
     let fp = "";
-    for (let page = 0; page < 8; page++) {
+    for (let page = 0; page < 10; page++) {
       const url = `https://api.trongrid.io/v1/accounts/${TAX_TO}/transactions/trc20?limit=200&only_to=true&contract_address=${ca}${fp ? "&fingerprint=" + encodeURIComponent(fp) : ""}`;
-      const d = await getJson(url).catch(() => null);
-      if (!d || !d.success || !Array.isArray(d.data)) break;
+      let d = null;
+      for (let i = 0; i < 3 && !d; i++) {
+        d = await getJson(url).catch(() => null);
+        if (!d) await sleep(2500);
+      }
+      if (!d || !d.success || !Array.isArray(d.data)) throw new Error("inflow fetch fail");
       for (const t of d.data) list.push({ txid: (t.transaction_id || "").toLowerCase(), token_addr: ca, amount: Number(t.value) / 1e6, from: t.from, ts: t.block_timestamp });
       fp = d.meta && d.meta.fingerprint;
       if (!fp) break;
@@ -84798,17 +84921,20 @@ async function refundApply(body) {
   if (payoutMode === "original" && payout !== String(body && body.address || "").trim()) return { ok: false, error: "\u539F\u8DEF\u9000\u56DE\u5730\u5740\u987B\u4E0E\u8F6C\u8D26\u5730\u5740\u4E00\u81F4" };
   const reg = PAID_REG[name];
   if (!reg) return { ok: false, error: "\u59D3\u540D\u4E0D\u5728\u786E\u6743\u540D\u5355\u4E2D\uFF0C\u65E0\u6CD5\u529E\u7406\u9000\u56DE" };
+  if (!reg.hashes || !reg.hashes.length) return { ok: false, error: "\u987B\u672C\u4EBA\u672C\u6B21\u91CD\u65B0\u7F34\u7EB3\u5E76\u6838\u9A8C\u901A\u8FC7\u540E\uFF0C\u65B9\u53EF\u7533\u8BF7\u5386\u53F2\u7F34\u7EB3\u7684\u9000\u56DE" };
   const dup = REFUNDS.find((r) => r.txid === txid);
   if (dup) return { ok: true, duplicate: true, id: dup.id, status: dup.status, amount: dup.amount, message: "\u8BE5\u54C8\u5E0C\u6B64\u524D\u5DF2\u63D0\u4EA4\u8FC7\u9000\u56DE\u7533\u8BF7\uFF0C\u8BF7\u52FF\u91CD\u590D\u63D0\u4EA4" };
-  if ((reg.hashes || []).includes(txid)) return { ok: false, error: "\u8BE5\u54C8\u5E0C\u5DF2\u7528\u4E8E\u4F60\u7684\u7A0E\u8D39\u5BA1\u6838\u901A\u8FC7\uFF0C\u4E0D\u5C5E\u4E8E\u591A\u7F34\uFF0C\u4E0D\u80FD\u7533\u8BF7\u9000\u56DE" };
+  if ((reg.hashes || []).includes(txid)) return { ok: false, error: "\u8BE5\u54C8\u5E0C\u5DF2\u7528\u4E8E\u4F60\u7684\u7A0E\u8D39\u5BA1\u6838\u901A\u8FC7\uFF0C\u5C5E\u4E8E\u672C\u6B21\u5E94\u4EA4\u7A0E\u8D39\uFF0C\u4E0D\u53EF\u9000\u56DE" };
   const v = await verifyRefundTx(txid, address).catch((e) => ({ ok: false, error: "\u94FE\u4E0A\u9A8C\u8BC1\u5F02\u5E38\uFF1A" + (e.message || e) }));
   if (!v.ok) return v;
-  if (reg.due == null || Math.abs(v.amount - reg.due) > 5e-3) return { ok: false, error: `\u8F6C\u8D26\u91D1\u989D ${v.amount} \u4E0E\u300C${name}\u300D\u5E94\u7F34\u7A0E\u8D39 ${reg.due == null ? "\uFF08\u65E0\u8BB0\u5F55\uFF09" : reg.due} \u4E0D\u4E00\u81F4\uFF0C\u65E0\u6CD5\u786E\u8BA4\u4E3A\u672C\u4EBA\u7684\u591A\u7F34` };
+  if (v.ts >= REFUND_CUTOFF) return { ok: false, error: "\u8BE5\u7B14\u7F34\u7EB3\u65F6\u95F4\u4E3A\u672C\u6B21\u7F34\u7EB3\uFF082026-12-20 \u8D77\uFF09\uFF0C\u89C6\u4E3A\u5E94\u4EA4\u7A0E\u8D39\uFF0C\u4E0D\u53EF\u9000\u56DE\uFF1B\u4EC5\u53D7\u7406 2026-12-20 \u4E4B\u524D\u56E0\u91D1\u989D\u4E0D\u7B26\u6216\u6838\u9A8C\u672A\u901A\u8FC7\u7684\u5386\u53F2\u7F34\u7EB3" };
   const inflow = await taxInflow().catch(() => []);
-  const tokenAddr = v.token_addr || Object.keys(REFUND_TOKENS).find((k) => REFUND_TOKENS[k] === v.token && /^T/.test(k));
-  const sameAmt = inflow.filter((t) => t.token_addr === tokenAddr && Math.abs(t.amount - reg.due) <= 5e-3);
-  const usedCount = sameAmt.filter((t) => (reg.hashes || []).includes(t.txid)).length;
-  if (sameAmt.length < 2) return { ok: false, error: `\u672A\u68C0\u6D4B\u5230\u91CD\u590D\u7F34\u7EB3\uFF1A\u7A0E\u8D39\u6536\u6B3E\u5730\u5740\u4E2D\u4E0E\u300C${name}\u300D\u5E94\u7F34\u91D1\u989D\u4E00\u81F4\u7684\u8F6C\u8D26\u8BB0\u5F55\u4EC5 ${sameAmt.length} \u7B14\u3002\u6309\u89C4\u5219\u987B\u6709\u4E24\u6B21\u4EE5\u4E0A\u4E0D\u540C\u8F6C\u8D26\u8BB0\u5F55\u65B9\u53EF\u5224\u5B9A\u4E3A\u91CD\u590D\u7F34\u7EB3\uFF0C\u5982\u6709\u7591\u95EE\u8BF7\u8054\u7CFB\u5E73\u53F0\u4EBA\u5DE5\u6838\u5B9E` };
+  const occupiedBy = [];
+  for (const other of Object.values(PAID_REG)) {
+    if ((other.hashes || []).includes(txid)) occupiedBy.push(other.no);
+  }
+  if (occupiedBy.length) return { ok: false, error: `\u8BE5\u54C8\u5E0C\u5DF2\u88AB\u540D\u5355 #${occupiedBy.join("\u3001")} \u7684\u7A0E\u8D39\u5BA1\u6838\u5360\u7528\uFF0C\u4E0D\u5C5E\u4E8E\u53EF\u9000\u56DE\u7684\u591A\u7F34` };
+  const preCount = inflow.filter((t) => t.ts < REFUND_CUTOFF).length;
   const rec = {
     id: "R" + String(REFUNDS.length + 1).padStart(3, "0"),
     txid,
@@ -84823,7 +84949,10 @@ async function refundApply(body) {
     ts: Date.now(),
     onchain_ts: v.ts,
     status: "submitted",
-    note: payoutMode === "original" ? "\u539F\u8DEF\u9000\u56DE\u81F3\u4ED8\u6B3E\u5730\u5740\uFF1B\u63D0\u4EA4\u6210\u529F\u540E\u5F85\u4EBA\u5DE5\u5BA1\u6838\uFF0C\u5BA1\u6838\u901A\u8FC7\u540E\u7EDF\u4E00\u6253\u6B3E\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39" : "\u9000\u56DE\u81F3\u7533\u8BF7\u4EBA\u63D0\u4EA4\u7684\u6536\u6B3E\u5730\u5740\uFF1B\u63D0\u4EA4\u6210\u529F\u540E\u5F85\u4EBA\u5DE5\u5BA1\u6838\uFF0C\u5BA1\u6838\u901A\u8FC7\u540E\u7EDF\u4E00\u6253\u6B3E\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39"
+    due: reg.due,
+    used_hashes: (reg.hashes || []).length,
+    pre_inflow_total: preCount,
+    note: payoutMode === "original" ? "\u539F\u8DEF\u9000\u56DE\u81F3\u4ED8\u6B3E\u5730\u5740\uFF1B\u5C5E 2026-12-20 \u524D\u5386\u53F2\u7F34\u7EB3\uFF0C\u5F85\u4EBA\u5DE5\u5BA1\u6838\uFF0C\u5BA1\u6838\u901A\u8FC7\u540E\u7EDF\u4E00\u6253\u6B3E\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39" : "\u9000\u56DE\u81F3\u7533\u8BF7\u4EBA\u63D0\u4EA4\u7684\u6536\u6B3E\u5730\u5740\uFF1B\u5C5E 2026-12-20 \u524D\u5386\u53F2\u7F34\u7EB3\uFF0C\u5F85\u4EBA\u5DE5\u5BA1\u6838\uFF0C\u5BA1\u6838\u901A\u8FC7\u540E\u7EDF\u4E00\u6253\u6B3E\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39"
   };
   REFUNDS.push(rec);
   saveRefunds();
@@ -84841,10 +84970,8 @@ async function refundApply(body) {
       due: reg.due,
       onchain: { time: v.ts, block: v.block, amount: v.amount, token: v.token, from: address, to: TAX_TO },
       audit_used: false,
-      dup_total: sameAmt.length,
-      dup_used: usedCount,
       used_hashes: (reg.hashes || []).length,
-      judgement: `\u6309\u54C8\u5E0C\u4E0E\u5E94\u7F34\u91D1\u989D\u6838\u9A8C\uFF1A\u540C\u989D\u7F34\u7EB3\u5171 ${sameAmt.length} \u7B14\uFF08\u5176\u4E2D ${usedCount} \u7B14\u5DF2\u7528\u4E8E\u7A0E\u8D39\u5BA1\u6838\uFF09\uFF0C\u672C\u6B21\u54C8\u5E0C\u5C5E\u672A\u5360\u7528\u7684\u591A\u7F34\u7B14 \u2192 \u5224\u5B9A\u91CD\u590D\u7F34\u7EB3\uFF0C\u7B26\u5408\u5168\u989D\u9000\u6B3E\u6761\u4EF6`
+      judgement: `\u8BE5\u7B14\u4E3A 2026-12-20 \u4E4B\u524D\u7684\u5386\u53F2\u7F34\u7EB3\uFF08\u5F53\u65F6\u56E0\u91D1\u989D\u4E0D\u7B26\u6216\u6838\u9A8C\u672A\u901A\u8FC7\u672A\u88AB\u5360\u7528\uFF09\uFF0C\u672C\u4EBA\u672C\u6B21\u91CD\u65B0\u7F34\u7EB3\u5DF2\u6838\u9A8C\u901A\u8FC7\uFF08\u5DF2\u7528 ${reg.hashes.length} \u7B14\uFF09\u2192 \u5224\u5B9A\u4E3A\u91CD\u590D\u7F34\u7EB3\uFF0C\u7B26\u5408\u5168\u989D\u9000\u6B3E\u6761\u4EF6\uFF0C\u5F85\u4EBA\u5DE5\u5BA1\u6838`
     }
   };
 }
