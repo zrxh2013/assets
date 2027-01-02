@@ -6,12 +6,16 @@
   "no": "40",
   "address": "TBA6CypYJizwA9XdC7Ubgc5F1bxrQ7SqPt",
   "payout": "TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z",
+  "payout_mode": "custom",
   "amount": 931.302,
   "token": "USDT（官方）",
-  "status": "pending",
+  "status": "submitted",
   "ts": 1798858612914,
+  "onchain_ts": 1798858612914,
   "refund_txid": "",
-  "note": "退回至申请人提交的收款地址，由平台统一批量执行，不收取任何手续费"
+  "note": "退回至申请人提交的收款地址；提交成功后待人工审核，审核通过后统一打款，不收取任何手续费",
+  "audit_ts": 0,
+  "audit_note": ""
  },
  {
   "id": "R002",
@@ -20,12 +24,16 @@
   "no": "15",
   "address": "THJN1Xc19j1NjVKBFXhVWQKcVXnzom8qZ5",
   "payout": "TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z",
+  "payout_mode": "custom",
   "amount": 452.581,
   "token": "USD Token",
-  "status": "pending",
+  "status": "submitted",
   "ts": 1798858619193,
+  "onchain_ts": 1798858619193,
   "refund_txid": "",
-  "note": "退回至申请人提交的收款地址，由平台统一批量执行，不收取任何手续费"
+  "note": "退回至申请人提交的收款地址；提交成功后待人工审核，审核通过后统一打款，不收取任何手续费",
+  "audit_ts": 0,
+  "audit_note": ""
  },
  {
   "id": "R003",
@@ -34,11 +42,15 @@
   "no": "15",
   "address": "THJN1Xc19j1NjVKBFXhVWQKcVXnzom8qZ5",
   "payout": "TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z",
+  "payout_mode": "custom",
   "amount": 452.581,
   "token": "USD Token",
-  "status": "pending",
+  "status": "submitted",
   "ts": 1798858621318,
+  "onchain_ts": 1798858621318,
   "refund_txid": "",
-  "note": "退回至申请人提交的收款地址，由平台统一批量执行，不收取任何手续费"
+  "note": "退回至申请人提交的收款地址；提交成功后待人工审核，审核通过后统一打款，不收取任何手续费",
+  "audit_ts": 1798859871134,
+  "audit_note": ""
  }
 ]

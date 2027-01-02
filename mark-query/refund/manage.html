@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>退款审核管理 · 确权服务平台</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif; background:#f0f3f8; color:#1c2b3a; padding:18px 12px 60px; }
+  .wrap { max-width:760px; margin:0 auto; }
+  .hd { text-align:center; padding:18px 0 6px; }
+  .hd h1 { font-size:21px; letter-spacing:1px; }
+  .hd p { color:#8a97b0; font-size:12.5px; margin-top:6px; }
+  .card { background:#fff; border-radius:14px; padding:20px 18px; margin-top:16px; box-shadow:0 1px 4px rgba(20,40,80,.06); }
+  .card h2 { font-size:15.5px; margin-bottom:12px; color:#1c4d8f; }
+  label { display:block; font-size:13px; color:#4a5a70; margin:12px 0 5px; }
+  input, textarea { width:100%; padding:11px 12px; border:1px solid #d9e1ec; border-radius:9px; font-size:14px; font-family:inherit; outline:none; }
+  input:focus { border-color:#1c4d8f; }
+  button { padding:10px 16px; border:none; border-radius:9px; background:#1c4d8f; color:#fff; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit; }
+  button:active { opacity:.85; }
+  .btn-ok { background:#1e8e5a; }
+  .btn-no { background:#c0392b; }
+  .btn-undo { background:#8a97b0; }
+  .note { font-size:12.5px; color:#7b8aa0; line-height:1.75; margin-top:10px; }
+  .bad { color:#c0392b; font-size:13px; line-height:1.7; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+  td { padding:7px 6px; border-bottom:1px solid #eef2f7; vertical-align:top; word-break:break-all; }
+  td:first-child { color:#7b8aa0; width:104px; white-space:nowrap; }
+  .mono { font-family:Menlo,Consolas,monospace; font-size:12px; }
+  .ok { display:inline-block; background:#e8f7ef; color:#1e8e5a; padding:4px 12px; border-radius:20px; font-size:13px; font-weight:600; }
+  a { color:#1c4d8f; text-decoration:none; }
+  .tag { display:inline-block; padding:2px 9px; border-radius:12px; font-size:12px; font-weight:600; }
+  .tag.wait { background:#fdf3e0; color:#b8860b; }
+  .tag.done { background:#e8f7ef; color:#1e8e5a; }
+  .tag.no { background:#fdecea; color:#c0392b; }
+  .rec { border:1px solid #e3e8f0; border-radius:11px; padding:12px 12px 10px; margin-top:12px; }
+  .rec .ops { display:flex; gap:8px; margin-top:10px; }
+  .rec .ops button { flex:1; padding:9px 0; font-size:13px; }
+  .stats { display:flex; gap:8px; margin-top:10px; font-size:12.5px; }
+  .stats span { background:#f4f7fb; border-radius:8px; padding:5px 10px; color:#4a5a70; }
+  .stats b { color:#1c4d8f; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <h1>退款审核管理</h1>
+    <p>申请人提交 → 系统四要素核验登记 → <b>人工审核</b> → 审核通过后统一广播打款</p>
+  </div>
+
+  <div class="card" id="loginCard">
+    <h2>管理员登录</h2>
+    <label>管理密码</label>
+    <input id="pw" type="password" placeholder="输入管理密码" autocomplete="off">
+    <button id="btnLogin" style="width:100%;margin-top:16px;padding:12px">查看申请列表</button>
+    <p class="note" id="loginMsg"></p>
+  </div>
+
+  <div class="card" id="listCard" style="display:none">
+    <h2>申请列表 <button id="btnReload" style="float:right;margin-top:-6px;padding:6px 14px;font-size:12.5px">刷新</button></h2>
+    <div class="stats" id="stats"></div>
+    <div id="list"></div>
+    <p class="note">审核通过 = 纳入统一打款名单（打款由平台以发行方地址统一广播，逐笔回传退款哈希）；审核拒绝 = 申请人查询时显示「审核未通过」；撤销 = 退回「人工审核中」。</p>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short = (s, a, b) => s && s.length > a + b ? s.slice(0, a) + '…' + s.slice(-b) : (s || '-');
+const fmt = n => Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 6 });
+const dt = ts => ts ? new Date(ts).toLocaleString('zh-CN', { hour12: false }) : '-';
+let PW = sessionStorage.getItem('refund_pw') || '';
+
+const STATUS = {
+  submitted: '<span class="tag wait">待人工审核</span>',
+  approved: '<span class="tag done">已通过 · 待打款</span>',
+  paid: '<span class="tag done">已退回</span>',
+  rejected: '<span class="tag no">已拒绝</span>'
+};
+
+async function load() {
+  if (!PW) return;
+  $('loginCard').style.display = 'none';
+  $('listCard').style.display = '';
+  $('list').innerHTML = '<p class="note">加载中…</p>';
+  try {
+    const d = await fetch('/api/refund/list?pw=' + encodeURIComponent(PW) + '&t=' + Date.now()).then(x => x.json());
+    if (!d.ok) { PW = ''; sessionStorage.removeItem('refund_pw'); $('loginCard').style.display = ''; $('listCard').style.display = 'none'; $('loginMsg').innerHTML = '<span class="bad">' + esc(d.error || '密码错误') + '</span>'; return; }
+    $('stats').innerHTML = `<span>合计 <b>${d.total}</b></span><span>待审核 <b>${d.submitted}</b></span><span>已通过待打款 <b>${d.approved}</b></span><span>已退回 <b>${d.paid}</b></span>`;
+    const recs = (d.records || []).slice().sort((a, b) => (a.status === 'submitted' ? 0 : 1) - (b.status === 'submitted' ? 0 : 1) || b.ts - a.ts);
+    $('list').innerHTML = recs.length ? recs.map(r => `
+      <div class="rec">
+        <table>
+          <tr><td>编号 / 状态</td><td><b>${esc(r.id)}</b>　${STATUS[r.status] || esc(r.status)}</td></tr>
+          <tr><td>申请人</td><td><b>${esc(r.name)}</b>（名单 #${esc(r.no || '-')}${r.payout_mode === 'original' ? ' · 原路退回' : ' · 提交收款地址'}）</td></tr>
+          <tr><td>缴纳金额</td><td><b>${fmt(r.amount)}</b> ${esc((r.token || '').replace('（官方）', ''))} <span class="note">（应缴核验通过 · 重复缴 ${esc(r.note || '').indexOf('人工审核') >= 0 ? '判定通过' : '-'}）</span></td></tr>
+          <tr><td>缴纳哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${short(r.txid, 16, 10)}</a></td></tr>
+          <tr><td>付款地址</td><td class="mono">${esc(r.address || '-')}</td></tr>
+          <tr><td>退回至</td><td class="mono">${esc(r.payout || '-')}</td></tr>
+          <tr><td>提交时间</td><td>${dt(r.ts)}${r.audit_ts ? ' · 审核时间 ' + dt(r.audit_ts) : ''}${r.audit_note ? ' · 备注 ' + esc(r.audit_note) : ''}</td></tr>
+          ${r.status === 'paid' && r.refund_txid ? `<tr><td>退款哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.refund_txid)}" target="_blank">${short(r.refund_txid, 16, 10)}</a></td></tr>` : ''}
+        </table>
+        ${r.status !== 'paid' ? `<div class="ops">
+          ${r.status !== 'approved' ? `<button class="btn-ok" onclick="audit('${esc(r.id)}','approve')">✓ 审核通过</button><button class="btn-no" onclick="audit('${esc(r.id)}','reject')">✕ 拒绝</button>` : `<button class="btn-undo" onclick="audit('${esc(r.id)}','undo')">↩ 撤销审核</button>`}
+        </div>` : ''}
+      </div>`).join('') : '<p class="note">暂无申请记录。</p>';
+  } catch (e) {
+    $('list').innerHTML = '<p class="bad">加载失败，请点击刷新重试</p>';
+  }
+}
+
+window.audit = async (id, action) => {
+  if (action === 'reject' && !confirm('确认拒绝该申请 ' + id + '？')) return;
+  if (action === 'approve' && !confirm('确认审核通过 ' + id + '？通过后将纳入统一打款名单。')) return;
+  try {
+    const d = await fetch('/api/refund/audit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pw: PW, id, action }) }).then(x => x.json());
+    if (!d.ok) return alert('操作失败：' + (d.error || ''));
+    load();
+  } catch (e) { alert('操作失败，请重试'); }
+};
+
+$('btnLogin').onclick = () => { PW = $('pw').value.trim(); if (!PW) return $('loginMsg').innerHTML = '<span class="bad">请输入密码</span>'; sessionStorage.setItem('refund_pw', PW); load(); };
+$('btnReload').onclick = load;
+$('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+if (PW) load();
+</script>
+</body>
+</html>

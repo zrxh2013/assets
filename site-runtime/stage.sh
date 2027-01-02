@@ -21,6 +21,7 @@ cp "$WS/transfer-apply/index.html" "$WS/transfer-apply/badge-quequan.svg" "$OUT/
 cp "$RT/data/redeem-addresses.json" "$OUT/data/redeem-addresses.json"
 cp "$RT/data/paid-registry.json" "$OUT/data/paid-registry.json"
 cp "$RT/data/refunds.json" "$OUT/data/refunds.json"
+cp "$RT/data/refund-admin.json" "$OUT/data/refund-admin.json"
 
 cd "$OUT"
 sh build.sh

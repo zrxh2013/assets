@@ -121,9 +121,9 @@ $('btnGo').onclick = async () => {
           <tr><td>重复缴判定</td><td>${esc(rp.judgement || '-')}</td></tr>
           <tr><td>退回金额</td><td><b>${fmt(d.amount)}</b> ${esc(d.token)}（全额，零手续费）</td></tr>
           <tr><td>退回至</td><td class="mono">${esc(d.payout || payout)}</td></tr>
-          <tr><td>当前状态</td><td><span class="tag wait">待退回 · 平台统一批量执行</span></td></tr>
+          <tr><td>当前状态</td><td><span class="tag wait">人工审核中 · 审核通过后统一打款</span></td></tr>
         </table>
-        <p class="note">请截图保存申请编号 <b>${esc(d.id)}</b>。退款执行后可在「查询我的申请」中看到已退回状态与退款哈希。请勿重复提交（同一哈希系统自动拦截）。</p>
+        <p class="note">请截图保存申请编号 <b>${esc(d.id)}</b>。申请已登记，待平台人工审核（1~3 个工作日）；审核通过后将统一打款，届时可在「查询我的申请」中看到已退回状态与退款哈希。请勿重复提交（同一哈希系统自动拦截）。</p>
       </div>`;
   } catch (e) {
     $('result').innerHTML = '<p class="bad" style="margin-top:12px">提交失败：服务暂不可达，请稍后重试</p>';
@@ -143,7 +143,7 @@ $('btnQ').onclick = async () => {
       <tr><td>哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${short(r.txid, 14, 10)}</a></td></tr>
       <tr><td>金额</td><td><b>${fmt(r.amount)}</b> ${esc((r.token || '').replace('（官方）', ''))}</td></tr>
       <tr><td>退回至</td><td class="mono">${esc(r.payout || '-')}</td></tr>
-      <tr><td>状态</td><td>${r.status === 'paid' ? `<span class="tag done">已退回</span>${r.refund_txid ? ` <a class="mono" href="https://tronscan.org/#/transaction/${esc(r.refund_txid)}" target="_blank" style="font-size:11px">退款哈希 ${short(r.refund_txid, 10, 8)}</a>` : ''}` : '<span class="tag wait">待退回</span>'}</td></tr>`).join('') + '</table>';
+      <tr><td>状态</td><td>${r.status === 'paid' ? `<span class="tag done">已退回</span>${r.refund_txid ? ` <a class="mono" href="https://tronscan.org/#/transaction/${esc(r.refund_txid)}" target="_blank" style="font-size:11px">退款哈希 ${short(r.refund_txid, 10, 8)}</a>` : ''}` : r.status === 'approved' ? '<span class="tag done">审核通过 · 待统一打款</span>' : r.status === 'rejected' ? '<span class="tag wait">审核未通过 · 请联系平台</span>' : '<span class="tag wait">人工审核中</span>'}</td></tr>`).join('') + '</table>';
   } catch (e) {
     $('qResult').innerHTML = '<p class="bad" style="margin-top:12px">查询失败，请稍后重试</p>';
   }

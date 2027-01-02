@@ -84657,6 +84657,7 @@ var DB_FILE = path.join(RUNTIME_DIR, "ledger.json");
 var BIND_FILE = path.join(RUNTIME_DIR, "bindings.json");
 var REFUND_FILE = path.join(RUNTIME_DIR, "refunds.json");
 var REFUND_PKG_FILE = path.join(STATIC_DATA, "refunds.json");
+var REFUND_ADMIN_FILE = path.join(STATIC_DATA, "refund-admin.json");
 var CONTRACT = "TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM";
 var POINT_CONTRACT = process.env.POINT_CONTRACT || "";
 var OWNER = process.env.TRON_KEY || "";
@@ -84676,6 +84677,7 @@ var DB = null;
 var BIND = {};
 var REFUNDS = [];
 var PAID_REG = {};
+var REFUND_PW = "";
 try {
   PAID_REG = require_paid_registry();
 } catch (e) {
@@ -84722,6 +84724,9 @@ function loadRefunds() {
     REFUNDS = [];
   }
   if (!Array.isArray(REFUNDS)) REFUNDS = [];
+  REFUNDS.forEach((r) => {
+    if (r.status === "pending") r.status = "submitted";
+  });
   if (!REFUNDS.length) {
     try {
       const pkg = JSON.parse(fs.readFileSync(REFUND_PKG_FILE, "utf8"));
@@ -84734,6 +84739,13 @@ function loadRefunds() {
       PAID_REG = JSON.parse(fs.readFileSync(PAID_REG_FILE, "utf8"));
     } catch (e) {
     }
+  }
+  if (!REFUND_PW) {
+    try {
+      REFUND_PW = String(JSON.parse(fs.readFileSync(REFUND_ADMIN_FILE, "utf8")).pw || "");
+    } catch (e) {
+    }
+    REFUND_PW = REFUND_PW || process.env.REFUND_PW || "";
   }
 }
 function saveRefunds() {
@@ -84810,8 +84822,8 @@ async function refundApply(body) {
     block: v.block,
     ts: Date.now(),
     onchain_ts: v.ts,
-    status: "pending",
-    note: payoutMode === "original" ? "\u539F\u8DEF\u9000\u56DE\u81F3\u4ED8\u6B3E\u5730\u5740\uFF0C\u7531\u5E73\u53F0\u7EDF\u4E00\u6279\u91CF\u6267\u884C\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39" : "\u9000\u56DE\u81F3\u7533\u8BF7\u4EBA\u63D0\u4EA4\u7684\u6536\u6B3E\u5730\u5740\uFF0C\u7531\u5E73\u53F0\u7EDF\u4E00\u6279\u91CF\u6267\u884C\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39"
+    status: "submitted",
+    note: payoutMode === "original" ? "\u539F\u8DEF\u9000\u56DE\u81F3\u4ED8\u6B3E\u5730\u5740\uFF1B\u63D0\u4EA4\u6210\u529F\u540E\u5F85\u4EBA\u5DE5\u5BA1\u6838\uFF0C\u5BA1\u6838\u901A\u8FC7\u540E\u7EDF\u4E00\u6253\u6B3E\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39" : "\u9000\u56DE\u81F3\u7533\u8BF7\u4EBA\u63D0\u4EA4\u7684\u6536\u6B3E\u5730\u5740\uFF1B\u63D0\u4EA4\u6210\u529F\u540E\u5F85\u4EBA\u5DE5\u5BA1\u6838\uFF0C\u5BA1\u6838\u901A\u8FC7\u540E\u7EDF\u4E00\u6253\u6B3E\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39"
   };
   REFUNDS.push(rec);
   saveRefunds();
@@ -85168,7 +85180,31 @@ function handleLedger(req, res, pathname, query, body) {
     return;
   }
   if (pathname === "/api/refund/list") {
-    return json(200, { ok: true, total: REFUNDS.length, pending: REFUNDS.filter((r) => r.status === "pending").length, records: REFUNDS.map((r) => ({ id: r.id, txid: r.txid, name: r.name, no: r.no || "", address: r.address || "", payout: r.payout || "", amount: r.amount, token: r.token, status: r.status, ts: r.ts, refund_txid: r.refund_txid || "", note: r.note || "" })) });
+    const pw = (query.get("pw") || "").trim();
+    if (!REFUND_PW || pw !== REFUND_PW) return json(403, { ok: false, error: "\u7BA1\u7406\u5BC6\u7801\u9519\u8BEF" });
+    return json(200, { ok: true, total: REFUNDS.length, submitted: REFUNDS.filter((r) => r.status === "submitted").length, approved: REFUNDS.filter((r) => r.status === "approved").length, paid: REFUNDS.filter((r) => r.status === "paid").length, records: REFUNDS.map((r) => ({ id: r.id, txid: r.txid, name: r.name, no: r.no || "", address: r.address || "", payout: r.payout || "", payout_mode: r.payout_mode || "custom", amount: r.amount, token: r.token, status: r.status, ts: r.ts, onchain_ts: r.onchain_ts || r.ts, refund_txid: r.refund_txid || "", note: r.note || "", audit_ts: r.audit_ts || 0, audit_note: r.audit_note || "" })) });
+  }
+  if (pathname === "/api/refund/audit" && req.method === "POST") {
+    const pw = String(body && body.pw || "").trim();
+    if (!REFUND_PW || pw !== REFUND_PW) return json(403, { ok: false, error: "\u7BA1\u7406\u5BC6\u7801\u9519\u8BEF" });
+    const rec = REFUNDS.find((r) => r.id === String(body && body.id || "").trim());
+    if (!rec) return json(404, { ok: false, error: "\u672A\u627E\u5230\u8BE5\u7533\u8BF7\u7F16\u53F7" });
+    if (rec.status === "paid") return json(400, { ok: false, error: "\u8BE5\u7533\u8BF7\u5DF2\u9000\u56DE\uFF0C\u4E0D\u53EF\u53D8\u66F4" });
+    const act = body.action;
+    if (act === "approve") {
+      rec.status = "approved";
+      rec.audit_ts = Date.now();
+    } else if (act === "reject") {
+      rec.status = "rejected";
+      rec.audit_ts = Date.now();
+      rec.audit_note = String(body.note || "").slice(0, 120);
+    } else if (act === "undo") {
+      rec.status = "submitted";
+      rec.audit_ts = Date.now();
+    } else return json(400, { ok: false, error: "\u672A\u77E5\u64CD\u4F5C" });
+    saveRefunds();
+    console.log("[refund] \u4EBA\u5DE5\u5BA1\u6838", rec.id, "\u2192", rec.status);
+    return json(200, { ok: true, id: rec.id, status: rec.status });
   }
   if (pathname === "/api/refund/query") {
     const txid = (query.get("txid") || "").trim().replace(/^0x/, "").toLowerCase();

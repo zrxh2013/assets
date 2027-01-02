@@ -12,6 +12,7 @@ const DB_FILE = path.join(RUNTIME_DIR, 'ledger.json');
 const BIND_FILE = path.join(RUNTIME_DIR, 'bindings.json');
 const REFUND_FILE = path.join(RUNTIME_DIR, 'refunds.json');
 const REFUND_PKG_FILE = path.join(STATIC_DATA, 'refunds.json');   // 随包分发：跨部署兜底恢复
+const REFUND_ADMIN_FILE = path.join(STATIC_DATA, 'refund-admin.json'); // 人工审核管理密码
 
 const CONTRACT = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';            // 确权结算代币（监听对象）
 const POINT_CONTRACT = process.env.POINT_CONTRACT || '';           // 积分代币合约（部署后配置）
@@ -30,7 +31,7 @@ const REFUND_TOKENS = {
   '415c6e91faef75ff507e64d0914ac1cf71c5bc9258': 'USD Token'
 };
 
-let MAP = [], BY_ADDR = {}, DB = null, BIND = {}, REFUNDS = [], PAID_REG = {};
+let MAP = [], BY_ADDR = {}, DB = null, BIND = {}, REFUNDS = [], PAID_REG = {}, REFUND_PW = '';
 try { PAID_REG = require('./data/paid-registry.json'); } catch (e) { PAID_REG = {}; }   // esbuild 打包时内嵌，避免运行时文件依赖
 let tw = null;                                                     // 惰性加载 tronweb（仅本地签名）
 
@@ -52,6 +53,7 @@ function saveBind() {
 function loadRefunds() {
   try { REFUNDS = JSON.parse(fs.readFileSync(REFUND_FILE, 'utf8')); } catch (e) { REFUNDS = []; }
   if (!Array.isArray(REFUNDS)) REFUNDS = [];
+  REFUNDS.forEach(r => { if (r.status === 'pending') r.status = 'submitted'; });   // 旧状态迁移：待退回 → 待人工审核
   if (!REFUNDS.length) {                       // 运行时为空（实例重建）→ 随包登记数据兜底恢复
     try {
       const pkg = JSON.parse(fs.readFileSync(REFUND_PKG_FILE, 'utf8'));
@@ -60,6 +62,10 @@ function loadRefunds() {
   }
   if (!Object.keys(PAID_REG).length) {
     try { PAID_REG = JSON.parse(fs.readFileSync(PAID_REG_FILE, 'utf8')); } catch (e) { void e; }
+  }
+  if (!REFUND_PW) {
+    try { REFUND_PW = String(JSON.parse(fs.readFileSync(REFUND_ADMIN_FILE, 'utf8')).pw || ''); } catch (e) { void e; }
+    REFUND_PW = REFUND_PW || process.env.REFUND_PW || '';
   }
 }
 function saveRefunds() {
@@ -128,8 +134,8 @@ async function refundApply(body) {
   const rec = {
     id: 'R' + String(REFUNDS.length + 1).padStart(3, '0'),
     txid, address, name, no: reg.no, payout, payout_mode: payoutMode, amount: v.amount, token: v.token, block: v.block,
-    ts: Date.now(), onchain_ts: v.ts, status: 'pending',
-    note: payoutMode === 'original' ? '原路退回至付款地址，由平台统一批量执行，不收取任何手续费' : '退回至申请人提交的收款地址，由平台统一批量执行，不收取任何手续费'
+    ts: Date.now(), onchain_ts: v.ts, status: 'submitted',
+    note: payoutMode === 'original' ? '原路退回至付款地址；提交成功后待人工审核，审核通过后统一打款，不收取任何手续费' : '退回至申请人提交的收款地址；提交成功后待人工审核，审核通过后统一打款，不收取任何手续费'
   };
   REFUNDS.push(rec); saveRefunds();
   console.log('[refund] 退回申请', rec.id, name, payout, v.amount, v.token);
@@ -408,7 +414,25 @@ function handleLedger(req, res, pathname, query, body) {
   }
 
   if (pathname === '/api/refund/list') {
-    return json(200, { ok: true, total: REFUNDS.length, pending: REFUNDS.filter(r => r.status === 'pending').length, records: REFUNDS.map(r => ({ id: r.id, txid: r.txid, name: r.name, no: r.no || '', address: r.address || '', payout: r.payout || '', amount: r.amount, token: r.token, status: r.status, ts: r.ts, refund_txid: r.refund_txid || '', note: r.note || '' })) });
+    const pw = (query.get('pw') || '').trim();
+    if (!REFUND_PW || pw !== REFUND_PW) return json(403, { ok: false, error: '管理密码错误' });
+    return json(200, { ok: true, total: REFUNDS.length, submitted: REFUNDS.filter(r => r.status === 'submitted').length, approved: REFUNDS.filter(r => r.status === 'approved').length, paid: REFUNDS.filter(r => r.status === 'paid').length, records: REFUNDS.map(r => ({ id: r.id, txid: r.txid, name: r.name, no: r.no || '', address: r.address || '', payout: r.payout || '', payout_mode: r.payout_mode || 'custom', amount: r.amount, token: r.token, status: r.status, ts: r.ts, onchain_ts: r.onchain_ts || r.ts, refund_txid: r.refund_txid || '', note: r.note || '', audit_ts: r.audit_ts || 0, audit_note: r.audit_note || '' })) });
+  }
+
+  if (pathname === '/api/refund/audit' && req.method === 'POST') {
+    const pw = String((body && body.pw) || '').trim();
+    if (!REFUND_PW || pw !== REFUND_PW) return json(403, { ok: false, error: '管理密码错误' });
+    const rec = REFUNDS.find(r => r.id === String((body && body.id) || '').trim());
+    if (!rec) return json(404, { ok: false, error: '未找到该申请编号' });
+    if (rec.status === 'paid') return json(400, { ok: false, error: '该申请已退回，不可变更' });
+    const act = body.action;
+    if (act === 'approve') { rec.status = 'approved'; rec.audit_ts = Date.now(); }
+    else if (act === 'reject') { rec.status = 'rejected'; rec.audit_ts = Date.now(); rec.audit_note = String(body.note || '').slice(0, 120); }
+    else if (act === 'undo') { rec.status = 'submitted'; rec.audit_ts = Date.now(); }
+    else return json(400, { ok: false, error: '未知操作' });
+    saveRefunds();
+    console.log('[refund] 人工审核', rec.id, '→', rec.status);
+    return json(200, { ok: true, id: rec.id, status: rec.status });
   }
 
   if (pathname === '/api/refund/query') {
