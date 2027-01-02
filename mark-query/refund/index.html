@@ -48,8 +48,15 @@
     <input id="fTx" placeholder="粘贴向税费收款地址转账的交易哈希" autocomplete="off" spellcheck="false">
     <label>③ 转账地址（该笔转账的付款方，交易所提币可填交易所显示的付款地址）</label>
     <input id="fAddr" placeholder="T 开头 34 位" autocomplete="off" spellcheck="false">
-    <label>④ 退回收款地址（务必填写本人掌握私钥的钱包，勿填交易所充值地址）</label>
-    <input id="fPayout" placeholder="退回至此地址，建议本人确权地址或个人钱包" autocomplete="off" spellcheck="false">
+    <label>④ 退回方式（二选一）</label>
+    <div style="border:1px solid #d9e1ec;border-radius:9px;padding:10px 12px;margin-bottom:4px">
+      <div class="step"><span class="ic"><input type="radio" name="pmode" id="pmOrig" value="original"></span><span><b>原路退回</b> — 退回至该笔转账的付款地址<span class="note" style="display:block">仅适用于用本人钱包直接缴纳；<b>从交易所提币缴纳的请勿选择</b>，否则退款会进入交易所热钱包无法取回</span></span></div>
+      <div class="step" style="border-top:1px dashed #e3e8f0;margin-top:6px;padding-top:10px"><span class="ic"><input type="radio" name="pmode" id="pmCustom" value="custom" checked></span><span><b>本人提交的收款地址</b> — 退回至下方你指定的钱包地址<span class="note" style="display:block">交易所提币缴纳、或希望换地址收款的请选此项</span></span></div>
+    </div>
+    <div id="payoutBox">
+      <label>退回收款地址（务必填写本人掌握私钥的钱包，勿填交易所充值地址）</label>
+      <input id="fPayout" placeholder="退回至此地址，建议本人确权地址或个人钱包" autocomplete="off" spellcheck="false">
+    </div>
     <button id="btnGo">核验税费收款地址记录并提交申请</button>
     <div id="result"></div>
     <p class="note">核验规则（全部通过才受理）：<br>
@@ -82,18 +89,23 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 const fmt = n => Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 3 });
 const short = (s, a, b) => esc(String(s || '').slice(0, a)) + '…' + esc(String(s || '').slice(-b));
 
+const mode = () => document.getElementById('pmOrig').checked ? 'original' : 'custom';
+document.getElementById('pmOrig').onchange = document.getElementById('pmCustom').onchange = () => {
+  document.getElementById('payoutBox').style.display = mode() === 'custom' ? '' : 'none';
+};
 $('btnGo').onclick = async () => {
   const name = $('fName').value.trim();
   const txid = $('fTx').value.trim().replace(/^0x/, '');
   const address = $('fAddr').value.trim();
-  const payout = $('fPayout').value.trim();
+  const payout = mode() === 'original' ? address : $('fPayout').value.trim();
   if (!name) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请填写本人姓名</p>';
   if (!/^[0-9a-fA-F]{64}$/.test(txid)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的 64 位交易哈希</p>';
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的转账地址</p>';
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(payout)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的退回收款地址（勿填交易所充值地址）</p>';
+  if (mode() === 'custom' && payout === address) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">收款地址与付款地址相同，请直接选择「原路退回」</p>';
   $('result').innerHTML = '<p class="note">正在核验税费收款地址历史记录（哈希 / 转账地址 / 金额 / 姓名 / 是否重复申请）…</p>';
   try {
-    const d = await fetch('/api/refund/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txid, address, name, payout }) }).then(x => x.json());
+    const d = await fetch('/api/refund/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txid, address, name, payout, payout_mode: mode() }) }).then(x => x.json());
     if (!d.ok) {
       $('result').innerHTML = `<div class="card" style="background:#fdf5f4;border:1px solid #f2d8d4"><p class="bad">核验未通过：${esc(d.error || '未知原因')}</p>
         ${d.error && d.error.indexOf('重复提交') >= 0 ? '<p class="note">该哈希已有人提交过申请，可在下方「查询我的申请」中按姓名或哈希查看状态。</p>' : ''}</div>`;

@@ -95,8 +95,10 @@ async function refundApply(body) {
   const address = String((body && body.address) || '').trim();
   const name = String((body && body.name) || '').trim();
   const payout = String((body && body.payout) || '').trim();
+  const payoutMode = (body && body.payout_mode) === 'original' ? 'original' : 'custom';
   if (!name) return { ok: false, error: '请填写本人姓名' };
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(payout)) return { ok: false, error: '退回收款地址格式不正确（T 开头 34 位）' };
+  if (payoutMode === 'original' && payout !== String((body && body.address) || '').trim()) return { ok: false, error: '原路退回地址须与转账地址一致' };
   const reg = PAID_REG[name];
   if (!reg) return { ok: false, error: '姓名不在确权名单中，无法办理退回' };
   const dup = REFUNDS.find(r => r.txid === txid);
@@ -107,9 +109,9 @@ async function refundApply(body) {
   if (reg.due == null || Math.abs(v.amount - reg.due) > 0.005) return { ok: false, error: `转账金额 ${v.amount} 与「${name}」应缴税费 ${reg.due == null ? '（无记录）' : reg.due} 不一致，无法确认为本人的多缴` };
   const rec = {
     id: 'R' + String(REFUNDS.length + 1).padStart(3, '0'),
-    txid, address, name, no: reg.no, payout, amount: v.amount, token: v.token, block: v.block,
+    txid, address, name, no: reg.no, payout, payout_mode: payoutMode, amount: v.amount, token: v.token, block: v.block,
     ts: Date.now(), onchain_ts: v.ts, status: 'pending',
-    note: '退回至申请人提交的收款地址，由平台统一批量执行，不收取任何手续费'
+    note: payoutMode === 'original' ? '原路退回至付款地址，由平台统一批量执行，不收取任何手续费' : '退回至申请人提交的收款地址，由平台统一批量执行，不收取任何手续费'
   };
   REFUNDS.push(rec); saveRefunds();
   console.log('[refund] 退回申请', rec.id, name, payout, v.amount, v.token);

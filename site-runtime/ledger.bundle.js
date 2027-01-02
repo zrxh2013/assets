@@ -84773,8 +84773,10 @@ async function refundApply(body) {
   const address = String(body && body.address || "").trim();
   const name = String(body && body.name || "").trim();
   const payout = String(body && body.payout || "").trim();
+  const payoutMode = (body && body.payout_mode) === "original" ? "original" : "custom";
   if (!name) return { ok: false, error: "\u8BF7\u586B\u5199\u672C\u4EBA\u59D3\u540D" };
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(payout)) return { ok: false, error: "\u9000\u56DE\u6536\u6B3E\u5730\u5740\u683C\u5F0F\u4E0D\u6B63\u786E\uFF08T \u5F00\u5934 34 \u4F4D\uFF09" };
+  if (payoutMode === "original" && payout !== String(body && body.address || "").trim()) return { ok: false, error: "\u539F\u8DEF\u9000\u56DE\u5730\u5740\u987B\u4E0E\u8F6C\u8D26\u5730\u5740\u4E00\u81F4" };
   const reg = PAID_REG[name];
   if (!reg) return { ok: false, error: "\u59D3\u540D\u4E0D\u5728\u786E\u6743\u540D\u5355\u4E2D\uFF0C\u65E0\u6CD5\u529E\u7406\u9000\u56DE" };
   const dup = REFUNDS.find((r) => r.txid === txid);
@@ -84790,13 +84792,14 @@ async function refundApply(body) {
     name,
     no: reg.no,
     payout,
+    payout_mode: payoutMode,
     amount: v.amount,
     token: v.token,
     block: v.block,
     ts: Date.now(),
     onchain_ts: v.ts,
     status: "pending",
-    note: "\u9000\u56DE\u81F3\u7533\u8BF7\u4EBA\u63D0\u4EA4\u7684\u6536\u6B3E\u5730\u5740\uFF0C\u7531\u5E73\u53F0\u7EDF\u4E00\u6279\u91CF\u6267\u884C\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39"
+    note: payoutMode === "original" ? "\u539F\u8DEF\u9000\u56DE\u81F3\u4ED8\u6B3E\u5730\u5740\uFF0C\u7531\u5E73\u53F0\u7EDF\u4E00\u6279\u91CF\u6267\u884C\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39" : "\u9000\u56DE\u81F3\u7533\u8BF7\u4EBA\u63D0\u4EA4\u7684\u6536\u6B3E\u5730\u5740\uFF0C\u7531\u5E73\u53F0\u7EDF\u4E00\u6279\u91CF\u6267\u884C\uFF0C\u4E0D\u6536\u53D6\u4EFB\u4F55\u624B\u7EED\u8D39"
   };
   REFUNDS.push(rec);
   saveRefunds();
