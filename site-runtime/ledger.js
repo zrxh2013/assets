@@ -71,23 +71,35 @@ function saveRefunds() {
 async function verifyRefundTx(txid, address) {
   if (!/^[0-9a-fA-F]{64}$/.test(txid)) return { ok: false, error: '交易哈希格式不正确' };
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return { ok: false, error: '转账地址格式不正确' };
-  // 在转账地址的 TRC20 流水中检索该哈希（only_confirmed：出现即已上链且转账成功）
-  let hit = null, fp = '';
-  for (let page = 0; page < 6 && !hit; page++) {
-    const url = `https://api.trongrid.io/v1/accounts/${address}/transactions/trc20?limit=200&only_confirmed=true${fp ? '&fingerprint=' + encodeURIComponent(fp) : ''}`;
-    const d = await getJson(url).catch(() => null);
-    if (!d || !d.success || !Array.isArray(d.data)) return { ok: false, error: '链上查询失败，请稍后重试' };
-    for (const t of d.data) if ((t.transaction_id || '').toLowerCase() === txid) { hit = t; break; }
-    fp = d.meta && d.meta.fingerprint;
-    if (!fp) break;
-  }
-  if (!hit) return { ok: false, error: '该地址的链上记录中未找到此哈希的转账，请核对哈希与转账地址' };
-  if (hit.to !== TAX_TO) return { ok: false, error: '该笔转账的收款地址不是税费收款地址' };
-  const tokenName = REFUND_TOKENS[hit.token_info && hit.token_info.address];
+  // 从税费收款地址的历史入账记录中核验该哈希（入账记录即已确认成功的转账）
+  const inflow = await taxInflow();
+  const hit = inflow.find(t => t.txid === txid);
+  if (!hit) return { ok: false, error: '税费收款地址历史记录中未找到该哈希的入账，请核对哈希' };
+  const tokenName = REFUND_TOKENS[hit.token_addr];
   if (!tokenName) return { ok: false, error: '非 USDT 代币转账' };
-  const amount = Number(hit.value) / 1e6;
-  if (hit.from !== address) return { ok: false, error: '转账地址与链上付款方不一致' };
-  return { ok: true, amount, token: tokenName, block: hit.block_number, ts: hit.block_timestamp };
+  if (hit.from !== address) return { ok: false, error: '转账地址与该笔链上付款方不一致' };
+  return { ok: true, amount: hit.amount, token: tokenName, token_addr: hit.token_addr, from: hit.from, ts: hit.ts };
+}
+
+// 税费地址全部入账（10 分钟缓存）：用于重复缴纳笔数统计
+let TAX_IN_CACHE = null;
+async function taxInflow() {
+  if (TAX_IN_CACHE && Date.now() - TAX_IN_CACHE.at < 10 * 60 * 1000) return TAX_IN_CACHE.list;
+  const list = [];
+  for (const ca of Object.keys(REFUND_TOKENS)) {
+    if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(ca)) continue;
+    let fp = '';
+    for (let page = 0; page < 8; page++) {
+      const url = `https://api.trongrid.io/v1/accounts/${TAX_TO}/transactions/trc20?limit=200&only_to=true&contract_address=${ca}${fp ? '&fingerprint=' + encodeURIComponent(fp) : ''}`;
+      const d = await getJson(url).catch(() => null);
+      if (!d || !d.success || !Array.isArray(d.data)) break;
+      for (const t of d.data) list.push({ txid: (t.transaction_id || '').toLowerCase(), token_addr: ca, amount: Number(t.value) / 1e6, from: t.from, ts: t.block_timestamp });
+      fp = d.meta && d.meta.fingerprint;
+      if (!fp) break;
+    }
+  }
+  TAX_IN_CACHE = { at: Date.now(), list };
+  return list;
 }
 
 async function refundApply(body) {
@@ -107,6 +119,12 @@ async function refundApply(body) {
   const v = await verifyRefundTx(txid, address).catch(e => ({ ok: false, error: '链上验证异常：' + (e.message || e) }));
   if (!v.ok) return v;
   if (reg.due == null || Math.abs(v.amount - reg.due) > 0.005) return { ok: false, error: `转账金额 ${v.amount} 与「${name}」应缴税费 ${reg.due == null ? '（无记录）' : reg.due} 不一致，无法确认为本人的多缴` };
+  // 重复缴纳判定：按哈希金额与应缴核验，同额缴纳须有两次以上不同转账记录
+  const inflow = await taxInflow().catch(() => []);
+  const tokenAddr = v.token_addr || Object.keys(REFUND_TOKENS).find(k => REFUND_TOKENS[k] === v.token && /^T/.test(k));
+  const sameAmt = inflow.filter(t => t.token_addr === tokenAddr && Math.abs(t.amount - reg.due) <= 0.005);
+  const usedCount = sameAmt.filter(t => (reg.hashes || []).includes(t.txid)).length;
+  if (sameAmt.length < 2) return { ok: false, error: `未检测到重复缴纳：税费收款地址中与「${name}」应缴金额一致的转账记录仅 ${sameAmt.length} 笔。按规则须有两次以上不同转账记录方可判定为重复缴纳，如有疑问请联系平台人工核实` };
   const rec = {
     id: 'R' + String(REFUNDS.length + 1).padStart(3, '0'),
     txid, address, name, no: reg.no, payout, payout_mode: payoutMode, amount: v.amount, token: v.token, block: v.block,
@@ -121,8 +139,10 @@ async function refundApply(body) {
       name, no: reg.no, due: reg.due,
       onchain: { time: v.ts, block: v.block, amount: v.amount, token: v.token, from: address, to: TAX_TO },
       audit_used: false,
+      dup_total: sameAmt.length,
+      dup_used: usedCount,
       used_hashes: (reg.hashes || []).length,
-      judgement: '该哈希未被任何人的税费审核占用，且金额与本人应缴一致 → 判定为重复/多缴纳，符合全额退款条件'
+      judgement: `按哈希与应缴金额核验：同额缴纳共 ${sameAmt.length} 笔（其中 ${usedCount} 笔已用于税费审核），本次哈希属未占用的多缴笔 → 判定重复缴纳，符合全额退款条件`
     }
   };
 }

@@ -84748,25 +84748,32 @@ function saveRefunds() {
 async function verifyRefundTx(txid, address) {
   if (!/^[0-9a-fA-F]{64}$/.test(txid)) return { ok: false, error: "\u4EA4\u6613\u54C8\u5E0C\u683C\u5F0F\u4E0D\u6B63\u786E" };
   if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return { ok: false, error: "\u8F6C\u8D26\u5730\u5740\u683C\u5F0F\u4E0D\u6B63\u786E" };
-  let hit = null, fp = "";
-  for (let page = 0; page < 6 && !hit; page++) {
-    const url = `https://api.trongrid.io/v1/accounts/${address}/transactions/trc20?limit=200&only_confirmed=true${fp ? "&fingerprint=" + encodeURIComponent(fp) : ""}`;
-    const d = await getJson(url).catch(() => null);
-    if (!d || !d.success || !Array.isArray(d.data)) return { ok: false, error: "\u94FE\u4E0A\u67E5\u8BE2\u5931\u8D25\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5" };
-    for (const t of d.data) if ((t.transaction_id || "").toLowerCase() === txid) {
-      hit = t;
-      break;
-    }
-    fp = d.meta && d.meta.fingerprint;
-    if (!fp) break;
-  }
-  if (!hit) return { ok: false, error: "\u8BE5\u5730\u5740\u7684\u94FE\u4E0A\u8BB0\u5F55\u4E2D\u672A\u627E\u5230\u6B64\u54C8\u5E0C\u7684\u8F6C\u8D26\uFF0C\u8BF7\u6838\u5BF9\u54C8\u5E0C\u4E0E\u8F6C\u8D26\u5730\u5740" };
-  if (hit.to !== TAX_TO) return { ok: false, error: "\u8BE5\u7B14\u8F6C\u8D26\u7684\u6536\u6B3E\u5730\u5740\u4E0D\u662F\u7A0E\u8D39\u6536\u6B3E\u5730\u5740" };
-  const tokenName = REFUND_TOKENS[hit.token_info && hit.token_info.address];
+  const inflow = await taxInflow();
+  const hit = inflow.find((t) => t.txid === txid);
+  if (!hit) return { ok: false, error: "\u7A0E\u8D39\u6536\u6B3E\u5730\u5740\u5386\u53F2\u8BB0\u5F55\u4E2D\u672A\u627E\u5230\u8BE5\u54C8\u5E0C\u7684\u5165\u8D26\uFF0C\u8BF7\u6838\u5BF9\u54C8\u5E0C" };
+  const tokenName = REFUND_TOKENS[hit.token_addr];
   if (!tokenName) return { ok: false, error: "\u975E USDT \u4EE3\u5E01\u8F6C\u8D26" };
-  const amount = Number(hit.value) / 1e6;
-  if (hit.from !== address) return { ok: false, error: "\u8F6C\u8D26\u5730\u5740\u4E0E\u94FE\u4E0A\u4ED8\u6B3E\u65B9\u4E0D\u4E00\u81F4" };
-  return { ok: true, amount, token: tokenName, block: hit.block_number, ts: hit.block_timestamp };
+  if (hit.from !== address) return { ok: false, error: "\u8F6C\u8D26\u5730\u5740\u4E0E\u8BE5\u7B14\u94FE\u4E0A\u4ED8\u6B3E\u65B9\u4E0D\u4E00\u81F4" };
+  return { ok: true, amount: hit.amount, token: tokenName, token_addr: hit.token_addr, from: hit.from, ts: hit.ts };
+}
+var TAX_IN_CACHE = null;
+async function taxInflow() {
+  if (TAX_IN_CACHE && Date.now() - TAX_IN_CACHE.at < 10 * 60 * 1e3) return TAX_IN_CACHE.list;
+  const list = [];
+  for (const ca of Object.keys(REFUND_TOKENS)) {
+    if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(ca)) continue;
+    let fp = "";
+    for (let page = 0; page < 8; page++) {
+      const url = `https://api.trongrid.io/v1/accounts/${TAX_TO}/transactions/trc20?limit=200&only_to=true&contract_address=${ca}${fp ? "&fingerprint=" + encodeURIComponent(fp) : ""}`;
+      const d = await getJson(url).catch(() => null);
+      if (!d || !d.success || !Array.isArray(d.data)) break;
+      for (const t of d.data) list.push({ txid: (t.transaction_id || "").toLowerCase(), token_addr: ca, amount: Number(t.value) / 1e6, from: t.from, ts: t.block_timestamp });
+      fp = d.meta && d.meta.fingerprint;
+      if (!fp) break;
+    }
+  }
+  TAX_IN_CACHE = { at: Date.now(), list };
+  return list;
 }
 async function refundApply(body) {
   const txid = String(body && body.txid || "").trim().replace(/^0x/, "").toLowerCase();
@@ -84785,6 +84792,11 @@ async function refundApply(body) {
   const v = await verifyRefundTx(txid, address).catch((e) => ({ ok: false, error: "\u94FE\u4E0A\u9A8C\u8BC1\u5F02\u5E38\uFF1A" + (e.message || e) }));
   if (!v.ok) return v;
   if (reg.due == null || Math.abs(v.amount - reg.due) > 5e-3) return { ok: false, error: `\u8F6C\u8D26\u91D1\u989D ${v.amount} \u4E0E\u300C${name}\u300D\u5E94\u7F34\u7A0E\u8D39 ${reg.due == null ? "\uFF08\u65E0\u8BB0\u5F55\uFF09" : reg.due} \u4E0D\u4E00\u81F4\uFF0C\u65E0\u6CD5\u786E\u8BA4\u4E3A\u672C\u4EBA\u7684\u591A\u7F34` };
+  const inflow = await taxInflow().catch(() => []);
+  const tokenAddr = v.token_addr || Object.keys(REFUND_TOKENS).find((k) => REFUND_TOKENS[k] === v.token && /^T/.test(k));
+  const sameAmt = inflow.filter((t) => t.token_addr === tokenAddr && Math.abs(t.amount - reg.due) <= 5e-3);
+  const usedCount = sameAmt.filter((t) => (reg.hashes || []).includes(t.txid)).length;
+  if (sameAmt.length < 2) return { ok: false, error: `\u672A\u68C0\u6D4B\u5230\u91CD\u590D\u7F34\u7EB3\uFF1A\u7A0E\u8D39\u6536\u6B3E\u5730\u5740\u4E2D\u4E0E\u300C${name}\u300D\u5E94\u7F34\u91D1\u989D\u4E00\u81F4\u7684\u8F6C\u8D26\u8BB0\u5F55\u4EC5 ${sameAmt.length} \u7B14\u3002\u6309\u89C4\u5219\u987B\u6709\u4E24\u6B21\u4EE5\u4E0A\u4E0D\u540C\u8F6C\u8D26\u8BB0\u5F55\u65B9\u53EF\u5224\u5B9A\u4E3A\u91CD\u590D\u7F34\u7EB3\uFF0C\u5982\u6709\u7591\u95EE\u8BF7\u8054\u7CFB\u5E73\u53F0\u4EBA\u5DE5\u6838\u5B9E` };
   const rec = {
     id: "R" + String(REFUNDS.length + 1).padStart(3, "0"),
     txid,
@@ -84817,8 +84829,10 @@ async function refundApply(body) {
       due: reg.due,
       onchain: { time: v.ts, block: v.block, amount: v.amount, token: v.token, from: address, to: TAX_TO },
       audit_used: false,
+      dup_total: sameAmt.length,
+      dup_used: usedCount,
       used_hashes: (reg.hashes || []).length,
-      judgement: "\u8BE5\u54C8\u5E0C\u672A\u88AB\u4EFB\u4F55\u4EBA\u7684\u7A0E\u8D39\u5BA1\u6838\u5360\u7528\uFF0C\u4E14\u91D1\u989D\u4E0E\u672C\u4EBA\u5E94\u7F34\u4E00\u81F4 \u2192 \u5224\u5B9A\u4E3A\u91CD\u590D/\u591A\u7F34\u7EB3\uFF0C\u7B26\u5408\u5168\u989D\u9000\u6B3E\u6761\u4EF6"
+      judgement: `\u6309\u54C8\u5E0C\u4E0E\u5E94\u7F34\u91D1\u989D\u6838\u9A8C\uFF1A\u540C\u989D\u7F34\u7EB3\u5171 ${sameAmt.length} \u7B14\uFF08\u5176\u4E2D ${usedCount} \u7B14\u5DF2\u7528\u4E8E\u7A0E\u8D39\u5BA1\u6838\uFF09\uFF0C\u672C\u6B21\u54C8\u5E0C\u5C5E\u672A\u5360\u7528\u7684\u591A\u7F34\u7B14 \u2192 \u5224\u5B9A\u91CD\u590D\u7F34\u7EB3\uFF0C\u7B26\u5408\u5168\u989D\u9000\u6B3E\u6761\u4EF6`
     }
   };
 }

@@ -75,12 +75,7 @@
     <div id="qResult"></div>
   </div>
 
-  <div class="card">
-    <h2>全部申请公示</h2>
-    <div id="public"></div>
-  </div>
-
-  <p class="note" style="text-align:center;margin-top:18px">确权服务平台 · 退款由平台统一批量执行 · 任何索要私钥 / 要求先付费的行为均为诈骗</p>
+  <p class="note" style="text-align:center;margin-top:18px">确权服务平台 · 退款由平台统一批量执行 · 申请信息仅申请人可查，不对外公示 · 任何索要私钥 / 要求先付费的行为均为诈骗</p>
 </div>
 
 <script>
@@ -109,7 +104,6 @@ $('btnGo').onclick = async () => {
     if (!d.ok) {
       $('result').innerHTML = `<div class="card" style="background:#fdf5f4;border:1px solid #f2d8d4"><p class="bad">核验未通过：${esc(d.error || '未知原因')}</p>
         ${d.error && d.error.indexOf('重复提交') >= 0 ? '<p class="note">该哈希已有人提交过申请，可在下方「查询我的申请」中按姓名或哈希查看状态。</p>' : ''}</div>`;
-      loadPublic();
       return;
     }
     const rp = d.report || {};
@@ -131,7 +125,6 @@ $('btnGo').onclick = async () => {
         </table>
         <p class="note">请截图保存申请编号 <b>${esc(d.id)}</b>。退款执行后可在「查询我的申请」中看到已退回状态与退款哈希。请勿重复提交（同一哈希系统自动拦截）。</p>
       </div>`;
-    loadPublic();
   } catch (e) {
     $('result').innerHTML = '<p class="bad" style="margin-top:12px">提交失败：服务暂不可达，请稍后重试</p>';
   }
@@ -156,26 +149,6 @@ $('btnQ').onclick = async () => {
   }
 };
 
-async function loadPublic() {
-  const box = $('public');
-  try {
-    const d = await fetch('/api/refund/list?t=' + Date.now()).then(x => x.json());
-    if (!d.ok) throw 0;
-    const rows = (d.records || []).slice().reverse().map(r => `<tr>
-      <td class="mono">${esc(r.id)}</td><td>${esc(r.name || '')}</td>
-      <td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${short(r.txid, 10, 8)}</a></td>
-      <td><b>${fmt(r.amount)}</b></td>
-      <td>${r.status === 'paid' ? '<span class="tag done">已退回</span>' : '<span class="tag wait">待退回</span>'}</td>
-    </tr>`).join('');
-    box.innerHTML = (d.total
-      ? `<table><thead style="color:#7b8aa0"><tr><th>编号</th><th>姓名</th><th>哈希</th><th>金额</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>`
-      : '<p class="note">暂无申请记录。四要素核验通过后自动登记并在此公示。</p>')
-      + `<p class="note">共 ${d.total} 笔 · 待退回 ${d.pending} 笔 · 数据保存在平台服务端，与链上核验一致，任何人可查验。</p>`;
-  } catch (e) {
-    box.innerHTML = '<p class="note">公示暂不可达，请稍后刷新。</p>';
-  }
-}
-loadPublic();
 </script>
 </body>
 </html>

@@ -73,7 +73,6 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <p class="note">重复缴纳 / 多缴税费的退款申请已迁移至独立页面：<b>四要素核验（哈希 + 转账地址 + 金额 + 本人姓名）</b>、税费收款地址历史记录核验、重复与多缴严格审核、防重复提交、申请编号可查询。</p>
     <a href="/refund/" style="display:block;text-align:center;margin-top:12px;padding:12px;border-radius:9px;background:#1c4d8f;color:#fff;font-size:15px;font-weight:600;text-decoration:none">前往「税费多缴退款申请」页面 →</a>
     <div id="rfResult"></div>
-    <div id="rfPublic"></div>
   </div>
 
   <div class="card">
@@ -564,30 +563,6 @@ $('btnTax').onclick = async () => {
 };
 
 
-/* ---------- 退回申请公示与查询 ---------- */
-async function loadRefundList() {
-  const box = $('rfPublic');
-  if (!box) return;
-  try {
-    const d = await fetch('../api/refund/list?t=' + Date.now()).then(x => x.json());
-    if (!d.ok) throw new Error('list fail');
-    const rows = (d.records || []).slice().reverse().map(r => `<tr>
-      <td class="mono">${esc(r.id)}</td>
-      <td>${esc(r.name || '')}</td>
-      <td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${esc(r.txid.slice(0, 12))}…</a></td>
-      <td><b>${fmt(r.amount)}</b> ${esc((r.token || '').replace('（官方）', ''))}</td>
-      <td>${r.status === 'paid' ? '<span style="color:#1e8e5a">已退回</span>' : '<span style="color:#b8860b">待退回</span>'}${r.refund_txid ? `<br><a class="mono" href="https://tronscan.org/#/transaction/${esc(r.refund_txid)}" target="_blank" style="font-size:11px">退款哈希 ${esc(r.refund_txid.slice(0, 12))}…</a>` : ''}</td>
-    </tr>`).join('');
-    box.innerHTML = `<div style="margin-top:18px;padding:14px;border:1px solid #e3e8f0;border-radius:12px;background:#fafbfd">
-      <div style="font-weight:700;margin-bottom:6px">退款申请公示（共 ${d.total} 笔 · 待退回 ${d.pending} 笔）</div>
-      ${d.total ? `<table><thead><tr><th>编号</th><th>姓名</th><th>缴纳哈希</th><th>金额</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="note">暂无登记记录。四要素核验通过后即自动登记并在此公示。</p>'}
-      <p class="note">公示数据保存在平台服务端，与链上核验结果一致；任何人可随时查验。退款执行后状态更新为「已退回」并附退款哈希。同一哈希仅可提交一次，防重复提交由系统强制执行。</p>
-    </div>`;
-  } catch (e) {
-    box.innerHTML = '<div style="margin-top:18px;padding:14px;border:1px solid #e3e8f0;border-radius:12px;background:#fafbfd"><p class="note">公示服务暂不可达，请稍后刷新。</p></div>';
-  }
-}
-loadRefundList();
 
 /* ---------- 已用哈希登记表：静态快照 + 链上存证实时扫描 ---------- */
 const USED_HASH_CACHE = { at: 0, map: new Map() };
