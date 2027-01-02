@@ -65,19 +65,23 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <div style="text-align:center;color:#8a97b0;font-size:12px;margin:16px 0">—— 或 ——</div>
     <label>方式 B：粘贴交税交易哈希（TRON 主网 txid，支持多笔累计）</label>
     <textarea id="taxTx" rows="2" placeholder="每行一个 64 位交易哈希，或用逗号分隔"></textarea>
-    <div class="noticeBox"><b>【税费缴纳与核验须知】</b><br>① 使用<b>任意地址</b>缴纳均可（本人确权地址或第三方地址），平台不限制付款方。<br>② 缴纳金额须与你的应缴税费一致（<b>误差不超过 0.005 USDT</b>），请按页面计算结果精确缴纳。<br>③ 审核通过即生成完税存证，用于解除确权标记。<br>④ 缴款<b>未通过审核</b>的（金额不匹配、重复缴纳等），可在下方「税费退款申请」提交哈希与付款地址，验证正确将<b>全额原路退回</b>（由平台确权广播地址发出）。</div>
+    <div class="noticeBox"><b>【税费缴纳与核验须知】</b><br>① 使用<b>任意地址</b>缴纳均可（本人确权地址、个人钱包或交易所提币地址），平台不限制付款方。<br>② 缴纳金额须与你的应缴税费一致（<b>误差不超过 0.005 USDT</b>），请按页面计算结果精确缴纳。<br>③ 审核通过即生成完税存证，用于解除确权标记。<br>④ 缴款<b>未通过审核</b>的（金额不匹配、重复缴纳等），可在下方「税费退款申请」提交：<b>哈希 + 转账地址 + 本人姓名 + 收款地址</b>，四要素核验一致后<b>全额退回至你提交的收款地址</b>（由平台确权广播地址发出）。从交易所提币缴纳的，退回不会走原路，请务必填写你本人掌握私钥的钱包地址。</div>
     <p class="note" style="margin-top:8px">严格审核：付款方须为本人确权地址；每个哈希仅可使用一次，已用于存证的哈希会被拒绝。</p>
     <button id="btnTax" class="ghost">链上自动审核交税哈希</button>
     <div id="taxResult"></div>
     <div style="text-align:center;color:#8a97b0;font-size:12px;margin:18px 0 4px">—— 税费退款申请（未通过审核适用） ——</div>
+    <label>本人姓名（须与确权名单一致）</label>
+    <input id="rfName" placeholder="填写确权名单中的姓名" autocomplete="off" spellcheck="false">
     <label>原交易哈希（64 位）</label>
     <input id="rfTx" placeholder="粘贴向税费收款地址转账的交易哈希" autocomplete="off" spellcheck="false">
-    <label>付款地址（原付款方）</label>
+    <label>转账地址（该笔转账的付款方，交易所提币可填交易所显示的付款地址）</label>
     <input id="rfAddr" placeholder="该笔转账的付款地址（T 开头 34 位）" autocomplete="off" spellcheck="false">
-    <button id="btnRefund" class="ghost">链上验证并登记全额退回</button>
+    <label>退回收款地址（退回至此，务必填写本人掌握私钥的钱包，勿填交易所充值地址）</label>
+    <input id="rfPayout" placeholder="退回收款地址（T 开头 34 位，建议本人确权地址或个人钱包）" autocomplete="off" spellcheck="false">
+    <button id="btnRefund" class="ghost">四要素核验并登记退款申请</button>
     <div id="rfResult"></div>
     <div id="rfPublic"></div>
-    <p class="note">适用对象：缴款后未通过审核的（金额不匹配、重复缴纳等）。验证规则：该哈希须为主网成功确认的 USDT（TRC20）转账，收款地址为税费收款地址，付款方与填写地址完全一致。验证通过即符合全额退回条件，退回由平台统一以确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 原路退回，不收取任何手续费。</p>
+    <p class="note">适用对象：缴款后未通过审核的（金额不匹配、重复缴纳等）。核验规则（四要素缺一不可）：① 哈希为主网成功确认的 USDT（TRC20）转账且收款地址为税费收款地址；② 转账地址与该笔链上付款方完全一致；③ 转账金额与本人应缴税费一致（误差 ≤ 0.005）；④ 姓名在确权名单内且该哈希未被审核占用。核验通过即生成退款申请编号并公示，退回由平台统一以确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 发出至<b>你提交的收款地址</b>，不收取任何手续费。同一哈希仅可提交一次。</p>
   </div>
 
   <div class="card">
@@ -567,14 +571,18 @@ $('btnTax').onclick = async () => {
     <p class="note">审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 任意地址缴纳均可，不限制付款方；④ 缴纳金额须与应缴税费一致，误差不超过 0.005 USDT；⑤ 多笔累计不低于应缴即通过，超出应缴的部分审核不通过，可申请退款；⑥ 每个哈希仅可使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；⑦ 同一批次内重复粘贴自动去重；⑧ 港澳台及海外（无境外完税凭证）按盈利 × 1.5% 审核；已在香港完税（有凭证）按合计 1.0% 计，境内仅补缴盈利 × 0.2%；中国大陆按盈利 × 3% 审核。</p>`;
 };
 
-/* ---------- 第三方已缴 · 退回验证 ---------- */
+/* ---------- 第三方已缴 · 退款申请（四要素核验） ---------- */
 $('btnRefund').onclick = async () => {
   const A = TWAddrOk();
+  const nm = $('rfName').value.trim();
   const h = $('rfTx').value.trim().replace(/^0x/, '');
   const a = $('rfAddr').value.trim();
+  const p = $('rfPayout').value.trim();
+  if (!nm) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请填写本人姓名（须与确权名单一致）</p>'; return; }
   if (!/^[0-9a-fA-F]{64}$/.test(h)) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的 64 位交易哈希</p>'; return; }
-  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的付款地址（T 开头 34 位）</p>'; return; }
-  $('rfResult').innerHTML = '<p class="note">正在链上验证该笔转账…</p>';
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的转账地址（T 开头 34 位）</p>'; return; }
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(p)) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的退回收款地址（勿填交易所充值地址）</p>'; return; }
+  $('rfResult').innerHTML = '<p class="note">正在按四要素（哈希 / 转账地址 / 金额 / 姓名）链上核验…</p>';
   try {
     const [tx, info] = await Promise.all([
       rpc('/wallet/gettransactionbyid', { value: h }),
@@ -596,33 +604,34 @@ $('btnRefund').onclick = async () => {
     const payHex = A ? A.toHex(a).toLowerCase() : '';
     if (fromHex !== payHex) throw new Error('付款方与填写的地址不一致，请核对');
     const amt = Number(BigInt('0x' + d.slice(72, 136))) / 1e6;
-    // 服务端复核 + 落库登记（申请编号可查验）
+    // 服务端四要素复核 + 落库登记（申请编号可查验）
     let regHtml = '';
     try {
-      const reg = await fetch('../api/refund/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txid: h, address: a }) }).then(x => x.json());
+      const reg = await fetch('../api/refund/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txid: h, address: a, name: nm, payout: p }) }).then(x => x.json());
       if (reg.ok) {
         regHtml = reg.duplicate
-          ? `<p class="note">📌 ${esc(reg.message || '该哈希此前已登记')} · 申请编号 <b>${esc(reg.id)}</b> · 当前状态 <b>${esc(reg.status === 'paid' ? '已退回' : '待退回')}</b></p>`
-          : `<p class="note">📌 已正式登记退回申请 · 申请编号 <b>${esc(reg.id)}</b> · 金额 <b>${fmt(reg.amount)}</b> · 状态 <b>待退回</b>（可在下方公示区随时查验）</p>`;
+          ? `<p class="note">📌 ${esc(reg.message || '该哈希此前已提交')} · 申请编号 <b>${esc(reg.id)}</b> · 当前状态 <b>${esc(reg.status === 'paid' ? '已退回' : '待退回')}</b></p>`
+          : `<p class="note">📌 退款申请已登记 · 申请编号 <b>${esc(reg.id)}</b> · 金额 <b>${fmt(reg.amount)}</b> · 退回至 <b class="mono">${esc(p)}</b> · 状态 <b>待退回</b>（可在下方公示区随时查验）</p>`;
       } else {
-        regHtml = `<p class="note" style="color:#b06">⚠️ 服务端登记未通过：${esc(reg.error || '未知原因')}（链上验证已通过，可稍后重试登记）</p>`;
+        regHtml = `<p class="note" style="color:#b06">⚠️ 登记未通过：${esc(reg.error || '未知原因')}</p>`;
       }
     } catch (e2) {
-      regHtml = `<p class="note" style="color:#b06">⚠️ 登记服务暂不可达，请稍后重试登记</p>`;
+      regHtml = `<p class="note" style="color:#b06">⚠️ 登记服务暂不可达，请稍后重试</p>`;
     }
-    $('rfResult').innerHTML = `<div style="margin-top:12px"><span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 验证通过，符合全额退回条件</span></div>
+    $('rfResult').innerHTML = `<div style="margin-top:12px"><span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 四要素核验通过，符合全额退款条件</span></div>
       <table>
-        <tr><td>退回金额</td><td><b>${fmt(amt)}</b> USDT（全额）</td></tr>
-        <tr><td>退回至</td><td class="mono">${a}</td></tr>
-        <tr><td>退回发起方</td><td class="mono">TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z（确权广播地址）</td></tr>
+        <tr><td>申请人</td><td><b>${esc(nm)}</b></td></tr>
+        <tr><td>退款金额</td><td><b>${fmt(amt)}</b> USDT（全额）</td></tr>
+        <tr><td>退回至</td><td class="mono">${p}</td></tr>
+        <tr><td>退款发起方</td><td class="mono">TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z（确权广播地址）</td></tr>
         <tr><td>交易哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${h}" target="_blank">${h}</a></td></tr>
         <tr><td>区块</td><td>#${info.blockNumber}</td></tr>
       </table>
       ${regHtml}
-      <p class="note">退回由平台统一批量执行、原路退回，不收取任何手续费；到账前请勿重复提交，也请勿听信任何要求你先付费才能退回的说辞。</p>`;
+      <p class="note">退款由平台统一批量执行、退至你提交的收款地址，不收取任何手续费；到账前请勿重复提交，也请勿听信任何要求你先付费才能退款的说辞。</p>`;
     loadRefundList();
   } catch (e) {
-    $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">验证未通过：' + esc(e.message || e) + '</p>';
+    $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">核验未通过：' + esc(e.message || e) + '</p>';
   }
 };
 
@@ -635,15 +644,15 @@ async function loadRefundList() {
     if (!d.ok) throw new Error('list fail');
     const rows = (d.records || []).slice().reverse().map(r => `<tr>
       <td class="mono">${esc(r.id)}</td>
+      <td>${esc(r.name || '')}</td>
       <td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${esc(r.txid.slice(0, 12))}…</a></td>
-      <td class="mono">${esc(r.address.slice(0, 10))}…${esc(r.address.slice(-6))}</td>
       <td><b>${fmt(r.amount)}</b> ${esc((r.token || '').replace('（官方）', ''))}</td>
-      <td>${r.status === 'paid' ? '<span style="color:#1e8e5a">已退回</span>' : '<span style="color:#b8860b">待退回</span>'}${r.refund_txid ? `<br><a class="mono" href="https://tronscan.org/#/transaction/${esc(r.refund_txid)}" target="_blank" style="font-size:11px">退回哈希 ${esc(r.refund_txid.slice(0, 12))}…</a>` : ''}</td>
+      <td>${r.status === 'paid' ? '<span style="color:#1e8e5a">已退回</span>' : '<span style="color:#b8860b">待退回</span>'}${r.refund_txid ? `<br><a class="mono" href="https://tronscan.org/#/transaction/${esc(r.refund_txid)}" target="_blank" style="font-size:11px">退款哈希 ${esc(r.refund_txid.slice(0, 12))}…</a>` : ''}</td>
     </tr>`).join('');
     box.innerHTML = `<div style="margin-top:18px;padding:14px;border:1px solid #e3e8f0;border-radius:12px;background:#fafbfd">
-      <div style="font-weight:700;margin-bottom:6px">退回申请公示（共 ${d.total} 笔 · 待退回 ${d.pending} 笔）</div>
-      ${d.total ? `<table><thead><tr><th>编号</th><th>缴纳哈希</th><th>付款地址</th><th>金额</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="note">暂无登记记录。验证通过后即自动登记并在此公示。</p>'}
-      <p class="note">公示数据保存在平台服务端，与链上验证结果一致；任何人可随时查验。退回执行后状态更新为「已退回」并附退回哈希。</p>
+      <div style="font-weight:700;margin-bottom:6px">退款申请公示（共 ${d.total} 笔 · 待退回 ${d.pending} 笔）</div>
+      ${d.total ? `<table><thead><tr><th>编号</th><th>姓名</th><th>缴纳哈希</th><th>金额</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>` : '<p class="note">暂无登记记录。四要素核验通过后即自动登记并在此公示。</p>'}
+      <p class="note">公示数据保存在平台服务端，与链上核验结果一致；任何人可随时查验。退款执行后状态更新为「已退回」并附退款哈希。同一哈希仅可提交一次，防重复提交由系统强制执行。</p>
     </div>`;
   } catch (e) {
     box.innerHTML = '<div style="margin-top:18px;padding:14px;border:1px solid #e3e8f0;border-radius:12px;background:#fafbfd"><p class="note">公示服务暂不可达，请稍后刷新。</p></div>';

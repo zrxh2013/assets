@@ -19,6 +19,7 @@ mkdir -p "$OUT/public/verify" "$OUT/public/transfer" "$OUT/data"
 cp "$WS/index.html" "$OUT/public/verify/index.html"
 cp "$WS/transfer-apply/index.html" "$WS/transfer-apply/badge-quequan.svg" "$OUT/public/transfer/"
 cp "$RT/data/redeem-addresses.json" "$OUT/data/redeem-addresses.json"
+cp "$RT/data/paid-registry.json" "$OUT/data/paid-registry.json"
 
 cd "$OUT"
 sh build.sh

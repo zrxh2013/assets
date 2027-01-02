@@ -7,6 +7,7 @@ const path = require('path');
 const STATIC_DATA = path.join(__dirname, 'data');                    // 随包分发的静态映射
 const RUNTIME_DIR = process.env.LEDGER_DATA_DIR || '/tmp/ledger-data'; // 运行时账本（部署不触碰；丢失后从链上重放自愈）
 const MAP_FILE = path.join(STATIC_DATA, 'redeem-addresses.json');
+const PAID_REG_FILE = path.join(STATIC_DATA, 'paid-registry.json');
 const DB_FILE = path.join(RUNTIME_DIR, 'ledger.json');
 const BIND_FILE = path.join(RUNTIME_DIR, 'bindings.json');
 const REFUND_FILE = path.join(RUNTIME_DIR, 'refunds.json');
@@ -28,7 +29,8 @@ const REFUND_TOKENS = {
   '415c6e91faef75ff507e64d0914ac1cf71c5bc9258': 'USD Token'
 };
 
-let MAP = [], BY_ADDR = {}, DB = null, BIND = {}, REFUNDS = [];
+let MAP = [], BY_ADDR = {}, DB = null, BIND = {}, REFUNDS = [], PAID_REG = {};
+try { PAID_REG = require('./data/paid-registry.json'); } catch (e) { PAID_REG = {}; }   // esbuild 打包时内嵌，避免运行时文件依赖
 let tw = null;                                                     // 惰性加载 tronweb（仅本地签名）
 
 loadState();                                                       // 模块加载即初始化 DB（文件缺失时为空账本）
@@ -49,39 +51,62 @@ function saveBind() {
 function loadRefunds() {
   try { REFUNDS = JSON.parse(fs.readFileSync(REFUND_FILE, 'utf8')); } catch (e) { REFUNDS = []; }
   if (!Array.isArray(REFUNDS)) REFUNDS = [];
+  if (!Object.keys(PAID_REG).length) {
+    try { PAID_REG = JSON.parse(fs.readFileSync(PAID_REG_FILE, 'utf8')); } catch (e) { void e; }
+  }
 }
 function saveRefunds() {
   try { const t = REFUND_FILE + '.tmp'; fs.writeFileSync(t, JSON.stringify(REFUNDS, null, 1)); fs.renameSync(t, REFUND_FILE); }
   catch (e) { console.error('[refund] 写盘失败:', e.message); }
 }
 
-// ---------- 原路退回登记（服务端链上复核 + 公示） ----------
+// ---------- 退回申请（严格四要素：哈希 + 转账地址 + 金额 + 本人姓名；退回至申请人提交的收款地址） ----------
 async function verifyRefundTx(txid, address) {
   if (!/^[0-9a-fA-F]{64}$/.test(txid)) return { ok: false, error: '交易哈希格式不正确' };
-  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return { ok: false, error: '付款地址格式不正确' };
-  const url = `https://api.trongrid.io/v1/transactions/${txid}`;
-  const d = await getJson(url).catch(() => null);
-  const tx = d && d.success && Array.isArray(d.data) && d.data[0];
-  if (!tx || !tx.txID && !tx.raw_data) return { ok: false, error: '节点未返回该交易，请核对哈希' };
-  const confirmed = !!tx.blockNumber;
-  const ret0 = (tx.ret && tx.ret[0]) || {};
-  const status = confirmed ? (ret0.contractRet || 'SUCCESS') : '待确认';
-  if (status !== 'SUCCESS' || !confirmed) return { ok: false, error: '交易未成功或未确认，暂不符合退回条件' };
-  const c = tx.raw_data && tx.raw_data.contract && tx.raw_data.contract[0];
-  if (!c || c.type !== 'TriggerSmartContract') return { ok: false, error: '不是 TRC20 转账交易' };
-  const v = c.parameter.value;
-  const dHex = v.data || '';
-  if (dHex.slice(0, 8) !== 'a9059cbb') return { ok: false, error: '不是 TRC20 transfer 转账' };
-  const tokenName = REFUND_TOKENS[v.contract_address];
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return { ok: false, error: '转账地址格式不正确' };
+  // 在转账地址的 TRC20 流水中检索该哈希（only_confirmed：出现即已上链且转账成功）
+  let hit = null, fp = '';
+  for (let page = 0; page < 6 && !hit; page++) {
+    const url = `https://api.trongrid.io/v1/accounts/${address}/transactions/trc20?limit=200&only_confirmed=true${fp ? '&fingerprint=' + encodeURIComponent(fp) : ''}`;
+    const d = await getJson(url).catch(() => null);
+    if (!d || !d.success || !Array.isArray(d.data)) return { ok: false, error: '链上查询失败，请稍后重试' };
+    for (const t of d.data) if ((t.transaction_id || '').toLowerCase() === txid) { hit = t; break; }
+    fp = d.meta && d.meta.fingerprint;
+    if (!fp) break;
+  }
+  if (!hit) return { ok: false, error: '该地址的链上记录中未找到此哈希的转账，请核对哈希与转账地址' };
+  if (hit.to !== TAX_TO) return { ok: false, error: '该笔转账的收款地址不是税费收款地址' };
+  const tokenName = REFUND_TOKENS[hit.token_info && hit.token_info.address];
   if (!tokenName) return { ok: false, error: '非 USDT 代币转账' };
-  const toHex = ('41' + dHex.slice(32, 72)).toLowerCase();
-  if (toHex !== TAX_TO_HEX) return { ok: false, error: '收款地址不是税费收款地址' };
-  const fromHex = (v.owner_address || '').toLowerCase();
-  await signer();
-  const payHex = tw.address.toHex(address).toLowerCase();
-  if (fromHex !== payHex) return { ok: false, error: '付款方与填写的地址不一致' };
-  const amount = Number(BigInt('0x' + dHex.slice(72, 136))) / 1e6;
-  return { ok: true, amount, token: tokenName, block: tx.blockNumber, ts: tx.raw_data.timestamp || Date.now() };
+  const amount = Number(hit.value) / 1e6;
+  if (hit.from !== address) return { ok: false, error: '转账地址与链上付款方不一致' };
+  return { ok: true, amount, token: tokenName, block: hit.block_number, ts: hit.block_timestamp };
+}
+
+async function refundApply(body) {
+  const txid = String((body && body.txid) || '').trim().replace(/^0x/, '').toLowerCase();
+  const address = String((body && body.address) || '').trim();
+  const name = String((body && body.name) || '').trim();
+  const payout = String((body && body.payout) || '').trim();
+  if (!name) return { ok: false, error: '请填写本人姓名' };
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(payout)) return { ok: false, error: '退回收款地址格式不正确（T 开头 34 位）' };
+  const reg = PAID_REG[name];
+  if (!reg) return { ok: false, error: '姓名不在确权名单中，无法办理退回' };
+  const dup = REFUNDS.find(r => r.txid === txid);
+  if (dup) return { ok: true, duplicate: true, id: dup.id, status: dup.status, amount: dup.amount, message: '该哈希此前已提交过退回申请，请勿重复提交' };
+  if ((reg.hashes || []).includes(txid)) return { ok: false, error: '该哈希已用于你的税费审核通过，不属于多缴，不能申请退回' };
+  const v = await verifyRefundTx(txid, address).catch(e => ({ ok: false, error: '链上验证异常：' + (e.message || e) }));
+  if (!v.ok) return v;
+  if (reg.due == null || Math.abs(v.amount - reg.due) > 0.005) return { ok: false, error: `转账金额 ${v.amount} 与「${name}」应缴税费 ${reg.due == null ? '（无记录）' : reg.due} 不一致，无法确认为本人的多缴` };
+  const rec = {
+    id: 'R' + String(REFUNDS.length + 1).padStart(3, '0'),
+    txid, address, name, no: reg.no, payout, amount: v.amount, token: v.token, block: v.block,
+    ts: Date.now(), onchain_ts: v.ts, status: 'pending',
+    note: '退回至申请人提交的收款地址，由平台统一批量执行，不收取任何手续费'
+  };
+  REFUNDS.push(rec); saveRefunds();
+  console.log('[refund] 退回申请', rec.id, name, payout, v.amount, v.token);
+  return { ok: true, id: rec.id, amount: rec.amount, token: rec.token, status: rec.status, payout };
 }
 
 function getJson(url) {
@@ -340,37 +365,24 @@ function handleLedger(req, res, pathname, query, body) {
   }
 
   if (pathname === '/api/refund/apply' && req.method === 'POST') {
-    (async () => {
-      const txid = String((body && body.txid) || '').trim().replace(/^0x/, '');
-      const address = String((body && body.address) || '').trim();
-      const dup = REFUNDS.find(r => r.txid === txid);
-      if (dup) return json(200, { ok: true, duplicate: true, id: dup.id, status: dup.status, amount: dup.amount, message: '该哈希此前已登记退回，请勿重复提交' });
-      const v = await verifyRefundTx(txid, address).catch(e => ({ ok: false, error: '链上验证异常：' + (e.message || e) }));
-      if (!v.ok) return json(200, { ok: false, error: v.error });
-      const rec = {
-        id: 'R' + String(REFUNDS.length + 1).padStart(3, '0'),
-        txid, address, amount: v.amount, token: v.token, block: v.block,
-        ts: Date.now(), onchain_ts: v.ts, status: 'pending', note: '退回由平台统一批量执行、原路退回，不收取任何手续费'
-      };
-      REFUNDS.push(rec); saveRefunds();
-      console.log('[refund] 登记退回申请', rec.id, address, v.amount, v.token);
-      return json(200, { ok: true, id: rec.id, amount: rec.amount, token: rec.token, status: rec.status });
-    })().catch(e => { if (!res.headersSent) json(500, { ok: false, error: 'internal error' }); });
+    refundApply(body).then(r => json(200, r)).catch(e => { console.error('[refund] apply 异常:', e.message); if (!res.headersSent) json(500, { ok: false, error: 'internal error' }); });
     return;
   }
 
   if (pathname === '/api/refund/list') {
-    return json(200, { ok: true, total: REFUNDS.length, pending: REFUNDS.filter(r => r.status === 'pending').length, records: REFUNDS.map(r => ({ id: r.id, txid: r.txid, address: r.address, amount: r.amount, token: r.token, status: r.status, ts: r.ts, refund_txid: r.refund_txid || '' })) });
+    return json(200, { ok: true, total: REFUNDS.length, pending: REFUNDS.filter(r => r.status === 'pending').length, records: REFUNDS.map(r => ({ id: r.id, txid: r.txid, name: r.name, amount: r.amount, token: r.token, status: r.status, ts: r.ts, refund_txid: r.refund_txid || '' })) });
   }
 
   if (pathname === '/api/refund/query') {
-    const txid = (query.get('txid') || '').trim().replace(/^0x/, '');
+    const txid = (query.get('txid') || '').trim().replace(/^0x/, '').toLowerCase();
     const address = (query.get('address') || '').trim();
+    const name = (query.get('name') || '').trim();
     let hits = [];
     if (txid) hits = REFUNDS.filter(r => r.txid === txid);
-    else if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) hits = REFUNDS.filter(r => r.address === address);
-    else return json(200, { ok: false, error: '请提供交易哈希或付款地址' });
-    return json(200, { ok: true, total: hits.length, records: hits.map(r => ({ id: r.id, txid: r.txid, amount: r.amount, token: r.token, status: r.status, ts: r.ts, refund_txid: r.refund_txid || '' })) });
+    else if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) hits = REFUNDS.filter(r => r.address === address || r.payout === address);
+    else if (name) hits = REFUNDS.filter(r => r.name === name);
+    else return json(200, { ok: false, error: '请提供交易哈希、转账地址或姓名' });
+    return json(200, { ok: true, total: hits.length, records: hits.map(r => ({ id: r.id, txid: r.txid, amount: r.amount, token: r.token, status: r.status, ts: r.ts, payout: r.payout, refund_txid: r.refund_txid || '' })) });
   }
 
   json(404, { ok: false, error: 'not found' });
