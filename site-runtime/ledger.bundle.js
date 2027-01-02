@@ -84656,6 +84656,7 @@ var PAID_REG_FILE = path.join(STATIC_DATA, "paid-registry.json");
 var DB_FILE = path.join(RUNTIME_DIR, "ledger.json");
 var BIND_FILE = path.join(RUNTIME_DIR, "bindings.json");
 var REFUND_FILE = path.join(RUNTIME_DIR, "refunds.json");
+var REFUND_PKG_FILE = path.join(STATIC_DATA, "refunds.json");
 var CONTRACT = "TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM";
 var POINT_CONTRACT = process.env.POINT_CONTRACT || "";
 var OWNER = process.env.TRON_KEY || "";
@@ -84721,6 +84722,13 @@ function loadRefunds() {
     REFUNDS = [];
   }
   if (!Array.isArray(REFUNDS)) REFUNDS = [];
+  if (!REFUNDS.length) {
+    try {
+      const pkg = JSON.parse(fs.readFileSync(REFUND_PKG_FILE, "utf8"));
+      if (Array.isArray(pkg)) REFUNDS = pkg;
+    } catch (e) {
+    }
+  }
   if (!Object.keys(PAID_REG).length) {
     try {
       PAID_REG = JSON.parse(fs.readFileSync(PAID_REG_FILE, "utf8"));
@@ -84793,7 +84801,23 @@ async function refundApply(body) {
   REFUNDS.push(rec);
   saveRefunds();
   console.log("[refund] \u9000\u56DE\u7533\u8BF7", rec.id, name, payout, v.amount, v.token);
-  return { ok: true, id: rec.id, amount: rec.amount, token: rec.token, status: rec.status, payout };
+  return {
+    ok: true,
+    id: rec.id,
+    amount: rec.amount,
+    token: rec.token,
+    status: rec.status,
+    payout,
+    report: {
+      name,
+      no: reg.no,
+      due: reg.due,
+      onchain: { time: v.ts, block: v.block, amount: v.amount, token: v.token, from: address, to: TAX_TO },
+      audit_used: false,
+      used_hashes: (reg.hashes || []).length,
+      judgement: "\u8BE5\u54C8\u5E0C\u672A\u88AB\u4EFB\u4F55\u4EBA\u7684\u7A0E\u8D39\u5BA1\u6838\u5360\u7528\uFF0C\u4E14\u91D1\u989D\u4E0E\u672C\u4EBA\u5E94\u7F34\u4E00\u81F4 \u2192 \u5224\u5B9A\u4E3A\u91CD\u590D/\u591A\u7F34\u7EB3\uFF0C\u7B26\u5408\u5168\u989D\u9000\u6B3E\u6761\u4EF6"
+    }
+  };
 }
 function getJson(url) {
   return new Promise((resolve, reject) => {

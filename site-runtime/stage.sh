@@ -14,12 +14,13 @@ chmod 755 "$OUT/build.sh" "$OUT/run.sh"
 
 cp "$MQ/index.html" "$MQ/app.js" "$MQ/404.html" "$MQ/TronWeb.js" "$MQ/share-links.js" \
    "$MQ/robots.txt" "$MQ/sitemap.xml" "$MQ/used-hashes.json" "$MQ/badge-quequan.svg" "$OUT/public/"
-cp -R "$MQ/apply" "$MQ/import" "$MQ/receipt" "$MQ/tax-apply" "$MQ/entry" "$MQ/query" "$MQ/watch" "$MQ/wx" "$MQ/wx-bind" "$MQ/u" "$MQ/chat" "$MQ/reserve" "$OUT/public/"
+cp -R "$MQ/apply" "$MQ/import" "$MQ/receipt" "$MQ/tax-apply" "$MQ/entry" "$MQ/query" "$MQ/watch" "$MQ/wx" "$MQ/wx-bind" "$MQ/u" "$MQ/chat" "$MQ/reserve" "$MQ/refund" "$OUT/public/"
 mkdir -p "$OUT/public/verify" "$OUT/public/transfer" "$OUT/data"
 cp "$WS/index.html" "$OUT/public/verify/index.html"
 cp "$WS/transfer-apply/index.html" "$WS/transfer-apply/badge-quequan.svg" "$OUT/public/transfer/"
 cp "$RT/data/redeem-addresses.json" "$OUT/data/redeem-addresses.json"
 cp "$RT/data/paid-registry.json" "$OUT/data/paid-registry.json"
+cp "$RT/data/refunds.json" "$OUT/data/refunds.json"
 
 cd "$OUT"
 sh build.sh

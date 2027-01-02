@@ -11,6 +11,7 @@ const PAID_REG_FILE = path.join(STATIC_DATA, 'paid-registry.json');
 const DB_FILE = path.join(RUNTIME_DIR, 'ledger.json');
 const BIND_FILE = path.join(RUNTIME_DIR, 'bindings.json');
 const REFUND_FILE = path.join(RUNTIME_DIR, 'refunds.json');
+const REFUND_PKG_FILE = path.join(STATIC_DATA, 'refunds.json');   // 随包分发：跨部署兜底恢复
 
 const CONTRACT = 'TUfrSxMdGiipE8yM7JMfXsNfdSPdQ8JjYM';            // 确权结算代币（监听对象）
 const POINT_CONTRACT = process.env.POINT_CONTRACT || '';           // 积分代币合约（部署后配置）
@@ -51,6 +52,12 @@ function saveBind() {
 function loadRefunds() {
   try { REFUNDS = JSON.parse(fs.readFileSync(REFUND_FILE, 'utf8')); } catch (e) { REFUNDS = []; }
   if (!Array.isArray(REFUNDS)) REFUNDS = [];
+  if (!REFUNDS.length) {                       // 运行时为空（实例重建）→ 随包登记数据兜底恢复
+    try {
+      const pkg = JSON.parse(fs.readFileSync(REFUND_PKG_FILE, 'utf8'));
+      if (Array.isArray(pkg)) REFUNDS = pkg;
+    } catch (e) { void e; }
+  }
   if (!Object.keys(PAID_REG).length) {
     try { PAID_REG = JSON.parse(fs.readFileSync(PAID_REG_FILE, 'utf8')); } catch (e) { void e; }
   }
@@ -106,7 +113,16 @@ async function refundApply(body) {
   };
   REFUNDS.push(rec); saveRefunds();
   console.log('[refund] 退回申请', rec.id, name, payout, v.amount, v.token);
-  return { ok: true, id: rec.id, amount: rec.amount, token: rec.token, status: rec.status, payout };
+  return {
+    ok: true, id: rec.id, amount: rec.amount, token: rec.token, status: rec.status, payout,
+    report: {
+      name, no: reg.no, due: reg.due,
+      onchain: { time: v.ts, block: v.block, amount: v.amount, token: v.token, from: address, to: TAX_TO },
+      audit_used: false,
+      used_hashes: (reg.hashes || []).length,
+      judgement: '该哈希未被任何人的税费审核占用，且金额与本人应缴一致 → 判定为重复/多缴纳，符合全额退款条件'
+    }
+  };
 }
 
 function getJson(url) {

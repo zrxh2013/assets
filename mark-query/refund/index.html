@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>税费多缴退款申请 · 确权服务平台</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif; background:#f0f3f8; color:#1c2b3a; padding:18px 12px 60px; }
+  .wrap { max-width:720px; margin:0 auto; }
+  .hd { text-align:center; padding:18px 0 6px; }
+  .hd h1 { font-size:21px; letter-spacing:1px; }
+  .hd p { color:#8a97b0; font-size:12.5px; margin-top:6px; }
+  .card { background:#fff; border-radius:14px; padding:20px 18px; margin-top:16px; box-shadow:0 1px 4px rgba(20,40,80,.06); }
+  .card h2 { font-size:15.5px; margin-bottom:12px; color:#1c4d8f; }
+  label { display:block; font-size:13px; color:#4a5a70; margin:12px 0 5px; }
+  input, textarea { width:100%; padding:11px 12px; border:1px solid #d9e1ec; border-radius:9px; font-size:14px; font-family:inherit; outline:none; }
+  input:focus { border-color:#1c4d8f; }
+  button { width:100%; margin-top:16px; padding:12px; border:none; border-radius:9px; background:#1c4d8f; color:#fff; font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; }
+  button:active { opacity:.85; }
+  .note { font-size:12.5px; color:#7b8aa0; line-height:1.75; margin-top:10px; }
+  .bad { color:#c0392b; font-size:13px; line-height:1.7; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
+  td { padding:7px 6px; border-bottom:1px solid #eef2f7; vertical-align:top; word-break:break-all; }
+  td:first-child { color:#7b8aa0; width:104px; white-space:nowrap; }
+  .mono { font-family:Menlo,Consolas,monospace; font-size:12px; }
+  .ok { display:inline-block; background:#e8f7ef; color:#1e8e5a; padding:4px 12px; border-radius:20px; font-size:13px; font-weight:600; }
+  .step { display:flex; gap:8px; align-items:flex-start; padding:6px 0; font-size:13px; line-height:1.6; }
+  .step .ic { flex:none; width:20px; text-align:center; }
+  a { color:#1c4d8f; text-decoration:none; }
+  .tag { display:inline-block; padding:2px 9px; border-radius:12px; font-size:12px; font-weight:600; }
+  .tag.wait { background:#fdf3e0; color:#b8860b; }
+  .tag.done { background:#e8f7ef; color:#1e8e5a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <h1>税费多缴退款申请</h1>
+    <p>适用于重复缴纳 / 多缴纳的税费退回 · 全额退回 · 零手续费</p>
+  </div>
+
+  <div class="card">
+    <h2>提交退款申请（四要素核验）</h2>
+    <label>① 本人姓名（须与确权名单一致）</label>
+    <input id="fName" placeholder="确权名单中的姓名" autocomplete="off" spellcheck="false">
+    <label>② 缴纳交易哈希（64 位）</label>
+    <input id="fTx" placeholder="粘贴向税费收款地址转账的交易哈希" autocomplete="off" spellcheck="false">
+    <label>③ 转账地址（该笔转账的付款方，交易所提币可填交易所显示的付款地址）</label>
+    <input id="fAddr" placeholder="T 开头 34 位" autocomplete="off" spellcheck="false">
+    <label>④ 退回收款地址（务必填写本人掌握私钥的钱包，勿填交易所充值地址）</label>
+    <input id="fPayout" placeholder="退回至此地址，建议本人确权地址或个人钱包" autocomplete="off" spellcheck="false">
+    <button id="btnGo">核验税费收款地址记录并提交申请</button>
+    <div id="result"></div>
+    <p class="note">核验规则（全部通过才受理）：<br>
+    ① 该哈希在税费收款地址链上历史记录中真实存在且转账成功；<br>
+    ② 转账地址与该笔链上付款方完全一致；<br>
+    ③ 转账金额与本人应缴税费一致（误差 ≤ 0.005 USDT），判定为重复 / 多缴纳；<br>
+    ④ 姓名在确权名单内，且该哈希<b>未被税费审核占用</b>（已用于完税的哈希不能退）。<br>
+    防重复：同一哈希全局仅可提交一次，系统强制拦截；退回由确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 统一发出至你提交的收款地址。</p>
+  </div>
+
+  <div class="card">
+    <h2>查询我的申请</h2>
+    <label>按姓名或按哈希查询</label>
+    <input id="qKey" placeholder="输入本人姓名，或缴纳交易哈希" autocomplete="off" spellcheck="false">
+    <button id="btnQ" style="background:#5a7ca6">查询申请状态</button>
+    <div id="qResult"></div>
+  </div>
+
+  <div class="card">
+    <h2>全部申请公示</h2>
+    <div id="public"></div>
+  </div>
+
+  <p class="note" style="text-align:center;margin-top:18px">确权服务平台 · 退款由平台统一批量执行 · 任何索要私钥 / 要求先付费的行为均为诈骗</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n).toLocaleString('zh-CN', { maximumFractionDigits: 3 });
+const short = (s, a, b) => esc(String(s || '').slice(0, a)) + '…' + esc(String(s || '').slice(-b));
+
+$('btnGo').onclick = async () => {
+  const name = $('fName').value.trim();
+  const txid = $('fTx').value.trim().replace(/^0x/, '');
+  const address = $('fAddr').value.trim();
+  const payout = $('fPayout').value.trim();
+  if (!name) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请填写本人姓名</p>';
+  if (!/^[0-9a-fA-F]{64}$/.test(txid)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的 64 位交易哈希</p>';
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(address)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的转账地址</p>';
+  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(payout)) return $('result').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的退回收款地址（勿填交易所充值地址）</p>';
+  $('result').innerHTML = '<p class="note">正在核验税费收款地址历史记录（哈希 / 转账地址 / 金额 / 姓名 / 是否重复申请）…</p>';
+  try {
+    const d = await fetch('/api/refund/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txid, address, name, payout }) }).then(x => x.json());
+    if (!d.ok) {
+      $('result').innerHTML = `<div class="card" style="background:#fdf5f4;border:1px solid #f2d8d4"><p class="bad">核验未通过：${esc(d.error || '未知原因')}</p>
+        ${d.error && d.error.indexOf('重复提交') >= 0 ? '<p class="note">该哈希已有人提交过申请，可在下方「查询我的申请」中按姓名或哈希查看状态。</p>' : ''}</div>`;
+      loadPublic();
+      return;
+    }
+    const rp = d.report || {};
+    const oc = rp.onchain || {};
+    const t = oc.time ? new Date(oc.time).toLocaleString('zh-CN', { hour12: false }) : '';
+    $('result').innerHTML = `
+      <div class="card" style="background:#f4faf6;border:1px solid #d5ecdd;margin-top:14px">
+        <p style="margin-bottom:8px"><span class="ok">✅ 核验通过 · 已受理</span></p>
+        <table>
+          <tr><td>申请编号</td><td><b>${esc(d.id)}</b></td></tr>
+          <tr><td>申请人</td><td><b>${esc(rp.name || name)}</b>（名单序号 #${esc(rp.no || '-')})</td></tr>
+          <tr><td>链上入账记录</td><td class="mono">${t}<br>区块 #${esc(oc.block || '-')} · <a href="https://tronscan.org/#/transaction/${esc(txid)}" target="_blank">${short(txid, 14, 10)}</a></td></tr>
+          <tr><td>入账明细</td><td>${fmt(oc.amount || d.amount)} ${esc(oc.token || d.token)} → 税费收款地址<br>付款方 <span class="mono">${esc(address)}</span></td></tr>
+          <tr><td>应缴税费</td><td><b>${fmt(rp.due)}</b> USDT · 已用审核哈希 ${rp.used_hashes || 0} 笔</td></tr>
+          <tr><td>重复缴判定</td><td>${esc(rp.judgement || '-')}</td></tr>
+          <tr><td>退回金额</td><td><b>${fmt(d.amount)}</b> ${esc(d.token)}（全额，零手续费）</td></tr>
+          <tr><td>退回至</td><td class="mono">${esc(d.payout || payout)}</td></tr>
+          <tr><td>当前状态</td><td><span class="tag wait">待退回 · 平台统一批量执行</span></td></tr>
+        </table>
+        <p class="note">请截图保存申请编号 <b>${esc(d.id)}</b>。退款执行后可在「查询我的申请」中看到已退回状态与退款哈希。请勿重复提交（同一哈希系统自动拦截）。</p>
+      </div>`;
+    loadPublic();
+  } catch (e) {
+    $('result').innerHTML = '<p class="bad" style="margin-top:12px">提交失败：服务暂不可达，请稍后重试</p>';
+  }
+};
+
+$('btnQ').onclick = async () => {
+  const k = $('qKey').value.trim();
+  if (!k) return $('qResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入姓名或哈希</p>';
+  const isHash = /^[0-9a-fA-F]{64}$/.test(k.replace(/^0x/, ''));
+  const url = isHash ? '/api/refund/query?txid=' + encodeURIComponent(k.replace(/^0x/, '')) : '/api/refund/query?name=' + encodeURIComponent(k);
+  try {
+    const d = await fetch(url).then(x => x.json());
+    if (!d.ok || !d.total) return $('qResult').innerHTML = '<p class="note" style="margin-top:12px">未查询到申请记录。</p>';
+    $('qResult').innerHTML = '<table style="margin-top:12px">' + d.records.map(r => `
+      <tr><td>编号</td><td><b>${esc(r.id)}</b></td></tr>
+      <tr><td>哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${short(r.txid, 14, 10)}</a></td></tr>
+      <tr><td>金额</td><td><b>${fmt(r.amount)}</b> ${esc((r.token || '').replace('（官方）', ''))}</td></tr>
+      <tr><td>退回至</td><td class="mono">${esc(r.payout || '-')}</td></tr>
+      <tr><td>状态</td><td>${r.status === 'paid' ? `<span class="tag done">已退回</span>${r.refund_txid ? ` <a class="mono" href="https://tronscan.org/#/transaction/${esc(r.refund_txid)}" target="_blank" style="font-size:11px">退款哈希 ${short(r.refund_txid, 10, 8)}</a>` : ''}` : '<span class="tag wait">待退回</span>'}</td></tr>`).join('') + '</table>';
+  } catch (e) {
+    $('qResult').innerHTML = '<p class="bad" style="margin-top:12px">查询失败，请稍后重试</p>';
+  }
+};
+
+async function loadPublic() {
+  const box = $('public');
+  try {
+    const d = await fetch('/api/refund/list?t=' + Date.now()).then(x => x.json());
+    if (!d.ok) throw 0;
+    const rows = (d.records || []).slice().reverse().map(r => `<tr>
+      <td class="mono">${esc(r.id)}</td><td>${esc(r.name || '')}</td>
+      <td class="mono"><a href="https://tronscan.org/#/transaction/${esc(r.txid)}" target="_blank">${short(r.txid, 10, 8)}</a></td>
+      <td><b>${fmt(r.amount)}</b></td>
+      <td>${r.status === 'paid' ? '<span class="tag done">已退回</span>' : '<span class="tag wait">待退回</span>'}</td>
+    </tr>`).join('');
+    box.innerHTML = (d.total
+      ? `<table><thead style="color:#7b8aa0"><tr><th>编号</th><th>姓名</th><th>哈希</th><th>金额</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>`
+      : '<p class="note">暂无申请记录。四要素核验通过后自动登记并在此公示。</p>')
+      + `<p class="note">共 ${d.total} 笔 · 待退回 ${d.pending} 笔 · 数据保存在平台服务端，与链上核验一致，任何人可查验。</p>`;
+  } catch (e) {
+    box.innerHTML = '<p class="note">公示暂不可达，请稍后刷新。</p>';
+  }
+}
+loadPublic();
+</script>
+</body>
+</html>

@@ -70,18 +70,10 @@ footer{text-align:center;font-size:12px;color:#8a97b0;padding:20px}
     <button id="btnTax" class="ghost">链上自动审核交税哈希</button>
     <div id="taxResult"></div>
     <div style="text-align:center;color:#8a97b0;font-size:12px;margin:18px 0 4px">—— 税费退款申请（未通过审核适用） ——</div>
-    <label>本人姓名（须与确权名单一致）</label>
-    <input id="rfName" placeholder="填写确权名单中的姓名" autocomplete="off" spellcheck="false">
-    <label>原交易哈希（64 位）</label>
-    <input id="rfTx" placeholder="粘贴向税费收款地址转账的交易哈希" autocomplete="off" spellcheck="false">
-    <label>转账地址（该笔转账的付款方，交易所提币可填交易所显示的付款地址）</label>
-    <input id="rfAddr" placeholder="该笔转账的付款地址（T 开头 34 位）" autocomplete="off" spellcheck="false">
-    <label>退回收款地址（退回至此，务必填写本人掌握私钥的钱包，勿填交易所充值地址）</label>
-    <input id="rfPayout" placeholder="退回收款地址（T 开头 34 位，建议本人确权地址或个人钱包）" autocomplete="off" spellcheck="false">
-    <button id="btnRefund" class="ghost">四要素核验并登记退款申请</button>
+    <p class="note">重复缴纳 / 多缴税费的退款申请已迁移至独立页面：<b>四要素核验（哈希 + 转账地址 + 金额 + 本人姓名）</b>、税费收款地址历史记录核验、重复与多缴严格审核、防重复提交、申请编号可查询。</p>
+    <a href="/refund/" style="display:block;text-align:center;margin-top:12px;padding:12px;border-radius:9px;background:#1c4d8f;color:#fff;font-size:15px;font-weight:600;text-decoration:none">前往「税费多缴退款申请」页面 →</a>
     <div id="rfResult"></div>
     <div id="rfPublic"></div>
-    <p class="note">适用对象：缴款后未通过审核的（金额不匹配、重复缴纳等）。核验规则（四要素缺一不可）：① 哈希为主网成功确认的 USDT（TRC20）转账且收款地址为税费收款地址；② 转账地址与该笔链上付款方完全一致；③ 转账金额与本人应缴税费一致（误差 ≤ 0.005）；④ 姓名在确权名单内且该哈希未被审核占用。核验通过即生成退款申请编号并公示，退回由平台统一以确权广播地址 TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z 发出至<b>你提交的收款地址</b>，不收取任何手续费。同一哈希仅可提交一次。</p>
   </div>
 
   <div class="card">
@@ -571,69 +563,6 @@ $('btnTax').onclick = async () => {
     <p class="note">审核规则：① 交易须在主网已成功确认；② 必须是 USDT（TRC20）转账且收款地址为税费地址 ${TAX_TO}；③ 任意地址缴纳均可，不限制付款方；④ 缴纳金额须与应缴税费一致，误差不超过 0.005 USDT；⑤ 多笔累计不低于应缴即通过，超出应缴的部分审核不通过，可申请退款；⑥ 每个哈希仅可使用一次，已用于存证的哈希会被登记表与链上存证明文双重拦截；⑦ 同一批次内重复粘贴自动去重；⑧ 港澳台及海外（无境外完税凭证）按盈利 × 1.5% 审核；已在香港完税（有凭证）按合计 1.0% 计，境内仅补缴盈利 × 0.2%；中国大陆按盈利 × 3% 审核。</p>`;
 };
 
-/* ---------- 第三方已缴 · 退款申请（四要素核验） ---------- */
-$('btnRefund').onclick = async () => {
-  const A = TWAddrOk();
-  const nm = $('rfName').value.trim();
-  const h = $('rfTx').value.trim().replace(/^0x/, '');
-  const a = $('rfAddr').value.trim();
-  const p = $('rfPayout').value.trim();
-  if (!nm) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请填写本人姓名（须与确权名单一致）</p>'; return; }
-  if (!/^[0-9a-fA-F]{64}$/.test(h)) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的 64 位交易哈希</p>'; return; }
-  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a)) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的转账地址（T 开头 34 位）</p>'; return; }
-  if (!/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(p)) { $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">请输入有效的退回收款地址（勿填交易所充值地址）</p>'; return; }
-  $('rfResult').innerHTML = '<p class="note">正在按四要素（哈希 / 转账地址 / 金额 / 姓名）链上核验…</p>';
-  try {
-    const [tx, info] = await Promise.all([
-      rpc('/wallet/gettransactionbyid', { value: h }),
-      rpc('/wallet/gettransactioninfobyid', { value: h })
-    ]);
-    if (!tx || !tx.txID) { await new Promise(r => setTimeout(r, 1200)); tx = await rpc('/wallet/gettransactionbyid', { value: h }); }
-    if (!tx || !tx.txID) throw new Error('节点未返回该交易（可能限流），请稍后重试；多次失败请核对哈希是否正确');
-    const confirmed = info && info.blockNumber;
-    const status = confirmed ? ((info.receipt && info.receipt.result) || info.result || 'SUCCESS') : '待确认';
-    if (status !== 'SUCCESS' || !confirmed) throw new Error('交易未成功或未确认，暂不符合退回条件');
-    const c = tx.raw_data.contract[0], v = c.parameter.value;
-    if (c.type !== 'TriggerSmartContract') throw new Error('不是 TRC20 转账交易');
-    const d = v.data || '';
-    if (d.slice(0, 8) !== 'a9059cbb') throw new Error('不是 TRC20 transfer 转账');
-    if (!TOKENS[v.contract_address]) throw new Error('非 USDT 代币转账');
-    const toHex = ('41' + d.slice(32, 72)).toLowerCase();
-    if (toHex !== TAX_TO_HEX) throw new Error('收款地址不是税费收款地址');
-    const fromHex = (v.owner_address || '').toLowerCase();
-    const payHex = A ? A.toHex(a).toLowerCase() : '';
-    if (fromHex !== payHex) throw new Error('付款方与填写的地址不一致，请核对');
-    const amt = Number(BigInt('0x' + d.slice(72, 136))) / 1e6;
-    // 服务端四要素复核 + 落库登记（申请编号可查验）
-    let regHtml = '';
-    try {
-      const reg = await fetch('../api/refund/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ txid: h, address: a, name: nm, payout: p }) }).then(x => x.json());
-      if (reg.ok) {
-        regHtml = reg.duplicate
-          ? `<p class="note">📌 ${esc(reg.message || '该哈希此前已提交')} · 申请编号 <b>${esc(reg.id)}</b> · 当前状态 <b>${esc(reg.status === 'paid' ? '已退回' : '待退回')}</b></p>`
-          : `<p class="note">📌 退款申请已登记 · 申请编号 <b>${esc(reg.id)}</b> · 金额 <b>${fmt(reg.amount)}</b> · 退回至 <b class="mono">${esc(p)}</b> · 状态 <b>待退回</b>（可在下方公示区随时查验）</p>`;
-      } else {
-        regHtml = `<p class="note" style="color:#b06">⚠️ 登记未通过：${esc(reg.error || '未知原因')}</p>`;
-      }
-    } catch (e2) {
-      regHtml = `<p class="note" style="color:#b06">⚠️ 登记服务暂不可达，请稍后重试</p>`;
-    }
-    $('rfResult').innerHTML = `<div style="margin-top:12px"><span style="background:#e8f7ef;color:#1e8e5a;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600">✅ 四要素核验通过，符合全额退款条件</span></div>
-      <table>
-        <tr><td>申请人</td><td><b>${esc(nm)}</b></td></tr>
-        <tr><td>退款金额</td><td><b>${fmt(amt)}</b> USDT（全额）</td></tr>
-        <tr><td>退回至</td><td class="mono">${p}</td></tr>
-        <tr><td>退款发起方</td><td class="mono">TQQQcKC7Fq4gCxVGF3RH83o6bWcBmP6R2Z（确权广播地址）</td></tr>
-        <tr><td>交易哈希</td><td class="mono"><a href="https://tronscan.org/#/transaction/${h}" target="_blank">${h}</a></td></tr>
-        <tr><td>区块</td><td>#${info.blockNumber}</td></tr>
-      </table>
-      ${regHtml}
-      <p class="note">退款由平台统一批量执行、退至你提交的收款地址，不收取任何手续费；到账前请勿重复提交，也请勿听信任何要求你先付费才能退款的说辞。</p>`;
-    loadRefundList();
-  } catch (e) {
-    $('rfResult').innerHTML = '<p class="bad" style="margin-top:12px">核验未通过：' + esc(e.message || e) + '</p>';
-  }
-};
 
 /* ---------- 退回申请公示与查询 ---------- */
 async function loadRefundList() {
